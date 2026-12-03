@@ -962,8 +962,7 @@
           <div id="album-cards" class="album-grid"></div>
           <div id="hidden-page-banner" class="hidden-page-banner" style="display:none;">
             <div><strong>✨ 숨겨진 사진 A 봉인 해제</strong> — 다음 페이지가 빛나며 열렸습니다.</div>
-            <button id="btn-to-teaser" class="primary-btn" type="button" style="padding:8px 18px; font-size:13px;">다음
-              기억으로 →</button>
+            <button id="btn-to-teaser" class="primary-btn" type="button" style="padding:8px 18px; font-size:13px;">✨ CHAPTER 04로 이동 →</button>
           </div>
         </div>
       </div>
@@ -1012,7 +1011,7 @@
             학교 종소리가 광장을 가득 메운 시민들의 박수 소리와 자동차 경적 합창으로 바뀝니다.
           </p>
           <div class="title-actions">
-            <a id="btn-next-chapter" href="./ep5_chapter4_1987.html" class="primary-btn"
+            <a id="btn-next-chapter" href="./ep5_chapter4_1987.html" data-vortex-next="1" data-clear-key="memoryRoom_ch3_cleared" class="primary-btn"
               style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">CHAPTER 04로
               이어가기 →</a>
             <button id="btn-replay" class="secondary-btn" type="button"
@@ -2734,10 +2733,14 @@
       showSubtitle('목소리(에코)', '“내가 그리던 내일이…… 바로 네가 살아가는 지금이란다.”', true, 5000);
     }
 
-    function drawPHO03(ctx, w, h, clarity) {
+    function drawPHO03(ctx, w, h, clarity, sparkPhase = 0) {
       const img = Assets.get('PHO-03');
       ctx.save();
-      ctx.filter = `blur(${Math.max(0, (1 - clarity) * 14)}px) saturate(${0.2 + clarity * 0.8})`;
+      if (clarity < 0.99) {
+        try {
+          ctx.filter = `blur(${Math.max(0, (1 - clarity) * 10).toFixed(1)}px) saturate(${(0.25 + clarity * 0.75).toFixed(2)})`;
+        } catch (_) {}
+      }
       if (img) drawCoverImage(ctx, img, 0, 0, w, h);
       else {
         const g = ctx.createLinearGradient(0, 0, w, h);
@@ -2748,8 +2751,30 @@
         ctx.fillStyle = '#fff5df'; ctx.font = `700 ${Math.round(h * 0.075)}px "Gowun Batang", serif`; ctx.textAlign = 'center';
         ctx.fillText('1970년대 공장과 붉은 벽돌 야간학교', w / 2, h * 0.25);
       }
+      ctx.filter = 'none';
+      if (clarity < 0.99) {
+        const fade = Math.pow(Math.max(0, 1 - clarity), 0.8);
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.08, w * 0.5, h * 0.5, w * 0.65);
+        vg.addColorStop(0, `rgba(242, 232, 212, ${(0.82 * fade).toFixed(2)})`);
+        vg.addColorStop(1, `rgba(224, 210, 186, ${(0.48 * fade).toFixed(2)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (clarity > 0.05 && clarity < 0.995) {
+        for (let i = 0; i < 20; i++) {
+          const px = ((i * 67 + sparkPhase * 16) % 86 + 7) * 0.01 * w;
+          const py = (0.78 - ((i * 39 + sparkPhase * 42) % 52) * 0.01) * h;
+          const a = (0.35 + 0.55 * Math.abs(Math.sin(sparkPhase * 2.4 + i))) * clarity;
+          ctx.fillStyle = `rgba(255, 236, 175, ${a.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(px, py, 1.8 + (i % 3), 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.restore();
     }
+
+    let pho03AnimClarity = 0;
+    let pho03AnimRaf = null;
+    let pho03SparkPhase = 0;
 
     function openRestoreModal() {
       openModal('modal-restore');
@@ -2758,7 +2783,22 @@
       const ctx = c.getContext('2d');
 
       function redraw() {
-        drawPHO03(ctx, c.width, c.height, state.mergedShards.filter(Boolean).length / 3);
+        const target = state.mergedShards.filter(Boolean).length / 3;
+        if (pho03AnimRaf) cancelAnimationFrame(pho03AnimRaf);
+        const modalEl = document.getElementById('modal-restore');
+        const step = () => {
+          pho03SparkPhase += 0.04;
+          const diff = target - pho03AnimClarity;
+          if (Math.abs(diff) > 0.008) pho03AnimClarity += diff * 0.12;
+          else pho03AnimClarity = target;
+          drawPHO03(ctx, c.width, c.height, pho03AnimClarity, pho03SparkPhase);
+          if (modalEl && modalEl.classList.contains('open') && (Math.abs(target - pho03AnimClarity) > 0.008 || (pho03AnimClarity > 0.05 && pho03AnimClarity < 0.995))) {
+            pho03AnimRaf = requestAnimationFrame(step);
+          } else {
+            pho03AnimRaf = null;
+          }
+        };
+        step();
       }
 
       document.querySelectorAll('#restore-shards .shard-btn').forEach((btn) => {
@@ -2774,8 +2814,9 @@
           redraw();
           if (state.mergedShards.every(Boolean)) {
             state.pho03Restored = true;
+            try { localStorage.setItem('memoryRoom_ch3_cleared', 'true'); } catch (_) { }
             AudioSys.playPianoChord();
-            setTimeout(() => { closeAllModals(); runSilhouetteCinematic(); }, 800);
+            setTimeout(() => { closeAllModals(); runSilhouetteCinematic(); }, 1100);
           }
         };
       });
@@ -2861,7 +2902,10 @@
         cardsEl.appendChild(card);
       });
 
-      document.getElementById('hidden-page-banner').style.display = state.albumReadyForNext ? 'flex' : 'none';
+      let ch3SavedClear = false;
+      try { ch3SavedClear = localStorage.getItem('memoryRoom_ch3_cleared') === 'true'; } catch (_) { }
+      document.getElementById('hidden-page-banner').style.display =
+        (state.albumReadyForNext || state.pho03Restored || ch3SavedClear) ? 'flex' : 'none';
       document.getElementById('btn-album').classList.remove('pulse');
       openModal('modal-album');
     }
@@ -2975,6 +3019,7 @@
       requestAnimationFrame(renderMain);
     };
   </script>
+  <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>

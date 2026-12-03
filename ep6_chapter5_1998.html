@@ -746,7 +746,7 @@
             <p>겨울 도심 거리와 은행 안쪽을 탐색해 실제 역사 사진을 찾아보세요.</p>
           </div>
           <div style="margin-top:auto; display:flex; justify-content:flex-end;">
-            <button id="btn-album-next" class="gold-btn" style="display:none;">마지막 기억으로 (CH 06) →</button>
+            <button id="btn-album-next" class="gold-btn" style="display:none;">✨ 에필로그로 이동 →</button>
           </div>
         </div>
       </div>
@@ -1648,8 +1648,10 @@
       g.fillText('아직 수집된 역사 사진이 없습니다', cc.width/2, cc.height/2);
     }
 
+    let ch5SavedClear = false;
+    try { ch5SavedClear = localStorage.getItem('memoryRoom_ch5_cleared') === 'true'; } catch (_) {}
     document.getElementById('btn-album-next').style.display =
-      (fromClear || state.flags.photoRestored) ? 'inline-flex' : 'none';
+      (fromClear || state.flags.photoRestored || state.flags.chapterCleared || ch5SavedClear) ? 'inline-flex' : 'none';
     openModal('album-modal', 'ALBUM');
   }
 
@@ -3029,6 +3031,7 @@
           AudioSys.goldPing(i + 2);
           if (this.shardsMerged.every(Boolean)) {
             state.flags.photoRestored = true;
+            try { localStorage.setItem('memoryRoom_ch5_cleared', 'true'); } catch(e) {}
             AudioSys.warmChord();
             showDialogue('루', '“숨겨진 사진 B가 완전히 되살아났어! 아기를 업은 어머니와 이웃들이 환하게 웃고 있어!”', 4200);
             this.later(() => {
@@ -3082,7 +3085,11 @@
         this.returnToAttic();
       } else if (this.phase === 'ATTIC') {
         try { localStorage.setItem('memoryRoom_ch5_cleared', 'true'); } catch(e) {}
-        window.location.href = './ep7_epilogue.html';
+        if (window.ChapterTransition) {
+          ChapterTransition.go('./ep7_epilogue.html', { clearKey: 'memoryRoom_ch5_cleared' });
+        } else {
+          window.location.href = './ep7_epilogue.html';
+        }
       }
     },
 
@@ -3168,6 +3175,17 @@
         drawHiddenPhotoB(cClear, true);
         g.drawImage(cFaded, fx, fy, fw, fh);
         g.save(); g.globalAlpha = this.restoreAlpha; g.drawImage(cClear, fx, fy, fw, fh); g.restore();
+        if (this.restoreAlpha > 0.04 && this.restoreAlpha < 0.995) {
+          g.save();
+          for (let i = 0; i < 20; i++) {
+            const px = fx + ((i * 53 + state.time * 22) % 86 + 7) * 0.01 * fw;
+            const py = fy + (0.68 - ((i * 31 + state.time * 40) % 42) * 0.01) * fh;
+            const a = (0.35 + 0.55 * Math.abs(Math.sin(state.time * 3.2 + i))) * this.restoreAlpha;
+            g.fillStyle = `rgba(255, 240, 178, ${a.toFixed(2)})`;
+            g.beginPath(); g.arc(px, py, 1.8 + (i % 3), 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+        }
 
         const pos = [[w*0.24, h*0.76], [w*0.50, h*0.79], [w*0.76, h*0.76]];
         const labels = ['① 접수창구', '② 1997 IMF 위기', '③ 금괴 227t'];
@@ -3240,7 +3258,18 @@
       openAlbum(true);
     });
   }
-  document.getElementById('btn-album-next').addEventListener('click', () => Climax.startOutro());
+  document.getElementById('btn-album-next').addEventListener('click', () => {
+    if (Climax.layer.classList.contains('open') && Climax.phase === 'ATTIC') {
+      closeModal('album-modal');
+      if (window.ChapterTransition) {
+        ChapterTransition.go('./ep7_epilogue.html', { clearKey: 'memoryRoom_ch5_cleared' });
+      } else {
+        window.location.href = './ep7_epilogue.html';
+      }
+    } else {
+      Climax.startOutro();
+    }
+  });
 
   /* =========================================================================
      14. LANTERN HAND (은행 입구 서리판·우하단 오브젝트를 가리지 않도록 좌측 하단 배치)
@@ -3671,6 +3700,7 @@
   requestAnimationFrame(tick);
 })();
 </script>
+<script src="./assets/common/chapter_transition.js"></script>
 <script src="./assets/common/chapter_lock.js"></script>
 <script src="./assets/common/bgm_manager.js"></script>
 </body>

@@ -866,7 +866,7 @@
           }
           const st = document.getElementById('asset-status');
           if (st) st.textContent = `✅ 에필로그 전용 에셋 ${this.loaded}/${this.total}종 + 엔딩 영상 자동 연결 완료`;
-          if (state.albumOpen) AlbumModal.drawFinalPhoto();
+          if (state.albumOpen) { AlbumModal.resize(); AlbumModal.drawFinalPhoto(); }
         };
         img.src = src;
       });
@@ -1363,6 +1363,20 @@
         g.save();
         g.globalAlpha = t;
         drawCover(g, clear, w, h);
+        g.restore();
+      }
+
+      // 복원 진행 중 가족 얼굴 주변에 피어오르는 금빛 입자
+      if (t > 0.02 && t < 0.995) {
+        g.save();
+        const phase = state.time * 2.4;
+        for (let i = 0; i < 18; i++) {
+          const sx = (0.14 + ((i * 37) % 72) * 0.01) * w;
+          const sy = (0.58 - ((i * 29 + phase * 18) % 34) * 0.01) * h;
+          const sa = (0.35 + 0.55 * Math.abs(Math.sin(phase + i))) * t;
+          g.fillStyle = `rgba(255, 242, 182, ${sa.toFixed(2)})`;
+          g.beginPath(); g.arc(sx, sy, 1.5 + (i % 2) * 1.1, 0, Math.PI * 2); g.fill();
+        }
         g.restore();
       }
 
@@ -1932,6 +1946,7 @@
   requestAnimationFrame(tick);
 })();
 </script>
+<script src="./assets/common/chapter_transition.js"></script>
 <script src="./assets/common/chapter_lock.js"></script>
 <script src="./assets/common/bgm_manager.js"></script>
 </body>

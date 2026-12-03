@@ -364,7 +364,7 @@
       <div id="album-footer-next" class="hidden mt-4 pt-3 border-t border-amber-900/20 flex justify-end">
         <button id="btn-go-outro"
           class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-700 to-amber-600 text-white font-bold text-sm shadow-lg active:scale-95">
-          다음 기억으로 (1998년 겨울) →
+          ✨ CHAPTER 05로 이동 →
         </button>
       </div>
     </div>
@@ -700,7 +700,7 @@
         “나라가 가장 춥고 힘들었던 겨울……<br />우리가 서로를 어떻게 지켰는지, 한 번만 더 보러 가 줄래?”
       </p>
       <div class="mt-4 flex flex-wrap gap-3 justify-center">
-        <a id="btn-next-chapter" href="./ep6_chapter5_1998.html"
+        <a id="btn-next-chapter" href="./ep6_chapter5_1998.html" data-vortex-next="1" data-clear-key="memoryRoom_ch4_cleared"
           class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg active:scale-95 transition">
           CHAPTER 05로 이어가기 →
         </a>
@@ -1979,7 +1979,9 @@
       });
 
       const foot = document.getElementById('album-footer-next');
-      if (showNextBtn || state.restored) foot.classList.remove('hidden');
+      let ch4SavedClear = false;
+      try { ch4SavedClear = localStorage.getItem('memoryRoom_ch4_cleared') === 'true'; } catch (_) { }
+      if (showNextBtn || state.restored || ch4SavedClear) foot.classList.remove('hidden');
       else foot.classList.add('hidden');
 
       const m = document.getElementById('album-modal');
@@ -2750,11 +2752,15 @@
     ============================================================================ */
     let restoreStep = 0; // 0: 5조각 합치기, 1: 사진 복원 완료, 2: 돌 수반 루 반사
     let shardsMerged = [false, false, false, false, false];
+    let restoreDisplayPct = 0;
+    let restoreAnimRaf = null;
+    let restoreSparkPhase = 0;
 
     function openRestoreModal() {
       if (window.BgmManager) BgmManager.play('BGM-09');
       state.activeModal = 'RESTORE';
       restoreStep = 0;
+      restoreDisplayPct = 0;
       shardsMerged = [false, false, false, false, false];
       document.getElementById('restore-title').textContent = '숨겨진 사진 A 복원';
       document.getElementById('restore-subtitle').textContent = '5개의 기억 빛 조각을 모두 탭하여 바랜 사진 속에 담아 주세요.';
@@ -2775,6 +2781,7 @@
           renderRestoreCanvas();
           if (shardsMerged.every(Boolean)) {
             state.restored = true;
+            try { localStorage.setItem('memoryRoom_ch4_cleared', 'true'); } catch (_) { }
             restoreStep = 1;
             SFX.restore();
             renderRestoreCanvas();
@@ -2791,22 +2798,56 @@
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
+    function drawRestorePhotoFrame(pct) {
+      const c = document.getElementById('restore-canvas');
+      const g = c.getContext('2d');
+      c.width = 640; c.height = 400;
+
+      drawPhoH1(c, false);
+      if (pct > 0) {
+        const tmp = document.createElement('canvas');
+        drawPhoH1(tmp, true);
+        g.save();
+        g.globalAlpha = Math.max(0, Math.min(1, pct));
+        g.drawImage(tmp, 0, 0);
+        g.restore();
+      }
+      if (pct > 0.04 && pct < 0.995) {
+        g.save();
+        for (let i = 0; i < 22; i++) {
+          const px = ((i * 59 + restoreSparkPhase * 15) % 86 + 7) * 6.4;
+          const py = (0.82 - ((i * 37 + restoreSparkPhase * 42) % 34) * 0.01) * 400;
+          const a = (0.35 + 0.55 * Math.abs(Math.sin(restoreSparkPhase * 2.5 + i))) * pct;
+          g.fillStyle = `rgba(255, 240, 178, ${a.toFixed(2)})`;
+          g.beginPath(); g.arc(px, py, 1.8 + (i % 3), 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      }
+    }
+
     function renderRestoreCanvas() {
       const c = document.getElementById('restore-canvas');
       const g = c.getContext('2d');
       c.width = 640; c.height = 400;
 
+      if (restoreAnimRaf) { cancelAnimationFrame(restoreAnimRaf); restoreAnimRaf = null; }
+
       if (restoreStep < 2) {
-        const pct = shardsMerged.filter(Boolean).length / 5;
-        drawPhoH1(c, false);
-        if (pct > 0) {
-          const tmp = document.createElement('canvas');
-          drawPhoH1(tmp, true);
-          g.save();
-          g.globalAlpha = pct;
-          g.drawImage(tmp, 0, 0);
-          g.restore();
-        }
+        const targetPct = shardsMerged.filter(Boolean).length / 5;
+        const step = () => {
+          if (restoreStep >= 2) { restoreAnimRaf = null; return; }
+          restoreSparkPhase += 0.04;
+          const diff = targetPct - restoreDisplayPct;
+          if (Math.abs(diff) > 0.008) restoreDisplayPct += diff * 0.12;
+          else restoreDisplayPct = targetPct;
+          drawRestorePhotoFrame(restoreDisplayPct);
+          if (state.activeModal === 'RESTORE' && (Math.abs(targetPct - restoreDisplayPct) > 0.008 || (restoreDisplayPct > 0.04 && restoreDisplayPct < 0.995))) {
+            restoreAnimRaf = requestAnimationFrame(step);
+          } else {
+            restoreAnimRaf = null;
+          }
+        };
+        step();
       } else {
         // 명동성당 돌 수반 수면에 비친 루의 색채 복원
         if (Assets.images['CHR-LU-WATER']) {
@@ -2929,6 +2970,7 @@
     document.getElementById('btn-outro-restart').addEventListener('click', () => location.reload());
     Assets.tryAutoLoad();
   </script>
+  <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>

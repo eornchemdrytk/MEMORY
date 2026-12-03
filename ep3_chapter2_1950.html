@@ -384,7 +384,7 @@
           <div id="album-footer" class="hidden px-5 py-3 border-t border-amber-200/20 bg-[#201711] flex justify-end">
             <button id="btn-album-next"
               class="px-6 py-2 rounded-full bg-amber-400 text-slate-950 font-bold text-sm hover:brightness-110 active:scale-95 transition">
-              다음으로
+              ✨ CHAPTER 03으로 이동 →
             </button>
           </div>
         </div>
@@ -401,7 +401,7 @@
           기차 바퀴 소리가 재봉틀 소리와 저녁 학교 종소리로 이어집니다…
         </p>
         <div class="flex flex-wrap justify-center gap-3">
-          <a id="btn-next-chapter" href="./ep4_chapter3_1970.html"
+          <a id="btn-next-chapter" href="./ep4_chapter3_1970.html" data-vortex-next="1" data-clear-key="memoryRoom_ch2_cleared"
             class="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-bold text-sm shadow-lg hover:brightness-110 active:scale-95 transition">
             CHAPTER 03으로 이어가기 →
           </a>
@@ -1569,18 +1569,57 @@
       const restoreCanvas = document.getElementById('restore-canvas');
       const restoreShardsEl = document.getElementById('restore-shards');
 
-      function renderRestoreCanvas() {
+      let restoreAnimRatio = 0;
+      let restoreAnimRaf = null;
+      let restoreSparkPhase = 0;
+
+      function drawRestoreFrame(ratio) {
         restoreCanvas.width = 800;
         restoreCanvas.height = 600;
         const rctx = restoreCanvas.getContext('2d');
-        const count = state.restoreShards.filter(Boolean).length;
-        const ratio = count / 3;
 
         const img = Assets.map['PHO-02'];
         rctx.save();
         if (img) {
-          rctx.filter = `blur(${(1 - ratio) * 14}px) grayscale(${(1 - ratio) * 90}%) brightness(${0.65 + ratio * 0.4})`;
+          if (ratio < 0.99) {
+            try {
+              rctx.filter = `blur(${((1 - ratio) * 9).toFixed(1)}px) grayscale(${((1 - ratio) * 85).toFixed(0)}%) brightness(${(0.75 + ratio * 0.28).toFixed(2)})`;
+            } catch (_) {}
+          }
           rctx.drawImage(img, 0, 0, 800, 600);
+          rctx.filter = 'none';
+
+          // 지워진 인물·기억 복원 종이 안개막 (브라우저 무관 안정적 복원 연출)
+          if (ratio < 0.99) {
+            const fade = Math.pow(Math.max(0, 1 - ratio), 0.8);
+            const spots = [
+              [400, 390, 175], [320, 360, 95], [475, 360, 95], [565, 395, 90]
+            ];
+            spots.forEach(([sx, sy, sr]) => {
+              const rg = rctx.createRadialGradient(sx, sy, sr * 0.15, sx, sy, sr);
+              rg.addColorStop(0, `rgba(242, 232, 212, ${(0.92 * fade).toFixed(2)})`);
+              rg.addColorStop(0.6, `rgba(234, 222, 200, ${(0.70 * fade).toFixed(2)})`);
+              rg.addColorStop(1, 'rgba(234, 222, 200, 0)');
+              rctx.fillStyle = rg;
+              rctx.beginPath();
+              rctx.arc(sx, sy, sr, 0, Math.PI * 2);
+              rctx.fill();
+            });
+            rctx.fillStyle = `rgba(232, 220, 198, ${(0.38 * fade).toFixed(2)})`;
+            rctx.fillRect(0, 0, 800, 600);
+          }
+
+          if (ratio > 0.05 && ratio < 0.995) {
+            for (let i = 0; i < 22; i++) {
+              const px = ((i * 71 + restoreSparkPhase * 16) % 86 + 7) * 8;
+              const py = (0.78 - ((i * 41 + restoreSparkPhase * 45) % 52) * 0.01) * 600;
+              const a = (0.35 + 0.55 * Math.abs(Math.sin(restoreSparkPhase * 2.4 + i))) * ratio;
+              rctx.fillStyle = `rgba(255, 236, 172, ${a.toFixed(2)})`;
+              rctx.beginPath();
+              rctx.arc(px, py, 2 + (i % 3), 0, Math.PI * 2);
+              rctx.fill();
+            }
+          }
         } else {
           // PHO-02 오래된 기차역과 손잡은 가족 플레이스홀더
           const g = rctx.createLinearGradient(0, 0, 0, 600);
@@ -1598,6 +1637,25 @@
           rctx.fillText('1950 · 오래된 기차역의 약속', 400, 520);
         }
         rctx.restore();
+      }
+
+      function renderRestoreCanvas() {
+        const count = state.restoreShards.filter(Boolean).length;
+        const target = count / 3;
+        if (restoreAnimRaf) cancelAnimationFrame(restoreAnimRaf);
+        const tick = () => {
+          restoreSparkPhase += 0.04;
+          const diff = target - restoreAnimRatio;
+          if (Math.abs(diff) > 0.008) restoreAnimRatio += diff * 0.12;
+          else restoreAnimRatio = target;
+          drawRestoreFrame(restoreAnimRatio);
+          if (modalRestore.classList.contains('open') && (Math.abs(target - restoreAnimRatio) > 0.008 || (restoreAnimRatio > 0.05 && restoreAnimRatio < 0.995))) {
+            restoreAnimRaf = requestAnimationFrame(tick);
+          } else {
+            restoreAnimRaf = null;
+          }
+        };
+        tick();
       }
 
       function openRestoreModal() {
@@ -1621,6 +1679,7 @@
             openRestoreModal();
             if (state.restoreShards.every(Boolean)) {
               state.puzzles.pho02Restored = true;
+              try { localStorage.setItem('memoryRoom_ch2_cleared', 'true'); } catch (_) { }
               Sound.playHarpGlissando();
               showSubtitle('어린 소녀의 목소리', '“아무리 멀리 떨어져 있어도…… 기억하고 있으면 마음은 이어져 있단다.”', 3800);
               setTimeout(() => {
@@ -1717,7 +1776,9 @@
           albumContent.appendChild(card);
         });
 
-        if (isEndingUnlock) {
+        let ch2SavedClear = false;
+        try { ch2SavedClear = localStorage.getItem('memoryRoom_ch2_cleared') === 'true'; } catch (_) { }
+        if (isEndingUnlock || state.puzzles.pho02Restored || ch2SavedClear) {
           albumFooter.classList.remove('hidden');
         } else {
           albumFooter.classList.add('hidden');
@@ -2616,6 +2677,7 @@
       });
     })();
   </script>
+  <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>

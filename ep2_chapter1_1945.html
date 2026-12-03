@@ -1544,7 +1544,7 @@
           <div class="album-pho01-box">
             <canvas id="album-pho01-canvas" width="480" height="360"></canvas>
           </div>
-          <button id="btn-next-memory" class="btn-primary" type="button">다음 기억으로 →</button>
+          <button id="btn-next-memory" class="btn-primary" type="button">✨ CHAPTER 02로 이동 →</button>
         </div>
         <div class="album-page-right" id="album-cards-list"></div>
       </div>
@@ -1558,7 +1558,7 @@
         <h2 class="outro-title">1950년, 오래된 기차역</h2>
         <p class="outro-sub">헤어짐 속에서도 놓지 않은 손</p>
         <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:8px;">
-          <a id="btn-next-chapter" href="./ep3_chapter2_1950.html" class="btn-primary"
+          <a id="btn-next-chapter" href="./ep3_chapter2_1950.html" data-vortex-next="1" data-clear-key="memoryRoom_ch1_cleared" class="btn-primary"
             style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">CHAPTER 02로
             이어가기 →</a>
           <button id="btn-restart" class="btn-secondary" type="button">처음부터 다시 하기</button>
@@ -3221,15 +3221,63 @@
         g.restore();
       }
 
-      function drawPho01Scene(g, w, h, clarity = 1.0) {
+      function drawPho01Scene(g, w, h, clarity = 1.0, sparkPhase = 0) {
         const img = Assets.get('PHO-01');
         g.save();
         g.clearRect(0, 0, w, h);
 
         if (img) {
-          g.filter = `blur(${((1 - clarity) * 10).toFixed(1)}px) sepia(${(0.55 - clarity * 0.25).toFixed(2)}) brightness(${(0.75 + clarity * 0.3).toFixed(2)})`;
+          if (clarity < 0.99) {
+            try {
+              g.filter = `blur(${((1 - clarity) * 5.5).toFixed(1)}px) sepia(${(0.58 - clarity * 0.35).toFixed(2)}) brightness(${(0.84 + clarity * 0.18).toFixed(2)})`;
+            } catch (_) {}
+          }
           drawImageCover(g, img, 0, 0, w, h);
           g.filter = 'none';
+
+          // 지워진 얼굴 복원 효과 (PHO-01 군중의 얼굴 위 종이 지움막이 clarity 0→1에 따라 부드럽게 걷힘)
+          if (clarity < 0.99) {
+            const eraseAlpha = Math.pow(Math.max(0, 1 - clarity), 0.78);
+            const faceZones = [
+              [0.26, 0.64, 0.044], [0.385, 0.735, 0.038], [0.375, 0.545, 0.036],
+              [0.475, 0.555, 0.038], [0.605, 0.56, 0.042], [0.71, 0.575, 0.036],
+              [0.785, 0.68, 0.046], [0.84, 0.63, 0.034], [0.89, 0.535, 0.034],
+              [0.055, 0.51, 0.032], [0.11, 0.49, 0.032], [0.17, 0.575, 0.032],
+              [0.245, 0.55, 0.030], [0.30, 0.515, 0.028], [0.515, 0.49, 0.028],
+              [0.64, 0.505, 0.028], [0.785, 0.54, 0.030]
+            ];
+            g.save();
+            faceZones.forEach(([fx, fy, fr]) => {
+              const cx = fx * w, cy = fy * h, rad = fr * Math.max(w, h);
+              const rg = g.createRadialGradient(cx, cy, rad * 0.14, cx, cy, rad);
+              rg.addColorStop(0, `rgba(244, 234, 214, ${(0.98 * eraseAlpha).toFixed(2)})`);
+              rg.addColorStop(0.58, `rgba(238, 226, 202, ${(0.84 * eraseAlpha).toFixed(2)})`);
+              rg.addColorStop(1, 'rgba(238, 226, 202, 0)');
+              g.fillStyle = rg;
+              g.beginPath();
+              g.arc(cx, cy, rad, 0, Math.PI * 2);
+              g.fill();
+            });
+            g.fillStyle = `rgba(235, 222, 198, ${(0.34 * eraseAlpha).toFixed(2)})`;
+            g.fillRect(0, 0, w, h);
+            g.restore();
+          }
+
+          // 복원 중 얼굴 주변으로 피어오르는 따뜻한 황금빛 입자
+          if (clarity > 0.16 && clarity < 0.995) {
+            g.save();
+            for (let i = 0; i < 24; i++) {
+              const sx = ((i * 73 + sparkPhase * 18) % 90 + 5) * 0.01 * w;
+              const sy = (0.76 - ((i * 37 + sparkPhase * 55) % 45) * 0.01) * h;
+              const sr = 1.6 + (i % 3) * 1.1;
+              const sa = (0.35 + 0.55 * Math.abs(Math.sin(sparkPhase * 2.5 + i))) * clarity;
+              g.fillStyle = `rgba(255, 238, 175, ${sa.toFixed(2)})`;
+              g.beginPath();
+              g.arc(sx, sy, sr, 0, Math.PI * 2);
+              g.fill();
+            }
+            g.restore();
+          }
         } else {
           const sky = g.createLinearGradient(0, 0, 0, h);
           sky.addColorStop(0, clarity > 0.6 ? '#f4cf87' : '#8b8378');
@@ -4101,10 +4149,31 @@
       /* =====================================================================
        * 13. PHO-01 최종 복원 시네마틱 모달 (C1-S07) & 앨범 / 1950년 예고 (C1-S08)
        * ===================================================================== */
+      let restoreDisplayClarity = 0.06;
+      let restoreAnimRaf = null;
+      let restoreSparkPhase = 0;
+
       function renderRestoreModal() {
         const mergedCount = state.puzzles.restoreMerged.filter(Boolean).length;
-        const clarity = 0.15 + (mergedCount / 3) * 0.85;
-        drawPho01Scene(restoreCanvas.getContext('2d'), restoreCanvas.width, restoreCanvas.height, clarity);
+        const targetClarity = mergedCount === 0 ? 0.06 : (mergedCount / 3);
+        if (restoreAnimRaf) cancelAnimationFrame(restoreAnimRaf);
+
+        const stepAnim = () => {
+          restoreSparkPhase += 0.04;
+          const diff = targetClarity - restoreDisplayClarity;
+          if (Math.abs(diff) > 0.008) {
+            restoreDisplayClarity += diff * 0.11;
+          } else {
+            restoreDisplayClarity = targetClarity;
+          }
+          drawPho01Scene(restoreCanvas.getContext('2d'), restoreCanvas.width, restoreCanvas.height, restoreDisplayClarity, restoreSparkPhase);
+          if (modalRestore.classList.contains('open') && (Math.abs(targetClarity - restoreDisplayClarity) > 0.008 || (restoreDisplayClarity > 0.1 && restoreDisplayClarity < 0.995))) {
+            restoreAnimRaf = requestAnimationFrame(stepAnim);
+          } else {
+            restoreAnimRaf = null;
+          }
+        };
+        stepAnim();
 
         shardBtns.forEach((btn, idx) => {
           btn.classList.toggle('merged', state.puzzles.restoreMerged[idx]);
@@ -4129,6 +4198,7 @@
 
           if (state.puzzles.restoreMerged.every(Boolean) && !state.puzzles.pho01Restored) {
             state.puzzles.pho01Restored = true;
+            try { localStorage.setItem('memoryRoom_ch1_cleared', 'true'); } catch (_) { }
             Sound.restoreClimax();
             if (window.BgmManager) BgmManager.play('BGM-03');
             setTimeout(() => {
@@ -4200,7 +4270,9 @@
           albumCardsList.appendChild(el);
         });
 
-        btnNextMemory.classList.toggle('visible', state.puzzles.pho01Restored);
+        let ch1SavedClear = false;
+        try { ch1SavedClear = localStorage.getItem('memoryRoom_ch1_cleared') === 'true'; } catch (_) { }
+        btnNextMemory.classList.toggle('visible', Boolean(state.puzzles.pho01Restored || ch1SavedClear));
       }
 
       function openAlbumModal(fromEnding = false) {
@@ -5024,6 +5096,7 @@
       requestAnimationFrame(gameLoop);
     })();
   </script>
+  <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>

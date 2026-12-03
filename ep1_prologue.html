@@ -128,6 +128,16 @@
       z-index: 5;
     }
 
+    #album-card.has-album-bg #album-next-chapter-bar {
+      position: absolute;
+      left: 55%;
+      right: 12%;
+      top: 44%;
+      z-index: 6;
+      border-top: none !important;
+      padding-top: 0 !important;
+    }
+
     /* OBJ-04.jpg 자물쇠 프레임 적용 시 레이아웃 */
     #lock-card.has-lock-bg {
       background-color: transparent !important;
@@ -636,6 +646,14 @@
             </div>
           </div>
 
+          <!-- 클리어 시 다음 챕터 이동 버튼 (좌상단 사진첩 재오픈 시에도 항상 표시) -->
+          <div id="album-next-chapter-bar" class="hidden pt-2 border-t border-amber-900/20 flex flex-col items-center justify-center gap-2 text-center">
+            <a id="btn-album-next-chapter" href="./ep2_chapter1_1945.html" data-vortex-next="1" data-clear-key="memoryRoom_prol_cleared"
+              class="pulse-glow inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 hover:brightness-110 text-amber-950 font-serif-kr font-bold text-xs sm:text-sm shadow-xl border-2 border-amber-100 active:scale-95 transition">
+              ✨ CHAPTER 01로 이동 →
+            </a>
+          </div>
+
           <!-- 하단 페이지 네비게이션 -->
           <div id="album-nav" class="flex items-center justify-between pt-2 border-t border-amber-900/20">
             <button id="btn-prev-page" type="button"
@@ -735,7 +753,7 @@
       <div id="ending-controls"
         style="display: none; pointer-events: none;"
         class="absolute bottom-6 right-6 z-40 items-center gap-3 flex-wrap justify-end">
-        <a id="btn-next-chapter" href="./ep2_chapter1_1945.html"
+        <a id="btn-next-chapter" href="./ep2_chapter1_1945.html" data-vortex-next="1" data-clear-key="memoryRoom_prol_cleared"
           class="pointer-events-auto pulse-glow px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 hover:brightness-110 text-amber-950 font-bold text-xs sm:text-sm shadow-xl border border-amber-100/80 active:scale-95 transition">
           CHAPTER 01 시작하기 →
         </a>
@@ -2004,6 +2022,14 @@
 
       albumPortalOverlay.classList.toggle('hidden', !isDoorMode);
 
+      const albumNextBar = document.getElementById('album-next-chapter-bar');
+      let prolSavedClear = false;
+      try { prolSavedClear = localStorage.getItem('memoryRoom_prol_cleared') === 'true'; } catch (_) {}
+      if (albumNextBar) {
+        const showNextCh = !isS04Mode && (state.doorOpened || state.scene === 'S10' || prolSavedClear);
+        albumNextBar.classList.toggle('hidden', !showNextCh);
+      }
+
       const hideNav = isRestoreMode || isDoorMode || isS04Mode;
       albumNav.classList.toggle('hidden', hideNav);
       btnCloseAlbum.classList.toggle('hidden', isS04Mode);
@@ -2423,6 +2449,7 @@
     function enterS08MemoryDoor() {
       state.scene = 'S08';
       state.doorOpened = true;
+      try { localStorage.setItem('memoryRoom_prol_cleared', 'true'); } catch (_) {}
       s07CompleteCta.classList.add('hidden');
       sfx.playUnlock();
       renderAlbumModal();
@@ -3389,6 +3416,7 @@
       initOpeningSequence();
     };
   </script>
+  <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
 </html>
