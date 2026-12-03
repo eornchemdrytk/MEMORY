@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>《기억의 방》 EPILOGUE · 사라지지 않는 이름</title>
+<style>
+  :root {
+    --bg-dark: #0a0d14;
+    --gold: #f5c96b;
+    --gold-bright: #ffe8a8;
+    --frost: #b6d8f2;
+    --ink: #2b2118;
+    --paper: #f6eedc;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #05070c; color: #f6f1e6;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    overflow: hidden; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #game-shell {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: var(--bg-dark);
+    overflow: hidden;
+    box-shadow: 0 22px 65px rgba(0,0,0,0.88);
+    border-radius: 6px;
+  }
+  #main-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none;
+  }
+
+  /* Soft Scene Transition Curtain */
+  #fade-curtain {
+    position: absolute; inset: 0; z-index: 45;
+    background: #080a10;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.85s ease, background-color 1.15s ease;
+  }
+  #fade-curtain.warm {
+    background: radial-gradient(circle at 50% 60%, #fff8dc 0%, #f7cb6a 55%, #b87c2a 100%);
+  }
+  #fade-curtain.bright {
+    background: #ffffff;
+    transition: opacity 0.42s ease-out, background-color 1.2s ease;
+  }
+  #fade-curtain.darkening {
+    background: #05070c;
+    transition: opacity 1.5s ease-out, background-color 1.15s ease;
+  }
+  #fade-curtain.show { opacity: 1; }
+
+  /* HUD Layer */
+  #hud-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 25;
+    transition: opacity 0.45s ease;
+  }
+  #hud-layer.hidden { opacity: 0; pointer-events: none; }
+  .hud-btn {
+    pointer-events: auto;
+    background: rgba(15, 20, 30, 0.74);
+    border: 1.5px solid rgba(245, 201, 107, 0.55);
+    color: #fbf4e4;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; text-decoration: none;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hud-btn:hover { background: rgba(34, 42, 58, 0.85); border-color: #ffe39b; }
+  .hud-btn:active { transform: scale(0.95); }
+  .hud-btn.active {
+    background: rgba(245, 190, 80, 0.34);
+    border-color: #ffe59e;
+    box-shadow: 0 0 18px rgba(245, 201, 107, 0.65);
+  }
+  #hud-top-left {
+    position: absolute; top: 14px; left: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #hud-top-right {
+    position: absolute; top: 14px; right: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #zone-chip {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 16, 24, 0.68);
+    border: 1px solid rgba(245, 201, 107, 0.28);
+    padding: 5px 15px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #f6e7c4;
+    backdrop-filter: blur(5px);
+    pointer-events: none;
+  }
+
+  /* Gold CTA Button */
+  .gold-btn {
+    pointer-events: auto;
+    background: linear-gradient(180deg, #f0c66c, #c89132);
+    color: #1f1305; font-weight: 800; font-size: 14px;
+    border: 1.5px solid rgba(255, 244, 204, 0.72);
+    border-radius: 999px;
+    padding: 10px 20px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.42), 0 0 16px rgba(245, 201, 107, 0.28);
+    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.14s ease, filter 0.2s ease;
+    text-decoration: none;
+  }
+  .gold-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .gold-btn:active { transform: scale(0.95); }
+  .gold-btn.pulse { animation: ctaPulse 1.8s ease-in-out infinite; }
+  @keyframes ctaPulse {
+    0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,0.42), 0 0 14px rgba(255, 222, 125, 0.45); }
+    50% { box-shadow: 0 6px 22px rgba(0,0,0,0.48), 0 0 28px rgba(255, 232, 150, 0.92); }
+  }
+
+  /* Scene Action Bar (above dialogue) */
+  #scene-cta-wrap {
+    position: absolute; top: 58px; right: 20px; z-index: 32;
+    display: flex; align-items: center; gap: 10px;
+    pointer-events: none;
+  }
+
+  /* Dialogue Layer */
+  #dialogue-layer {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    width: min(82%, 800px);
+    pointer-events: none; z-index: 35;
+    text-align: center;
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+  #dialogue-layer.show { opacity: 1; }
+  #dialogue-box {
+    display: inline-block; max-width: 100%;
+    background: linear-gradient(180deg, rgba(16, 19, 28, 0.86), rgba(10, 12, 18, 0.94));
+    border: 1.5px solid rgba(245, 201, 107, 0.42);
+    border-radius: 16px;
+    padding: 13px 24px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.62);
+    pointer-events: none; cursor: default;
+  }
+  #dialogue-layer.show #dialogue-box {
+    pointer-events: auto; cursor: pointer;
+  }
+  #dialogue-speaker {
+    font-size: 12px; font-weight: 800; color: var(--gold);
+    margin-bottom: 4px; letter-spacing: 0.08em;
+  }
+  #dialogue-text {
+    font-size: clamp(14px, 1.8vw, 18.5px);
+    line-height: 1.52; color: #fffaf0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    word-break: keep-all;
+  }
+  #dialogue-next-hint {
+    margin-top: 6px; font-size: 11px; color: rgba(245, 214, 145, 0.82);
+    letter-spacing: 0.04em; display: none;
+  }
+  #dialogue-next-hint.show { display: block; }
+
+  /* Full Album Restoration Modal */
+  .modal-backdrop {
+    position: absolute; inset: 0; z-index: 42;
+    background: rgba(8, 11, 18, 0.82);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  /* Prologue-Unified Open Photo Album Modal (UI-05.jpg 16:9 Spread) */
+  #album-card {
+    position: relative;
+    width: min(92%, 860px);
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(145deg, #f5e9d3 0%, #e6d3b1 55%, #d6be96 100%);
+    background-image: url('./assets/common/ui_05.jpg');
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    color: #2f2218;
+  }
+  /* 왼쪽 페이지 4개 사진 모서리 슬롯 (프롤로그 bg_01.html과 동일 좌표) */
+  #album-photo-frame {
+    position: absolute;
+    left: 14.8%; top: 26.2%;
+    width: 29.8%; height: 44.5%;
+    padding: 4px;
+    border-radius: 5px;
+    background: #2a2118;
+    border: 2px solid rgba(248, 240, 223, 0.88);
+    box-shadow: 0 6px 18px rgba(45, 28, 12, 0.38);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    transition: opacity 0.35s ease, transform 0.2s ease, box-shadow 0.3s ease;
+  }
+  #album-photo-frame:hover { transform: scale(1.015); }
+  #album-photo-frame.empty-hidden {
+    opacity: 0; pointer-events: none;
+  }
+  #album-photo-frame.flip-next { animation: photoFlipNext 0.32s cubic-bezier(.22,.85,.32,1); }
+  #album-photo-frame.flip-prev { animation: photoFlipPrev 0.32s cubic-bezier(.22,.85,.32,1); }
+  #album-photo-frame.placing-2026 {
+    animation: photoInsert2026 0.72s cubic-bezier(.22,.9,.28,1) forwards;
+    box-shadow: 0 0 24px rgba(255, 232, 148, 0.9), 0 8px 22px rgba(45, 28, 12, 0.42);
+  }
+  @keyframes photoFlipNext {
+    0% { opacity: 0.25; transform: translateX(18px) scale(0.97); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes photoFlipPrev {
+    0% { opacity: 0.25; transform: translateX(-18px) scale(0.97); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes photoInsert2026 {
+    0% { opacity: 0; transform: translateY(-28px) scale(1.18) rotate(-3deg); }
+    65% { opacity: 1; transform: translateY(2px) scale(0.985) rotate(0.4deg); }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  }
+  #album-single-img {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block; border-radius: 2px;
+  }
+  #final-photo-wrap {
+    position: relative; width: 100%; height: 100%;
+    overflow: hidden; display: none; border-radius: 2px;
+  }
+  #final-photo-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; cursor: pointer;
+  }
+
+  /* 오른쪽 페이지 상단 헤더 (프롤로그 bg_01.html과 동일 위치) */
+  #album-header {
+    position: absolute;
+    top: 11%; left: 55%; right: 12%;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(110, 74, 38, 0.24);
+    padding-bottom: 6px; z-index: 5;
+  }
+  #album-subtitle {
+    display: block; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.18em; color: rgba(115, 72, 28, 0.72);
+  }
+  #album-head-title {
+    margin: 2px 0 0; font-size: clamp(15px, 1.8vw, 19px);
+    font-weight: 900; color: #3d240c;
+  }
+  .modal-close {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none;
+    background: rgba(68, 42, 16, 0.14);
+    color: #3d240c; font-size: 17px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .modal-close:hover { background: rgba(68, 42, 16, 0.26); }
+  .modal-close:active { transform: scale(0.92); }
+
+  /* 오른쪽 페이지 본문 영역 */
+  #album-right-body {
+    position: absolute;
+    top: 25%; bottom: 23%; left: 55%; right: 12%;
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    z-index: 4;
+  }
+  #album-page-title {
+    font-size: clamp(14px, 1.55vw, 17px);
+    font-weight: 900; color: #4d2d0d; line-height: 1.35;
+  }
+  #album-page-title.year-only {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: clamp(28px, 3.6vw, 40px);
+    letter-spacing: 0.22em; color: #5c3a14;
+    text-align: center;
+    text-shadow: 0 1px 0 rgba(255, 250, 236, 0.9);
+  }
+  #album-page-desc {
+    font-size: clamp(11.5px, 1.2vw, 13px);
+    color: #463320; line-height: 1.55; word-break: keep-all;
+  }
+  #album-zoom-hint {
+    font-size: 11px; color: rgba(122, 82, 34, 0.78); font-weight: 600;
+  }
+  #restore-controls {
+    display: none; flex-direction: column; gap: 7px; margin-top: 2px;
+  }
+  #restore-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  #restore-track {
+    flex: 1; height: 8px; border-radius: 999px;
+    background: rgba(90, 62, 26, 0.22); overflow: hidden;
+  }
+  #restore-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #c98624, #f7cf6a);
+    transition: width 0.2s ease;
+  }
+  #restore-pct { font-size: 11.5px; font-weight: 800; color: #7b4e14; min-width: 38px; text-align: right; }
+  .album-footer-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+
+  /* 오른쪽 페이지 하단 페이지 넘김 바 (프롤로그 bg_01.html과 동일 위치) */
+  #album-nav {
+    position: absolute;
+    left: 55%; right: 12%; bottom: 12%;
+    border-top: 1px solid rgba(110, 74, 38, 0.24);
+    padding-top: 8px; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .album-nav-btn {
+    padding: 6px 13px; border-radius: 10px;
+    border: none; font-size: 12px; font-weight: 800; cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.2s ease, background 0.15s ease;
+  }
+  .album-nav-btn:active { transform: scale(0.95); }
+  .album-nav-btn:disabled { opacity: 0.32; cursor: default; }
+  #btn-pager-prev {
+    background: rgba(68, 42, 16, 0.15); color: #3d240c;
+  }
+  #btn-pager-prev:hover:not(:disabled) { background: rgba(68, 42, 16, 0.26); }
+  #btn-pager-next {
+    background: #6e4216; color: #fff8ea;
+  }
+  #btn-pager-next:hover:not(:disabled) { background: #87521d; }
+  #album-status-badge {
+    font-size: 12.5px; font-weight: 800; color: rgba(92, 56, 20, 0.85);
+  }
+
+  /* 프롤로그와 동일한 사진 크게 확대 보기 모달 */
+  #modal-photo-zoom {
+    position: absolute; inset: 0; z-index: 44;
+    background: rgba(0, 0, 0, 0.90);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  #modal-photo-zoom.open { display: flex; }
+  #btn-close-photo-zoom {
+    position: absolute; top: 16px; right: 18px; z-index: 10;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.62);
+    border: 1.5px solid rgba(245, 214, 150, 0.45);
+    color: #fff3d6; font-size: 19px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #zoom-photo-frame {
+    position: relative; height: 86%; max-width: 90%; aspect-ratio: 4 / 3;
+    border-radius: 8px; background: #2a2118; padding: 10px;
+    border: 4px solid #f8f0df;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; cursor: pointer;
+  }
+  #zoom-photo-img {
+    width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 3px;
+  }
+
+  /* Ending Video Layer */
+  #video-layer {
+    position: absolute; inset: 0; z-index: 50;
+    background: #000;
+    display: none; align-items: center; justify-content: center;
+  }
+  #video-layer.open { display: flex; }
+  #ending-video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    background: #000;
+  }
+  #video-controls {
+    position: absolute; top: 16px; right: 18px; z-index: 5;
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0.85; transition: opacity 0.25s ease;
+  }
+  #video-controls:hover { opacity: 1; }
+  #video-sub {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    background: rgba(8, 10, 16, 0.65);
+    border: 1px solid rgba(245, 201, 107, 0.35);
+    padding: 7px 18px; border-radius: 999px;
+    font-size: 13px; color: #fff4da; font-weight: 600;
+    pointer-events: none; transition: opacity 0.8s ease;
+  }
+  #video-play-fallback {
+    position: absolute; inset: 0; z-index: 4;
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    background: rgba(6, 8, 14, 0.68);
+  }
+  #video-play-fallback.show { display: flex; }
+
+  /* Final Credits Layer */
+  #credits-layer {
+    position: absolute; inset: 0; z-index: 55;
+    background: radial-gradient(circle at 50% 38%, rgba(44, 31, 18, 0.92), rgba(8, 10, 16, 0.97));
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 28px;
+    opacity: 0; transition: opacity 1.1s ease;
+  }
+  #credits-layer.open { display: flex; }
+  #credits-layer.visible { opacity: 1; }
+  .credits-bg-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.24; filter: blur(2px);
+    pointer-events: none;
+  }
+  .credits-card {
+    position: relative; z-index: 2;
+    max-width: 680px; width: 92%;
+    background: rgba(16, 13, 10, 0.78);
+    border: 1.5px solid rgba(245, 201, 107, 0.5);
+    border-radius: 18px; padding: 26px 28px;
+    box-shadow: 0 24px 65px rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+  }
+  .credits-eyebrow {
+    font-size: 12px; letter-spacing: 0.28em; color: var(--gold);
+    font-weight: 800; margin-bottom: 8px;
+  }
+  .credits-title {
+    font-size: clamp(24px, 3.6vw, 38px); font-weight: 900;
+    color: #fff7e2; margin: 0 0 8px;
+    text-shadow: 0 4px 20px rgba(245, 201, 107, 0.4);
+  }
+  .credits-quote {
+    font-size: clamp(13.5px, 1.65vw, 16.5px);
+    color: #f4dfba; line-height: 1.65; margin: 0 0 18px;
+    word-break: keep-all;
+  }
+  .era-badges {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+    margin-bottom: 20px;
+  }
+  .era-pill {
+    font-size: 11.5px; font-weight: 700;
+    padding: 4px 11px; border-radius: 999px;
+    background: rgba(245, 201, 107, 0.14);
+    border: 1px solid rgba(245, 201, 107, 0.42);
+    color: #ffe7ac;
+  }
+  .credits-actions {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  }
+
+  /* Cover Overlay */
+  #cover-overlay {
+    position: absolute; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 44%, #312317 0%, #0b0e16 78%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+    transition: opacity 0.85s ease;
+  }
+  #cover-overlay.fade-out { opacity: 0; pointer-events: none; }
+  .cover-eyebrow {
+    font-size: 13px; letter-spacing: 0.28em; color: var(--gold);
+    margin-bottom: 10px; font-weight: 700;
+  }
+  #cover-book-img {
+    height: clamp(104px, 22vh, 160px);
+    width: auto; margin-bottom: 12px; display: none;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 18px rgba(245, 201, 107, 0.35));
+    animation: bookFloat 3.6s ease-in-out infinite;
+  }
+  @keyframes bookFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .cover-title {
+    font-size: clamp(26px, 4vw, 44px); font-weight: 900;
+    color: #fff7e2; margin: 0 0 10px;
+    text-shadow: 0 4px 22px rgba(245, 201, 107, 0.42);
+  }
+  .cover-sub {
+    font-size: clamp(14px, 1.7vw, 18px); color: #e8d2a9;
+    margin-bottom: 24px; font-weight: 600;
+  }
+  #asset-status {
+    margin-top: 16px; font-size: 12px; color: #d4c4a8;
+    background: rgba(255,255,255,0.07); padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Toast */
+  #toast {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    z-index: 70;
+    background: rgba(15, 20, 30, 0.92);
+    border: 1px solid rgba(245, 201, 107, 0.65);
+    color: #ffe8ad; padding: 7px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <canvas id="main-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud-layer" class="hidden">
+    <div id="hud-top-left">
+      <button id="btn-album" class="hud-btn">📖 기억의 사진첩</button>
+      <a href="./index.html" class="hud-btn" title="기억의 방 메인 목록으로">🏠 목록</a>
+    </div>
+    <div id="zone-chip">EPILOGUE · 등불이 켜진 다락방</div>
+    <div id="hud-top-right">
+      <button id="btn-lantern" class="hud-btn active">🏮 등불</button>
+    </div>
+  </div>
+
+  <!-- Contextual CTA -->
+  <div id="scene-cta-wrap">
+    <button id="btn-scene-cta" class="gold-btn pulse" style="display:none;"></button>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue-layer">
+    <div id="dialogue-box">
+      <div id="dialogue-speaker">루</div>
+      <div id="dialogue-text"></div>
+      <div id="dialogue-next-hint">클릭하여 계속 ▸</div>
+    </div>
+  </div>
+
+  <!-- Prologue-Unified Open Photo Album Modal (UI-05.jpg) -->
+  <div id="album-modal" class="modal-backdrop">
+    <div id="album-card">
+      <!-- 왼쪽 페이지: 사진 모서리 슬롯 -->
+      <div id="album-photo-frame" title="터치하여 크게 보기">
+        <img id="album-single-img" src="./assets/common/pho_01.png" alt="기억 사진" />
+        <div id="final-photo-wrap">
+          <canvas id="final-photo-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 오른쪽 페이지 상단 헤더 -->
+      <div id="album-header">
+        <div>
+          <span id="album-subtitle">OLD PHOTO ALBUM</span>
+          <h2 id="album-head-title">오래된 사진첩</h2>
+        </div>
+        <button class="modal-close" id="btn-album-close" type="button">✕</button>
+      </div>
+
+      <!-- 오른쪽 페이지 본문 -->
+      <div id="album-right-body">
+        <div id="album-page-title">1945년 8월 15일 · 광복의 빛</div>
+        <div id="album-page-desc"></div>
+        <div id="album-zoom-hint">사진을 터치하면 크게 볼 수 있습니다</div>
+        <div id="restore-controls">
+          <div id="restore-bar-wrap">
+            <div id="restore-track"><div id="restore-fill"></div></div>
+            <div id="restore-pct">0%</div>
+          </div>
+          <div class="album-footer-row">
+            <button id="btn-restore-auto" class="gold-btn" style="padding:7px 14px; font-size:12px;">🏮 온기 불어넣기</button>
+            <button id="btn-album-done" class="gold-btn pulse" style="display:none; padding:7px 14px; font-size:12px;">다락방으로 돌아가기 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽 페이지 하단 네비게이션 (프롤로그와 동일) -->
+      <div id="album-nav">
+        <button class="album-nav-btn" id="btn-pager-prev" type="button">◀ 이전 장</button>
+        <div id="album-status-badge">1 / 7</div>
+        <button class="album-nav-btn" id="btn-pager-next" type="button">다음 장 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 크게 확대 보기 모달 (프롤로그와 동일) -->
+  <div id="modal-photo-zoom">
+    <button id="btn-close-photo-zoom" type="button">✕</button>
+    <div id="zoom-photo-frame">
+      <img id="zoom-photo-img" src="./assets/common/pho_01.png" alt="확대 사진" />
+    </div>
+  </div>
+
+  <!-- Fade Curtain -->
+  <div id="fade-curtain"></div>
+
+  <!-- Ending Video Layer (room_of_memories_ending_music.mp4) -->
+  <div id="video-layer">
+    <video id="ending-video" playsinline preload="metadata" src="./assets/ep7/room_of_memories_ending_music.mp4"></video>
+    <div id="video-play-fallback">
+      <button id="btn-vid-manual-play" class="gold-btn pulse" type="button" style="padding:14px 30px; font-size:16px;">▶ 엔딩 영상 재생하기</button>
+    </div>
+    <div id="video-controls">
+      <button id="btn-vid-mute" class="hud-btn">🔊 소리 켜짐</button>
+      <button id="btn-vid-skip" class="hud-btn">엔딩 크레딧으로 ⏭️</button>
+    </div>
+    <div id="video-sub">🦋 기억의 사진첩에서 깨어난 나비가 창밖 현대의 서울로 날아오릅니다…</div>
+  </div>
+
+  <!-- Final Credits Layer -->
+  <div id="credits-layer">
+    <img class="credits-bg-img" src="./assets/ep7/cha_ep_ob1.webp" alt="2026 가족사진" />
+    <div class="credits-card">
+      <div class="credits-eyebrow">THE ROOM OF MEMORIES · EPILOGUE FIN</div>
+      <h2 class="credits-title">사라지지 않는 이름</h2>
+      <p class="credits-quote">
+        1945년 광복의 만세 소리에서 1998년 겨울의 따뜻한 손길까지,<br />
+        수많은 사람들이 지켜 낸 빛은 오늘 우리의 거실과 창밖 서울의 불빛으로 이어지고 있습니다.<br />
+        잊지 않고 기억하는 한, 그 이름과 온기는 결코 사라지지 않습니다.
+      </p>
+      <div class="era-badges">
+        <span class="era-pill">✓ 1945 광복</span>
+        <span class="era-pill">✓ 1950 6·25</span>
+        <span class="era-pill">✓ 1970 산업화</span>
+        <span class="era-pill">✓ 1987 민주화</span>
+        <span class="era-pill">✓ 1998 금모으기</span>
+        <span class="era-pill">✨ 2026 우리 가족</span>
+      </div>
+      <div class="credits-actions">
+        <button id="btn-replay-video" class="hud-btn">🎬 엔딩 영상 다시 보기</button>
+        <button id="btn-final-album" class="hud-btn">📖 완성된 사진첩 보기</button>
+        <a href="./index.html" class="gold-btn">🏠 기억의 방 메인으로</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cover Overlay -->
+  <div id="cover-overlay">
+    <img id="cover-book-img" alt="기억의 사진첩" />
+    <div class="cover-eyebrow">EPILOGUE · THE FINAL MEMORY</div>
+    <h1 class="cover-title">사라지지 않는 이름</h1>
+    <div class="cover-sub">완전히 복구된 사진첩 · 1층 가족의 곁으로 · 그리고 나비의 비상</div>
+    <button id="btn-start" class="gold-btn pulse" style="padding:13px 32px; font-size:16px;">🏮 따뜻한 다락방으로 들어가기</button>
+    <div id="asset-status">에필로그 전용 에셋 및 엔딩 영상 준비 중...</div>
+    <a href="./index.html" style="margin-top:14px; font-size:12px; color:#f4dcb0; opacity:0.82; text-decoration:underline; text-underline-offset:4px;">← 전체 챕터 목록으로 돌아가기</a>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. AUDIO SYNTHESIZER (Warm Piano / Music-Box Chords)
+     ========================================================================= */
+  const AudioSys = {
+    ctx: null,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, dur = 0.4, type = 'sine', vol = 0.09, delay = 0) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.04);
+    },
+    click() { this.tone(620, 0.08, 'triangle', 0.07); },
+    pageTurn() {
+      this.tone(320, 0.06, 'sine', 0.04, 0);
+      this.tone(480, 0.09, 'triangle', 0.05, 0.04);
+    },
+    shutter() {
+      this.tone(1200, 0.04, 'square', 0.05, 0);
+      this.tone(360, 0.07, 'triangle', 0.08, 0.05);
+    },
+    chime() {
+      this.tone(523.25, 0.45, 'sine', 0.09, 0);
+      this.tone(659.25, 0.50, 'sine', 0.09, 0.12);
+      this.tone(783.99, 0.70, 'triangle', 0.09, 0.24);
+    },
+    grandChord() {
+      [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        this.tone(f, 1.35, i % 2 ? 'triangle' : 'sine', 0.07, i * 0.09);
+      });
+    },
+    quietNote() {
+      this.tone(392.00, 1.0, 'sine', 0.055, 0);
+      this.tone(493.88, 1.1, 'sine', 0.05, 0.22);
+      this.tone(587.33, 1.3, 'sine', 0.05, 0.46);
+    }
+  };
+
+  /* =========================================================================
+     2. ASSET LOADER (All Epilogue + Restored Era Assets)
+     ========================================================================= */
+  const Assets = {
+    map: {},
+    loaded: 0,
+    total: 0,
+
+    chromaKeyGreen(img) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gr = d[i + 1], b = d[i + 2];
+          if (gr > 120 && gr > r * 1.32 && gr > b * 1.32) d[i + 3] = 0;
+          else if (gr > 95 && gr > r * 1.15 && gr > b * 1.15) {
+            d[i + 1] = Math.round((r + b) * 0.5);
+            d[i + 3] = Math.round(d[i + 3] * 0.45);
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return c;
+      } catch (e) { return img; }
+    },
+
+    removeOuterBg(img) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        const w = c.width, h = c.height;
+        const sr = d[0], sg = d[1], sb = d[2], sa = d[3];
+        if (sa < 20) return c;
+        const sum = sr + sg + sb;
+        if (sum >= 95 && sum <= 680) return c;
+        const vis = new Uint8Array(w * h);
+        const q = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        [0, w - 1, (h - 1) * w, h * w - 1].forEach(idx => { vis[idx] = 1; q[tail++] = idx; });
+        while (head < tail) {
+          const idx = q[head++];
+          const p = idx * 4;
+          const dist = Math.abs(d[p] - sr) + Math.abs(d[p + 1] - sg) + Math.abs(d[p + 2] - sb);
+          if (dist < 174) {
+            d[p + 3] = 0;
+            const x = idx % w, y = (idx - x) / w;
+            if (x > 0 && !vis[idx - 1]) { vis[idx - 1] = 1; q[tail++] = idx - 1; }
+            if (x < w - 1 && !vis[idx + 1]) { vis[idx + 1] = 1; q[tail++] = idx + 1; }
+            if (y > 0 && !vis[idx - w]) { vis[idx - w] = 1; q[tail++] = idx - w; }
+            if (y < h - 1 && !vis[idx + w]) { vis[idx + w] = 1; q[tail++] = idx + w; }
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return c;
+      } catch (e) { return img; }
+    },
+
+    chromaKeyNeonOuter(img) {
+      try {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, w, h);
+        const d = id.data;
+        const vis = new Uint8Array(w * h);
+        const q = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        const seed = (sx, sy) => {
+          const idx = sy * w + sx;
+          if (!vis[idx]) { vis[idx] = 1; q[tail++] = idx; }
+        };
+        for (let x = 0; x < w; x += 8) { seed(x, 0); seed(x, h - 1); }
+        for (let y = 0; y < h; y += 8) { seed(0, y); seed(w - 1, y); }
+        const badgeX = w * 0.76, badgeY = h * 0.80;
+        while (head < tail) {
+          const idx = q[head++];
+          const x = idx % w, y = (idx - x) / w;
+          const p = idx * 4;
+          const r = d[p], gr = d[p + 1], b = d[p + 2];
+          const maxRB = Math.max(r, b);
+          const gExcess = gr - maxRB;
+          const isBadge = (x > badgeX && y > badgeY && gr > 110 && gExcess > 8);
+          if ((gr > 120 && gExcess > 38 && gr > r * 1.28 && gr > b * 1.28) || isBadge) {
+            d[p + 3] = 0;
+            if (x > 0 && !vis[idx - 1]) { vis[idx - 1] = 1; q[tail++] = idx - 1; }
+            if (x < w - 1 && !vis[idx + 1]) { vis[idx + 1] = 1; q[tail++] = idx + 1; }
+            if (y > 0 && !vis[idx - w]) { vis[idx - w] = 1; q[tail++] = idx - w; }
+            if (y < h - 1 && !vis[idx + w]) { vis[idx + w] = 1; q[tail++] = idx + w; }
+          } else if (gr > 90 && gExcess > 16 && gr > r * 1.12 && gr > b * 1.12) {
+            d[p + 1] = Math.min(gr, maxRB + 6);
+            d[p + 3] = Math.round(d[p + 3] * 0.35);
+          }
+        }
+        g.putImageData(id, 0, 0);
+        // Trim transparent margins
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 35) {
+              if (x < minX) minX = x; if (y < minY) minY = y;
+              if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX <= minX || maxY <= minY) return c;
+        const pad = 4;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+        const out = document.createElement('canvas');
+        out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+        out.getContext('2d').drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+        return out;
+      } catch (e) { return img; }
+    },
+
+    loadAll() {
+      const list = [
+        ['BG_ATTIC_WARM', './assets/ep7/cha_ep_room2_warm.png'],
+        ['BG_ATTIC_OPEN', './assets/ep7/cha_ep_room2_open.png'],
+        ['BG_ATTIC_DARK_OFF', './assets/ep7/cha_ep_room2_dark.png'],
+        ['BG_ATTIC_DARK_LIT', './assets/ep7/cha_ep_room2.png'],
+        ['BG_FAMILY_TALK', './assets/ep7/cha_ep_ob0.png'],
+        ['BG_FAMILY_2026', './assets/ep7/cha_ep_ob1.webp'],
+        ['OBJ_EP_BOOK', './assets/ep7/cha_ep_book.png'],
+        ['PHO_FAMILY_FADED', './assets/common/pho_05.jpg'],
+        ['PHO_FAMILY_CLEAR', './assets/common/pho_04.jpg'],
+        ['ERA_1945', './assets/common/pho_01.png'],
+        ['ERA_1950', './assets/common/pho_02.jpg'],
+        ['ERA_1970', './assets/common/pho_03.jpg'],
+        ['ERA_1987', './assets/ep5/pho_h1_clear.png'],
+        ['ERA_1998', './assets/ep6/pho_h2_clear.png'],
+        ['CHR_03', './assets/common/chr_03.png'],
+        ['CHR_04', './assets/common/chr_04.png'],
+        ['UI_05', './assets/common/ui_05.jpg']
+      ];
+      this.total = list.length;
+      list.forEach(([key, src]) => {
+        const img = new Image();
+        img.onload = () => {
+          if (key === 'OBJ_EP_BOOK') {
+            const sp = this.chromaKeyNeonOuter(img);
+            this.map[key] = sp;
+            const cImg = document.getElementById('cover-book-img');
+            if (cImg) {
+              cImg.src = sp.toDataURL ? sp.toDataURL() : img.src;
+              cImg.style.display = 'block';
+            }
+          } else if (key === 'CHR_04') this.map[key] = this.chromaKeyGreen(img);
+          else if (key === 'CHR_03') this.map[key] = this.removeOuterBg(img);
+          else this.map[key] = img;
+          this.loaded++;
+          if (key === 'UI_05') {
+            document.getElementById('album-card').style.backgroundImage = `url(${img.src})`;
+          }
+          const st = document.getElementById('asset-status');
+          if (st) st.textContent = `✅ 에필로그 전용 에셋 ${this.loaded}/${this.total}종 + 엔딩 영상 자동 연결 완료`;
+          if (state.albumOpen) AlbumModal.drawFinalPhoto();
+        };
+        img.src = src;
+      });
+    }
+  };
+
+  /* =========================================================================
+     3. STORY DATA & STATE
+     ========================================================================= */
+  const ERA_PHOTOS = [
+    {
+      key: 'ERA_1945', year: '1945년', title: '1945년 8월 15일 · 광복의 빛',
+      src: './assets/common/pho_01.png',
+      desc: '어둠을 걷어내고 다시 찾은 빛. 거리마다 휘날린 태극기와 만세 소리가 첫 번째 페이지에 돌아왔습니다.'
+    },
+    {
+      key: 'ERA_1950', year: '1950년', title: '1950년 · 전쟁의 그늘 속 희망',
+      src: './assets/common/pho_02.jpg',
+      desc: '시련과 아픔 속에서도 서로의 손을 놓지 않고 내일을 지켜 낸 가족들의 약속이 담겨 있습니다.'
+    },
+    {
+      key: 'ERA_1970', year: '1970년대', title: '1970년대 · 땀방울이 세운 내일',
+      src: './assets/common/pho_03.jpg',
+      desc: '늦은 밤까지 꺼지지 않던 공장과 학교 운동장의 기억. 땀과 노력으로 일으켜 세운 시대의 복원 사진입니다.'
+    },
+    {
+      key: 'ERA_1987', year: '1960~1987', title: '1960·1980·1987 · 우리가 지켜낸 약속',
+      src: './assets/ep5/pho_h1_clear.png',
+      desc: '광장에 모인 시민들의 목소리와 소중한 한 표가 모여 오늘의 민주주의를 지켜 낸 복원 사진입니다.'
+    },
+    {
+      key: 'ERA_1998', year: '1998년', title: '1997~1998년 · 함께 건넌 겨울',
+      src: './assets/ep6/pho_h2_clear.png',
+      desc: '추운 겨울 은행 창구에 모인 돌반지와 금가락지. 작은 온기들이 모여 나라를 다시 일으켰습니다.'
+    },
+    {
+      key: 'BG_FAMILY_2026', year: '2026년', title: '2026년 · 오늘을 살아가는 우리 가족',
+      src: './assets/ep7/cha_ep_ob1.webp',
+      desc: '모든 시대의 기억이 이어져 지금 여기, 따뜻한 1층 거실에서 환하게 웃고 있는 루와 가족들의 모습입니다.'
+    }
+  ];
+
+  const FAMILY_SCRIPT = [
+    { speaker: '엄마', text: '“어머, 루야 이제 내려왔구나! 다락방에서 뭘 그렇게 오래 보고 있었어?”' },
+    { speaker: '할머니', text: '“우리 루, 얼굴이 참 환해졌네. 할머니 어릴 적 이야기가 담긴 옛 사진첩을 보고 왔나 보구나.”' },
+    { speaker: '루', text: '“네! 1945년 광복부터 1950년, 1970년, 1987년, 그리고 1998년 겨울까지…… 우리 가족과 수많은 사람들이 지켜 낸 빛을 전부 보고 왔어요.”' },
+    { speaker: '아빠', text: '“하하, 우리 루가 오늘 아주 큰 여행을 다녀왔네! 자, 모처럼 다 같이 모였는데 트리 앞에서 가족사진 한 장 찍을까?”' }
+  ];
+
+  const DARK_ATTIC_SCRIPT = [
+    { speaker: '내레이션', text: '루가 따뜻한 1층 가족들 곁으로 내려간 뒤, 불 꺼진 다락방에는 고요한 겨울밤과 은은한 등불 빛만 남았습니다.' },
+    { speaker: '내레이션', text: '그때— 완전히 복구된 《기억의 사진첩》 페이지 사이에서, 종이나비 한 마리가 살아나 조용히 날개를 펼칩니다……' }
+  ];
+
+  const state = {
+    started: false,
+    // 'ATTIC_WARM' -> 'LIVING_ROOM' -> 'ATTIC_DARK' -> 'VIDEO' -> 'CREDITS'
+    scene: 'ATTIC_WARM',
+    albumOpen: false,
+    albumRestored: false,
+    familyPhotoTaken: false,
+    awaitingAlbumTouch: false,
+    darkLanternLit: false,
+    darkLitAlpha: 0,
+    lanternOn: true,
+    lanternVis: 1,
+    time: 0,
+    pointer: { x: 0.5, y: 0.5 },
+    butterfly: { x: 0.42, y: 0.46, tx: 0.50, ty: 0.68 },
+    scriptIdx: 0,
+    scriptQueue: null,
+    onScriptComplete: null,
+    cameraFlash: 0,
+    motes: Array.from({ length: 34 }, () => ({
+      x: 0.18 + Math.random() * 0.64,
+      y: 0.15 + Math.random() * 0.78,
+      r: 1.4 + Math.random() * 2.8,
+      vy: 0.012 + Math.random() * 0.025,
+      phase: Math.random() * Math.PI * 2
+    })),
+    snow: Array.from({ length: 42 }, () => ({
+      x: 0.36 + Math.random() * 0.28,
+      y: 0.22 + Math.random() * 0.34,
+      r: 1.2 + Math.random() * 2.2,
+      vy: 0.025 + Math.random() * 0.035,
+      phase: Math.random() * Math.PI * 2
+    })),
+    dustGuide: Array.from({ length: 14 }, (_, i) => ({
+      ox: (Math.random() - 0.5) * 1.8,
+      oy: Math.random(),
+      r: 0.65 + Math.random() * 0.75,
+      speed: 0.13 + Math.random() * 0.14,
+      drift: 0.45 + Math.random() * 0.75,
+      phase: (i / 14) * Math.PI * 2 + Math.random()
+    })),
+    treeLights: [
+      [0.78, 0.28], [0.76, 0.35], [0.81, 0.36], [0.74, 0.44], [0.79, 0.43],
+      [0.84, 0.45], [0.73, 0.53], [0.79, 0.52], [0.85, 0.54], [0.75, 0.62], [0.83, 0.61]
+    ]
+  };
+
+  /* =========================================================================
+     4. UI HELPERS & SCENE TRANSITIONS
+     ========================================================================= */
+  const mainCanvas = document.getElementById('main-canvas');
+  const ctx = mainCanvas.getContext('2d');
+  const hudLayer = document.getElementById('hud-layer');
+  const zoneChip = document.getElementById('zone-chip');
+  const btnLantern = document.getElementById('btn-lantern');
+  const btnSceneCta = document.getElementById('btn-scene-cta');
+  const fadeCurtain = document.getElementById('fade-curtain');
+  const dialogueLayer = document.getElementById('dialogue-layer');
+  const dialogueBox = document.getElementById('dialogue-box');
+  const dialogueSpeaker = document.getElementById('dialogue-speaker');
+  const dialogueText = document.getElementById('dialogue-text');
+  const dialogueHint = document.getElementById('dialogue-next-hint');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  let dialogueTimer = null;
+  function showDialogue(speaker, text, opts = {}) {
+    dialogueSpeaker.textContent = speaker;
+    dialogueText.textContent = text;
+    dialogueLayer.classList.add('show');
+    dialogueHint.classList.toggle('show', !!opts.clickable);
+    clearTimeout(dialogueTimer);
+    if (opts.duration && opts.duration > 0) {
+      dialogueTimer = setTimeout(() => dialogueLayer.classList.remove('show'), opts.duration);
+    }
+  }
+
+  function hideDialogue() {
+    clearTimeout(dialogueTimer);
+    dialogueLayer.classList.remove('show');
+  }
+
+  function playScript(lines, onComplete) {
+    state.scriptQueue = lines;
+    state.scriptIdx = 0;
+    state.onScriptComplete = onComplete;
+    renderCurrentScriptLine();
+  }
+
+  function renderCurrentScriptLine() {
+    if (!state.scriptQueue) return;
+    const item = state.scriptQueue[state.scriptIdx];
+    const isLast = state.scriptIdx >= state.scriptQueue.length - 1;
+    if (item.shutter) {
+      AudioSys.shutter();
+      state.cameraFlash = 1;
+      state.familyPhotoTaken = true;
+    }
+    showDialogue(item.speaker, item.text, { clickable: true });
+    dialogueHint.textContent = isLast ? '클릭하여 다음 장면으로 ▸' : `클릭하여 계속 (${state.scriptIdx + 1}/${state.scriptQueue.length}) ▸`;
+  }
+
+  function advanceScript() {
+    if (!state.scriptQueue) return;
+    AudioSys.click();
+    if (state.scriptIdx < state.scriptQueue.length - 1) {
+      state.scriptIdx++;
+      renderCurrentScriptLine();
+    } else {
+      const cb = state.onScriptComplete;
+      state.scriptQueue = null;
+      state.onScriptComplete = null;
+      dialogueHint.classList.remove('show');
+      if (cb) cb();
+    }
+  }
+
+  dialogueBox.addEventListener('click', () => {
+    if (state.scriptQueue) advanceScript();
+  });
+
+  function setCTA(text, onClick) {
+    if (!text) {
+      btnSceneCta.style.display = 'none';
+      btnSceneCta.onclick = null;
+      return;
+    }
+    btnSceneCta.textContent = text;
+    btnSceneCta.style.display = 'inline-flex';
+    btnSceneCta.onclick = () => { AudioSys.click(); onClick(); };
+  }
+
+  function transitionTo(nextScene, warm = false, onMid) {
+    fadeCurtain.classList.remove('bright', 'darkening');
+    fadeCurtain.classList.toggle('warm', warm);
+    fadeCurtain.classList.add('show');
+    setTimeout(() => {
+      state.scene = nextScene;
+      if (onMid) onMid();
+      updateHUD();
+      setTimeout(() => fadeCurtain.classList.remove('show'), 120);
+    }, 850);
+  }
+
+  function transitionBrightToDark(nextScene, onMid) {
+    fadeCurtain.classList.remove('warm', 'darkening');
+    fadeCurtain.classList.add('bright');
+    void fadeCurtain.offsetWidth;
+    // 1단계: 하얗게 점멸 (빠르고 선명하게 밝아짐)
+    fadeCurtain.classList.add('show');
+    setTimeout(() => {
+      // 2단계: 앨범 닫기 + 하얀 빛이 천천히 어두워지며 불 꺼진 다락방 준비
+      state.albumOpen = false;
+      AlbumModal.el.classList.remove('open');
+      state.scene = nextScene;
+      if (onMid) onMid();
+      updateHUD();
+      fadeCurtain.classList.remove('bright');
+      fadeCurtain.classList.add('darkening');
+      setTimeout(() => {
+        // 3단계: 어둠이 서서히 걷히며 불 꺼진 다락방이 나타남
+        fadeCurtain.classList.remove('show');
+        setTimeout(() => fadeCurtain.classList.remove('darkening'), 1550);
+      }, 950);
+    }, 520);
+  }
+
+  function updateHUD() {
+    btnLantern.classList.toggle('active', state.lanternOn);
+    const names = {
+      ATTIC_WARM: state.albumRestored
+        ? 'EPILOGUE · 사진첩 완전 복구 · 1층으로 내려갈 시간'
+        : 'EPILOGUE · 등불이 켜진 다락방',
+      LIVING_ROOM: '2026년 · 가족들이 기다리는 따뜻한 1층 거실',
+      ATTIC_DARK: '고요한 겨울밤 · 불 꺼진 다락방'
+    };
+    if (names[state.scene]) zoneChip.textContent = names[state.scene];
+    const hideHud = (state.scene === 'VIDEO' || state.scene === 'CREDITS' || state.scene === 'ATTIC_DARK');
+    hudLayer.classList.toggle('hidden', !state.started || hideHud);
+  }
+
+  function drawCover(g, img, w, h) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const sc = Math.max(w / iw, h / ih);
+    const dw = iw * sc, dh = ih * sc;
+    g.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+  }
+
+  /* =========================================================================
+     5. PAGE-BY-PAGE PHOTO ALBUM MODAL (한 장씩 넘겨보는 기억의 사진첩)
+     ========================================================================= */
+  const ALBUM_PAGES = [
+    { type: 'era', eraIdx: 0 }, // 1/7: 1945
+    { type: 'era', eraIdx: 1 }, // 2/7: 1950
+    { type: 'era', eraIdx: 2 }, // 3/7: 1970
+    { type: 'era', eraIdx: 3 }, // 4/7: 1987
+    { type: 'era', eraIdx: 4 }, // 5/7: 1998
+    { type: 'restore' },        // 6/7: 지워졌던 옛 가족사진 복구 (PHO-05 -> PHO-04)
+    { type: 'family2026' }      // 7/7: 2026 (촬영 전 비어있음 / 촬영 후 2026 확대)
+  ];
+
+  const AlbumModal = {
+    el: document.getElementById('album-modal'),
+    photoFrame: document.getElementById('album-photo-frame'),
+    canvas: document.getElementById('final-photo-canvas'),
+    zoomEl: document.getElementById('modal-photo-zoom'),
+    zoomImg: document.getElementById('zoom-photo-img'),
+    pageIdx: 0,
+    progress: 0,
+    rubbing: false,
+    viewOnly: false,
+    autoFlashTimer: null,
+    placing2026: false,
+    swipeStartX: null,
+
+    clearAutoTimers() {
+      if (this.autoFlashTimer) {
+        clearTimeout(this.autoFlashTimer);
+        this.autoFlashTimer = null;
+      }
+      this.placing2026 = false;
+    },
+
+    goTo(nextIdx, animate = true) {
+      if (this.placing2026) return;
+      const clamped = Math.max(0, Math.min(ALBUM_PAGES.length - 1, nextIdx));
+      if (clamped === this.pageIdx && animate) return;
+      const dir = clamped >= this.pageIdx ? 'flip-next' : 'flip-prev';
+      this.pageIdx = clamped;
+      if (animate) {
+        AudioSys.pageTurn();
+        this.photoFrame.classList.remove('flip-next', 'flip-prev', 'placing-2026');
+        void this.photoFrame.offsetWidth;
+        this.photoFrame.classList.add(dir);
+      }
+      this.renderPage();
+    },
+
+    renderPage(hide2026Initially = false) {
+      const pg = ALBUM_PAGES[this.pageIdx];
+      const total = ALBUM_PAGES.length;
+      const imgEl = document.getElementById('album-single-img');
+      const restoreWrap = document.getElementById('final-photo-wrap');
+      const subEl = document.getElementById('album-subtitle');
+      const headEl = document.getElementById('album-head-title');
+      const titleEl = document.getElementById('album-page-title');
+      const descEl = document.getElementById('album-page-desc');
+      const zoomHintEl = document.getElementById('album-zoom-hint');
+      const restoreCtrl = document.getElementById('restore-controls');
+      const navEl = document.getElementById('album-nav');
+      const closeBtn = document.getElementById('btn-album-close');
+
+      document.getElementById('album-status-badge').textContent = `${this.pageIdx + 1} / ${total}`;
+      document.getElementById('btn-pager-prev').disabled = this.pageIdx === 0;
+      document.getElementById('btn-pager-next').disabled = this.pageIdx === total - 1;
+      navEl.style.visibility = this.placing2026 ? 'hidden' : 'visible';
+      closeBtn.style.visibility = this.placing2026 ? 'hidden' : 'visible';
+
+      this.photoFrame.classList.remove('empty-hidden');
+      imgEl.style.display = 'none';
+      restoreWrap.style.display = 'none';
+      restoreCtrl.style.display = 'none';
+      zoomHintEl.style.display = 'none';
+      titleEl.classList.remove('year-only');
+      descEl.style.display = 'block';
+
+      if (pg.type === 'era') {
+        const era = ERA_PHOTOS[pg.eraIdx];
+        subEl.textContent = `OLD PHOTO ALBUM · ${era.year}`;
+        headEl.textContent = '오래된 사진첩';
+        imgEl.src = era.src;
+        imgEl.style.display = 'block';
+        titleEl.textContent = era.title;
+        descEl.textContent = era.desc;
+        zoomHintEl.style.display = 'block';
+      } else if (pg.type === 'restore') {
+        subEl.textContent = state.albumRestored ? 'MEMORY RESTORED' : 'LAST MEMORY';
+        headEl.textContent = state.albumRestored ? '되살아난 사진첩' : '오래된 사진첩';
+        restoreWrap.style.display = 'block';
+        restoreCtrl.style.display = 'flex';
+        titleEl.textContent = state.albumRestored
+          ? '선명하게 되살아난 우리 가족의 얼굴'
+          : '지워졌던 우리 가족의 얼굴';
+        descEl.textContent = state.albumRestored
+          ? '“아…… 이제 다 기억났어! 지워졌던 우리 가족의 얼굴이 모두 선명하게 되살아났어!”'
+          : '왼쪽 사진 위를 문지르거나 아래 버튼으로 마지막 등불의 온기를 불어넣어 주세요.';
+        document.getElementById('restore-fill').style.width = `${Math.round(this.progress)}%`;
+        document.getElementById('restore-pct').textContent = `${Math.round(this.progress)}%`;
+        document.getElementById('btn-restore-auto').style.display = state.albumRestored ? 'none' : 'inline-flex';
+        document.getElementById('btn-album-done').style.display = (state.albumRestored && !this.viewOnly) ? 'inline-flex' : 'none';
+        requestAnimationFrame(() => { this.resize(); this.drawFinalPhoto(); });
+      } else if (pg.type === 'family2026') {
+        subEl.textContent = 'OLD PHOTO ALBUM';
+        headEl.textContent = '오래된 사진첩';
+        titleEl.classList.add('year-only');
+        titleEl.textContent = '2026';
+        descEl.style.display = 'none';
+        if (state.familyPhotoTaken && !hide2026Initially) {
+          imgEl.src = './assets/ep7/cha_ep_ob1.webp';
+          imgEl.style.display = 'block';
+          if (!this.placing2026) zoomHintEl.style.display = 'block';
+        } else {
+          // 프롤로그 사진첩(UI-05.jpg)의 빈 4개 모서리 슬롯 그대로 드러냄
+          this.photoFrame.classList.add('empty-hidden');
+        }
+      }
+    },
+
+    open(viewOnly = false, startPage = 0) {
+      this.clearAutoTimers();
+      state.albumOpen = true;
+      this.viewOnly = viewOnly;
+      this.pageIdx = startPage;
+      if (state.albumRestored) this.progress = 100;
+      this.photoFrame.classList.remove('placing-2026', 'flip-next', 'flip-prev');
+      this.el.classList.add('open');
+      this.renderPage();
+    },
+
+    // 1층 가족사진 촬영 후 터치 시: 마지막 페이지(2026)에 가족사진을 끼워 넣고 하얗게 점멸 후 불 꺼진 다락방으로 이동
+    open2026Showcase() {
+      this.clearAutoTimers();
+      state.albumOpen = true;
+      this.viewOnly = true;
+      this.placing2026 = true;
+      this.pageIdx = ALBUM_PAGES.length - 1;
+      this.photoFrame.classList.remove('placing-2026', 'flip-next', 'flip-prev');
+      this.el.classList.add('open');
+      // 1) 빈 모서리 슬롯 + 2026 페이지 먼저 표시
+      this.renderPage(true);
+
+      // 2) 잠시 후 2026 가족사진이 사진첩 마지막 페이지 모서리 안으로 부드럽게 들어감
+      this.autoFlashTimer = setTimeout(() => {
+        const imgEl = document.getElementById('album-single-img');
+        imgEl.src = './assets/ep7/cha_ep_ob1.webp';
+        imgEl.style.display = 'block';
+        this.photoFrame.classList.remove('empty-hidden');
+        void this.photoFrame.offsetWidth;
+        this.photoFrame.classList.add('placing-2026');
+        AudioSys.chime();
+
+        // 3) 가족사진이 들어간 마지막 페이지를 충분히 보여 준 뒤 하얗게 점멸하며 불 꺼진 다락방으로 이동
+        this.autoFlashTimer = setTimeout(() => {
+          this.placing2026 = false;
+          this.autoFlashTimer = null;
+          enterDarkAttic();
+        }, 1850);
+      }, 360);
+    },
+
+    openZoom() {
+      if (this.placing2026) return;
+      const pg = ALBUM_PAGES[this.pageIdx];
+      let src = null;
+      if (pg.type === 'era') src = ERA_PHOTOS[pg.eraIdx].src;
+      else if (pg.type === 'restore' && state.albumRestored) src = './assets/common/pho_04.jpg';
+      else if (pg.type === 'family2026' && state.familyPhotoTaken) src = './assets/ep7/cha_ep_ob1.webp';
+      if (!src) return;
+      AudioSys.click();
+      this.zoomImg.src = src;
+      this.zoomEl.classList.add('open');
+    },
+
+    closeZoom() {
+      this.zoomEl.classList.remove('open');
+    },
+
+    close() {
+      this.clearAutoTimers();
+      this.closeZoom();
+      state.albumOpen = false;
+      this.el.classList.remove('open');
+      if (state.scene === 'ATTIC_WARM' && state.albumRestored) {
+        updateHUD();
+        showDialogue('루', '“아래층에서 엄마가 부르시는 소리가 들려……!”', { duration: 0 });
+        setCTA('🪜 1층 가족들 곁으로 내려가기 →', () => enterLivingRoom());
+      } else if (state.scene === 'LIVING_ROOM' && state.familyPhotoTaken) {
+        enterDarkAttic();
+      }
+    },
+
+    resize() {
+      const box = this.canvas.parentElement;
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      this.canvas.width = Math.max(240, Math.round(r.width));
+      this.canvas.height = Math.max(180, Math.round(r.height));
+    },
+
+    addWarmth(px, py, amount = 5.5) {
+      if (state.albumRestored) return;
+      this.progress = Math.min(100, this.progress + amount);
+      document.getElementById('restore-fill').style.width = `${Math.round(this.progress)}%`;
+      document.getElementById('restore-pct').textContent = `${Math.round(this.progress)}%`;
+      this.drawFinalPhoto(px, py);
+
+      if (this.progress >= 100) {
+        state.albumRestored = true;
+        AudioSys.grandChord();
+        this.renderPage();
+        showToast('✨ 《기억의 사진첩》이 완전히 복구되었습니다!');
+        showDialogue('엄마 (아래층에서)', '“루야—! 다락방에서 뭐 하니? 저녁 다 됐어, 얼른 1층으로 내려오렴!”', { duration: 6000 });
+      }
+    },
+
+    autoRestore() {
+      if (state.albumRestored) return;
+      AudioSys.chime();
+      const step = () => {
+        if (state.albumRestored) return;
+        this.addWarmth(this.canvas.width * 0.5, this.canvas.height * 0.45, 7);
+        if (!state.albumRestored) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    },
+
+    drawFinalPhoto(rx, ry) {
+      if (ALBUM_PAGES[this.pageIdx].type !== 'restore') return;
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      g.clearRect(0, 0, w, h);
+
+      const faded = Assets.map['PHO_FAMILY_FADED'];
+      const clear = Assets.map['PHO_FAMILY_CLEAR'];
+      const t = this.progress / 100;
+
+      if (faded) drawCover(g, faded, w, h);
+      else { g.fillStyle = '#3c3022'; g.fillRect(0, 0, w, h); }
+
+      if (clear && t > 0) {
+        g.save();
+        g.globalAlpha = t;
+        drawCover(g, clear, w, h);
+        g.restore();
+      }
+
+      if (rx !== undefined && !state.albumRestored) {
+        const lg = g.createRadialGradient(rx, ry, 6, rx, ry, 64);
+        lg.addColorStop(0, 'rgba(255, 232, 145, 0.78)');
+        lg.addColorStop(1, 'rgba(255, 190, 64, 0)');
+        g.fillStyle = lg;
+        g.beginPath(); g.arc(rx, ry, 64, 0, Math.PI * 2); g.fill();
+      }
+
+      if (state.albumRestored) {
+        g.save();
+        g.strokeStyle = 'rgba(255, 224, 128, 0.72)';
+        g.lineWidth = 3;
+        g.strokeRect(1.5, 1.5, w - 3, h - 3);
+        g.restore();
+      }
+    }
+  };
+
+  AlbumModal.canvas.addEventListener('pointerdown', e => {
+    AlbumModal.rubbing = true;
+    const r = AlbumModal.canvas.getBoundingClientRect();
+    AlbumModal.addWarmth((e.clientX - r.left) * (AlbumModal.canvas.width / r.width), (e.clientY - r.top) * (AlbumModal.canvas.height / r.height), 7);
+  });
+  AlbumModal.canvas.addEventListener('pointermove', e => {
+    if (!AlbumModal.rubbing) return;
+    const r = AlbumModal.canvas.getBoundingClientRect();
+    AlbumModal.addWarmth((e.clientX - r.left) * (AlbumModal.canvas.width / r.width), (e.clientY - r.top) * (AlbumModal.canvas.height / r.height), 4.2);
+  });
+  window.addEventListener('pointerup', () => { AlbumModal.rubbing = false; });
+
+  AlbumModal.photoFrame.addEventListener('click', e => {
+    if (e.target === AlbumModal.canvas && !state.albumRestored) return;
+    AlbumModal.openZoom();
+  });
+  document.getElementById('btn-close-photo-zoom').addEventListener('click', () => { AudioSys.click(); AlbumModal.closeZoom(); });
+  document.getElementById('zoom-photo-frame').addEventListener('click', () => { AudioSys.click(); AlbumModal.closeZoom(); });
+  AlbumModal.zoomEl.addEventListener('click', e => {
+    if (e.target === AlbumModal.zoomEl) { AudioSys.click(); AlbumModal.closeZoom(); }
+  });
+
+  document.getElementById('btn-pager-prev').addEventListener('click', () => AlbumModal.goTo(AlbumModal.pageIdx - 1));
+  document.getElementById('btn-pager-next').addEventListener('click', () => AlbumModal.goTo(AlbumModal.pageIdx + 1));
+  document.getElementById('btn-restore-auto').addEventListener('click', () => AlbumModal.autoRestore());
+  document.getElementById('btn-album-done').addEventListener('click', () => { AudioSys.click(); AlbumModal.close(); });
+  document.getElementById('btn-album-close').addEventListener('click', () => { AudioSys.click(); AlbumModal.close(); });
+  AlbumModal.el.addEventListener('click', e => {
+    if (e.target === AlbumModal.el && !AlbumModal.placing2026) { AudioSys.click(); AlbumModal.close(); }
+  });
+  // 좌우 스와이프 및 방향키로 한 장씩 넘기기 지원
+  const albumCardEl = document.getElementById('album-card');
+  albumCardEl.addEventListener('pointerdown', e => {
+    if (e.target === AlbumModal.canvas) return;
+    AlbumModal.swipeStartX = e.clientX;
+  });
+  albumCardEl.addEventListener('pointerup', e => {
+    if (AlbumModal.swipeStartX === null) return;
+    const dx = e.clientX - AlbumModal.swipeStartX;
+    AlbumModal.swipeStartX = null;
+    if (Math.abs(dx) > 45) {
+      AlbumModal.goTo(AlbumModal.pageIdx + (dx < 0 ? 1 : -1));
+    }
+  });
+  window.addEventListener('keydown', e => {
+    if (!state.albumOpen) return;
+    if (AlbumModal.zoomEl.classList.contains('open')) {
+      if (e.key === 'Escape') AlbumModal.closeZoom();
+      return;
+    }
+    if (e.key === 'ArrowRight') AlbumModal.goTo(AlbumModal.pageIdx + 1);
+    else if (e.key === 'ArrowLeft') AlbumModal.goTo(AlbumModal.pageIdx - 1);
+    else if (e.key === 'Escape' && !AlbumModal.placing2026) AlbumModal.close();
+  });
+
+  /* =========================================================================
+     6. STORY FLOW: ATTIC_WARM -> LIVING_ROOM -> ATTIC_DARK -> ENDING VIDEO
+     ========================================================================= */
+  function enterLivingRoom() {
+    setCTA(null);
+    hideDialogue();
+    AudioSys.chime();
+    if (window.BgmManager) BgmManager.play('BGM-14');
+    transitionTo('LIVING_ROOM', true, () => {
+      state.lanternOn = false;
+      state.familyPhotoTaken = false;
+      state.awaitingAlbumTouch = false;
+      playScript(FAMILY_SCRIPT, () => {
+        hideDialogue();
+        AudioSys.shutter();
+        state.cameraFlash = 1;
+        state.familyPhotoTaken = true;
+        state.awaitingAlbumTouch = true;
+      });
+    });
+  }
+
+  function enterDarkAttic() {
+    setCTA(null);
+    hideDialogue();
+    AudioSys.quietNote();
+    if (window.BgmManager) BgmManager.play('BGM-15', { fadeMs: 1800 });
+    transitionBrightToDark('ATTIC_DARK', () => {
+      state.darkLanternLit = false;
+      state.darkLitAlpha = 0;
+      state.scriptQueue = null;
+      state.onScriptComplete = null;
+      hideDialogue();
+    });
+  }
+
+  const videoLayer = document.getElementById('video-layer');
+  const endingVideo = document.getElementById('ending-video');
+  const videoSub = document.getElementById('video-sub');
+  const videoFallback = document.getElementById('video-play-fallback');
+  const creditsLayer = document.getElementById('credits-layer');
+
+  function startEndingVideo() {
+    setCTA(null);
+    hideDialogue();
+    if (window.BgmManager) BgmManager.pauseForVideo(450);
+    state.scene = 'VIDEO';
+    updateHUD();
+    creditsLayer.classList.remove('visible');
+    creditsLayer.classList.remove('open');
+    videoFallback.classList.remove('show');
+    videoLayer.classList.add('open');
+    videoSub.style.display = 'none';
+
+    if (endingVideo.error || endingVideo.networkState === 3) {
+      endingVideo.load();
+    }
+    try {
+      if (endingVideo.readyState >= 1) endingVideo.currentTime = 0;
+    } catch (_) {}
+    endingVideo.muted = false;
+    document.getElementById('btn-vid-mute').textContent = '🔊 소리 켜짐';
+
+    const p = endingVideo.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        // Fallback 1: 소리 포함 자동재생 차단 시 음소거로 재생 시도
+        endingVideo.muted = true;
+        document.getElementById('btn-vid-mute').textContent = '🔇 음소거됨 (클릭해 켜기)';
+        const p2 = endingVideo.play();
+        if (p2 && typeof p2.catch === 'function') {
+          p2.catch(() => {
+            // Fallback 2: 수동 재생 버튼 표시 (크레딧으로 바로 넘기지 않음)
+            videoFallback.classList.add('show');
+          });
+        }
+      });
+    }
+  }
+
+  endingVideo.addEventListener('playing', () => {
+    videoFallback.classList.remove('show');
+  });
+  endingVideo.addEventListener('error', () => {
+    if (state.scene === 'VIDEO') {
+      videoFallback.classList.add('show');
+    }
+  });
+  document.getElementById('btn-vid-manual-play').addEventListener('click', () => {
+    videoFallback.classList.remove('show');
+    if (endingVideo.error || endingVideo.networkState === 3) {
+      endingVideo.load();
+    }
+    endingVideo.muted = false;
+    document.getElementById('btn-vid-mute').textContent = '🔊 소리 켜짐';
+    const p = endingVideo.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        endingVideo.muted = true;
+        document.getElementById('btn-vid-mute').textContent = '🔇 음소거됨 (클릭해 켜기)';
+        endingVideo.play().catch(() => videoFallback.classList.add('show'));
+      });
+    }
+  });
+
+  function showCredits() {
+    endingVideo.pause();
+    videoLayer.classList.remove('open');
+    state.scene = 'CREDITS';
+    updateHUD();
+    try { localStorage.setItem('memoryRoom_epilogue_cleared', 'true'); } catch (e) {}
+    AudioSys.grandChord();
+    if (window.BgmManager) BgmManager.resumeAfterVideo('BGM-15', 1400);
+    creditsLayer.classList.add('open');
+    requestAnimationFrame(() => creditsLayer.classList.add('visible'));
+  }
+
+  endingVideo.addEventListener('ended', () => showCredits());
+  document.getElementById('btn-vid-mute').addEventListener('click', function() {
+    endingVideo.muted = !endingVideo.muted;
+    this.textContent = endingVideo.muted ? '🔇 음소거됨' : '🔊 소리 켜짐';
+  });
+  document.getElementById('btn-vid-skip').addEventListener('click', () => {
+    AudioSys.click();
+    showCredits();
+  });
+  document.getElementById('btn-replay-video').addEventListener('click', () => {
+    AudioSys.click();
+    startEndingVideo();
+  });
+  document.getElementById('btn-final-album').addEventListener('click', () => {
+    AudioSys.click();
+    state.albumRestored = true;
+    state.familyPhotoTaken = true;
+    AlbumModal.open(true);
+  });
+
+  /* =========================================================================
+     7. MAIN SCENE RENDERER & INTERACTION
+     ========================================================================= */
+  function getHotspots() {
+    if (state.scene === 'ATTIC_WARM') {
+      return [
+        { id: 'attic_album', x: 0.39, y: 0.85, r: 0.11, glow: !state.albumRestored, label: '기억의 사진첩' },
+        { id: 'attic_trapdoor', x: 0.62, y: 0.86, r: 0.13, glow: state.albumRestored, label: '1층으로 내려가는 문' },
+        { id: 'attic_window', x: 0.50, y: 0.39, r: 0.10, glow: false, label: '겨울 창문' }
+      ];
+    }
+    if (state.scene === 'ATTIC_DARK') {
+      if (!state.darkLanternLit) {
+        return [
+          { id: 'dark_lantern', x: 0.50, y: 0.81, r: 0.14, glow: true, label: '등불' }
+        ];
+      }
+      return [
+        { id: 'dark_album_video', x: 0.39, y: 0.86, r: 0.16, glow: true, label: '기억의 사진첩' }
+      ];
+    }
+    return [];
+  }
+
+  function drawAtticBook(g, w, h, glowing) {
+    const book = Assets.map['OBJ_EP_BOOK'];
+    if (!book) return;
+    const bx = w * 0.39, by = h * 0.855;
+    const bh = h * 0.175;
+    const bw = bh * ((book.width || book.naturalWidth) / (book.height || book.naturalHeight));
+
+    // 바닥 그림자
+    g.save();
+    g.fillStyle = 'rgba(12, 8, 4, 0.52)';
+    g.beginPath();
+    g.ellipse(bx, by + bh * 0.34, bw * 0.58, bh * 0.14, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 사진첩 은은한 황금빛 오라
+    if (glowing) {
+      const p = 0.55 + 0.45 * Math.sin(state.time * 3.4);
+      const rg = g.createRadialGradient(bx, by, 6, bx, by, bh * 0.92);
+      rg.addColorStop(0, `rgba(255, 228, 132, ${0.42 * p})`);
+      rg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(bx, by, bh * 0.92, 0, Math.PI * 2); g.fill();
+    }
+
+    g.translate(bx, by);
+    g.rotate(-10 * Math.PI / 180);
+    if (glowing) {
+      g.shadowColor = 'rgba(255, 220, 120, 0.65)';
+      g.shadowBlur = 14;
+    }
+    g.drawImage(book, -bw * 0.5, -bh * 0.5, bw, bh);
+    g.restore();
+  }
+
+  function drawLightDustGuide(g, cx, cy, spreadX, spreadY, time) {
+    g.save();
+    // 아주 작고 은은한 잔광 (어두운 다락방 분위기를 해치지 않는 미세한 숨결)
+    const pulse = 0.55 + 0.45 * Math.sin(time * 2.1);
+    const core = g.createRadialGradient(cx, cy, 2, cx, cy, Math.max(spreadX, spreadY) * 0.95);
+    core.addColorStop(0, `rgba(255, 244, 206, ${0.075 * pulse})`);
+    core.addColorStop(0.6, `rgba(255, 224, 150, ${0.03 * pulse})`);
+    core.addColorStop(1, 'rgba(255, 200, 100, 0)');
+    g.fillStyle = core;
+    g.beginPath();
+    g.arc(cx, cy, Math.max(spreadX, spreadY) * 0.95, 0, Math.PI * 2);
+    g.fill();
+
+    // 아주 작고 은은하게 피어오르는 미세 빛먼지 입자
+    state.dustGuide.forEach((d) => {
+      const life = (d.oy + time * d.speed) % 1;
+      const fade = Math.sin(life * Math.PI);
+      const twinkle = 0.45 + 0.55 * Math.sin(time * 3.1 + d.phase * 2.0);
+      const alpha = fade * twinkle * 0.38;
+      if (alpha <= 0.03) return;
+
+      const x = cx + d.ox * spreadX * (0.48 + 0.35 * (1 - life * 0.3)) + Math.sin(time * d.drift + d.phase) * 5;
+      const y = cy + spreadY * 0.42 - life * spreadY * 1.05;
+
+      const mg = g.createRadialGradient(x, y, 0.2, x, y, d.r * 2.6);
+      mg.addColorStop(0, `rgba(255, 250, 232, ${alpha})`);
+      mg.addColorStop(0.5, `rgba(255, 232, 168, ${alpha * 0.45})`);
+      mg.addColorStop(1, 'rgba(255, 205, 110, 0)');
+      g.fillStyle = mg;
+      g.beginPath(); g.arc(x, y, d.r * 2.6, 0, Math.PI * 2); g.fill();
+    });
+    g.restore();
+  }
+
+  function drawLanternHand(g, w, h, handImg, vis, time) {
+    if (vis <= 0.01 || !handImg) return;
+    const nw = handImg.naturalWidth || handImg.width;
+    const nh = handImg.naturalHeight || handImg.height;
+    const aspect = nw && nh ? nw / nh : 0.78;
+    let drawH = h * 0.24, drawW = drawH * aspect;
+    if (drawW > w * 0.16) { drawW = w * 0.16; drawH = drawW / aspect; }
+    const swayY = Math.sin(time * 2.4) * 2.2;
+    const slideX = (1 - vis) * (drawW * 0.65);
+    g.save();
+    g.globalAlpha = vis;
+    g.drawImage(handImg, w - drawW + drawW * 0.04 + slideX, h - drawH - h * 0.03 + swayY, drawW, drawH);
+    g.restore();
+  }
+
+  function renderMainScene() {
+    const w = mainCanvas.width, h = mainCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.scene === 'ATTIC_WARM') {
+      const warmBg = (state.albumRestored && Assets.map['BG_ATTIC_OPEN'])
+        ? Assets.map['BG_ATTIC_OPEN']
+        : Assets.map['BG_ATTIC_WARM'];
+      if (warmBg) drawCover(ctx, warmBg, w, h);
+      else { ctx.fillStyle = '#3b2817'; ctx.fillRect(0, 0, w, h); }
+
+      // 바닥 등불 따뜻한 빛 맥동
+      const lx = w * 0.50, ly = h * 0.80;
+      const p = 1 + Math.sin(state.time * 2.5) * 0.07;
+      const lg = ctx.createRadialGradient(lx, ly, 10, lx, ly, Math.max(w, h) * 0.42 * p);
+      lg.addColorStop(0, 'rgba(255, 236, 162, 0.34)');
+      lg.addColorStop(0.5, 'rgba(255, 194, 84, 0.12)');
+      lg.addColorStop(1, 'rgba(255, 160, 40, 0)');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+
+      // 금빛 먼지 부유
+      state.motes.forEach(m => {
+        m.y -= m.vy * 0.016;
+        if (m.y < 0.12) { m.y = 0.90; m.x = 0.20 + Math.random() * 0.60; }
+        const mx = (m.x + Math.sin(state.time * 1.4 + m.phase) * 0.012) * w;
+        const my = m.y * h;
+        const a = 0.35 + 0.45 * Math.sin(state.time * 3 + m.phase);
+        ctx.fillStyle = `rgba(255, 234, 158, ${Math.max(0.1, a)})`;
+        ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 등불 옆에 놓인 나비 문양 《기억의 사진첩》 (CHA_Ep_book.png)
+      drawAtticBook(ctx, w, h, !state.albumRestored);
+    } else if (state.scene === 'LIVING_ROOM') {
+      // 가족 대화 장면은 CHA_Ep_ob0.png, 사진 촬영 순간부터 가족사진 CHA_Ep_ob1.webp로 전환
+      const livingBg = state.familyPhotoTaken
+        ? (Assets.map['BG_FAMILY_2026'] || Assets.map['BG_FAMILY_TALK'])
+        : (Assets.map['BG_FAMILY_TALK'] || Assets.map['BG_FAMILY_2026']);
+      if (livingBg) drawCover(ctx, livingBg, w, h);
+      else { ctx.fillStyle = '#473322'; ctx.fillRect(0, 0, w, h); }
+
+      // 크리스마스 트리 반짝이는 전구 효과
+      state.treeLights.forEach(([tx, ty], i) => {
+        const tw = 0.45 + 0.55 * Math.sin(state.time * 3.4 + i * 1.3);
+        const rg = ctx.createRadialGradient(tx * w, ty * h, 1, tx * w, ty * h, 16 * tw + 6);
+        rg.addColorStop(0, `rgba(255, 244, 185, ${0.75 * tw})`);
+        rg.addColorStop(1, 'rgba(255, 200, 90, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(tx * w, ty * h, 16 * tw + 6, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 사진 찰칵 플래시
+      if (state.cameraFlash > 0.01) {
+        ctx.fillStyle = `rgba(255, 252, 240, ${state.cameraFlash * 0.85})`;
+        ctx.fillRect(0, 0, w, h);
+        state.cameraFlash *= 0.88;
+      }
+
+      // 촬영 직후 터치 유도 힌트 (대사 없이 은은한 터치 안내)
+      if (state.awaitingAlbumTouch && !state.albumOpen) {
+        const pulse = 0.65 + 0.35 * Math.sin(state.time * 3.5);
+        ctx.save();
+        ctx.font = '700 13px "Malgun Gothic", sans-serif';
+        const txt = '📸 화면을 터치해 사진첩 마지막 장에 2026 가족사진 넣기';
+        const tw = ctx.measureText(txt).width + 32;
+        const bx = (w - tw) * 0.5, by = h - 48;
+        ctx.fillStyle = `rgba(14, 18, 26, ${0.72 * pulse + 0.15})`;
+        ctx.strokeStyle = `rgba(245, 201, 107, ${0.55 * pulse + 0.25})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw, 30, 15); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5da'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, w * 0.5, by + 15.5);
+        ctx.restore();
+      }
+    } else if (state.scene === 'ATTIC_DARK') {
+      // 불 꺼진 방(CHA_Ep_room2_dark) -> 등불 터치 시 환하게 빛이 나는 방(CHA_Ep_room2)으로 부드럽게 전환
+      const targetAlpha = state.darkLanternLit ? 1 : 0;
+      state.darkLitAlpha += (targetAlpha - state.darkLitAlpha) * 0.08;
+
+      if (Assets.map['BG_ATTIC_DARK_OFF']) drawCover(ctx, Assets.map['BG_ATTIC_DARK_OFF'], w, h);
+      else { ctx.fillStyle = '#0a101b'; ctx.fillRect(0, 0, w, h); }
+
+      if (state.darkLitAlpha > 0.01 && Assets.map['BG_ATTIC_DARK_LIT']) {
+        ctx.save();
+        ctx.globalAlpha = state.darkLitAlpha;
+        drawCover(ctx, Assets.map['BG_ATTIC_DARK_LIT'], w, h);
+        ctx.restore();
+      }
+
+      // 창문 밖 고요히 내리는 눈송이 (원형 창문 영역 0.50, 0.39)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(w * 0.50, h * 0.39, Math.min(w, h) * 0.14, 0, Math.PI * 2);
+      ctx.clip();
+      state.snow.forEach(s => {
+        s.y += s.vy * 0.016;
+        if (s.y > 0.55) { s.y = 0.23; s.x = 0.38 + Math.random() * 0.24; }
+        const sx = (s.x + Math.sin(state.time * 1.5 + s.phase) * 0.008) * w;
+        const sy = s.y * h;
+        ctx.fillStyle = 'rgba(220, 238, 255, 0.78)';
+        ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+
+      // 등불이 켜진 뒤(CHA_Ep_room2) 환한 빛 맥동 + 바닥의 사진첩(CHA_Ep_book.png) 표시
+      if (state.darkLitAlpha > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = state.darkLitAlpha;
+        const lx = w * 0.50, ly = h * 0.81;
+        const p = 1 + Math.sin(state.time * 2.4) * 0.07;
+        const lg = ctx.createRadialGradient(lx, ly, 8, lx, ly, Math.max(w, h) * 0.34 * p);
+        lg.addColorStop(0, 'rgba(255, 232, 148, 0.42)');
+        lg.addColorStop(0.5, 'rgba(255, 186, 72, 0.14)');
+        lg.addColorStop(1, 'rgba(255, 140, 30, 0)');
+        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+        drawAtticBook(ctx, w, h, false);
+        ctx.restore();
+      }
+
+      // 등불 불켜기(꺼진 상태) 및 앨범 터치(켜진 상태)를 아주 작고 은은한 빛먼지로 안내
+      if (!state.darkLanternLit) {
+        drawLightDustGuide(ctx, w * 0.50, h * 0.80, w * 0.036, h * 0.085, state.time);
+      } else if (state.darkLitAlpha > 0.45) {
+        drawLightDustGuide(ctx, w * 0.39, h * 0.85, w * 0.045, h * 0.085, state.time);
+      }
+    }
+
+    // 핫스팟 글로우 (ATTIC_DARK는 빛먼지 효과로 안내하므로 ATTIC_WARM에서만 표시)
+    const hotspots = getHotspots();
+    if (state.scene !== 'ATTIC_DARK') {
+      hotspots.forEach(hs => {
+        if (hs.glow) {
+          const hx = hs.x * w, hy = hs.y * h;
+          const p = 0.5 + 0.5 * Math.sin(state.time * 3.4);
+          const rg = ctx.createRadialGradient(hx, hy, 5, hx, hy, 42 + p * 16);
+          rg.addColorStop(0, `rgba(255, 230, 138, ${0.52 + p * 0.28})`);
+          rg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(hx, hy, 42 + p * 16, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
+
+    // 등불 손 (다락방에서 등불 ON 시에만 오른쪽 수직면 밀착)
+    const showHand = state.started && state.lanternOn && !state.albumOpen && state.scene === 'ATTIC_WARM';
+    state.lanternVis += ((showHand ? 1 : 0) - state.lanternVis) * 0.14;
+    drawLanternHand(ctx, w, h, Assets.map['CHR_03'], state.lanternVis, state.time);
+  }
+
+  /* =========================================================================
+     8. POINTER EVENTS & INITIALIZATION
+     ========================================================================= */
+  mainCanvas.addEventListener('pointermove', e => {
+    if (!state.started || state.albumOpen) {
+      mainCanvas.style.cursor = 'default';
+      return;
+    }
+    if (state.scriptQueue || (state.scene === 'LIVING_ROOM' && state.awaitingAlbumTouch)) {
+      mainCanvas.style.cursor = 'pointer';
+      return;
+    }
+    const r = mainCanvas.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * mainCanvas.width;
+    const py = ((e.clientY - r.top) / r.height) * mainCanvas.height;
+    const minDim = Math.min(mainCanvas.width, mainCanvas.height);
+    const hit = getHotspots().some(hs => Math.hypot(px - hs.x * mainCanvas.width, py - hs.y * mainCanvas.height) <= hs.r * minDim * 1.15);
+    mainCanvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  mainCanvas.addEventListener('pointerdown', e => {
+    if (!state.started || state.albumOpen) return;
+    if (state.scriptQueue) { advanceScript(); return; }
+    if (state.scene === 'LIVING_ROOM' && state.awaitingAlbumTouch) {
+      state.awaitingAlbumTouch = false;
+      AudioSys.chime();
+      AlbumModal.open2026Showcase();
+      return;
+    }
+
+    const r = mainCanvas.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width;
+    const ny = (e.clientY - r.top) / r.height;
+    const w = mainCanvas.width, h = mainCanvas.height;
+    const px = nx * w, py = ny * h;
+
+    for (const hs of getHotspots()) {
+      if (Math.hypot(px - hs.x * w, py - hs.y * h) <= hs.r * Math.min(w, h) * 1.15) {
+        AudioSys.click();
+        if (hs.id === 'attic_album') {
+          AlbumModal.open(false);
+        } else if (hs.id === 'attic_trapdoor') {
+          if (!state.albumRestored) {
+            showDialogue('루', '“아직 다락방에 두고 온 기억이 남아 있는 것 같아……”', { duration: 3800 });
+          } else {
+            enterLivingRoom();
+          }
+        } else if (hs.id === 'attic_window') {
+          showDialogue('루', '“둥근 창밖으로 겨울 눈이 조용히 내리고 있어…… 전에는 춥기만 했는데, 이제는 포근해 보여.”', { duration: 4200 });
+        } else if (hs.id === 'dark_lantern') {
+          state.darkLanternLit = true;
+          AudioSys.chime();
+        } else if (hs.id === 'dark_album_video') {
+          startEndingVideo();
+        }
+        return;
+      }
+    }
+  });
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    AudioSys.init();
+    AudioSys.chime();
+    if (window.BgmManager) BgmManager.play('BGM-13');
+    state.started = true;
+    document.getElementById('cover-overlay').classList.add('fade-out');
+    updateHUD();
+    hideDialogue();
+    setCTA('📖 기억의 사진첩 열기', () => AlbumModal.open(false));
+  });
+
+  document.getElementById('btn-album').addEventListener('click', () => {
+    AudioSys.click();
+    AlbumModal.open(state.scene !== 'ATTIC_WARM');
+  });
+
+  btnLantern.addEventListener('click', () => {
+    state.lanternOn = !state.lanternOn;
+    AudioSys.click();
+    updateHUD();
+  });
+
+  function resizeMain() {
+    const r = mainCanvas.getBoundingClientRect();
+    mainCanvas.width = Math.max(640, Math.round(r.width));
+    mainCanvas.height = Math.max(360, Math.round(r.height));
+    if (state.albumOpen) { AlbumModal.resize(); AlbumModal.drawFinalPhoto(); }
+  }
+  window.addEventListener('resize', resizeMain);
+  resizeMain();
+  Assets.loadAll();
+
+  function tick(ts) {
+    state.time = ts * 0.001;
+    renderMainScene();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+<script src="./assets/common/bgm_manager.js"></script>
+</body>
+</html>

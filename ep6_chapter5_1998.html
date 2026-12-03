@@ -1,0 +1,3681 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>《기억의 방》 CHAPTER 05 · 함께 건넌 겨울 (고증 반영 · 난이도 상)</title>
+<style>
+  :root {
+    --bg-dark: #0e141f;
+    --gold: #f5c96b;
+    --gold-bright: #ffe6a3;
+    --frost: #a9d6f0;
+    --felt: #175234;
+    --ink: #2b2118;
+    --paper: #f6eedc;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #070a10; color: #f6f1e6;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    overflow: hidden; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #game-shell {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: var(--bg-dark);
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+    border-radius: 6px;
+  }
+  #main-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none;
+  }
+
+  /* HUD Layer */
+  #hud-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 20;
+    transition: opacity 0.45s ease;
+  }
+  #hud-layer.hidden { opacity: 0; pointer-events: none; }
+  .hud-btn {
+    pointer-events: auto;
+    background: rgba(15, 22, 34, 0.72);
+    border: 1.5px solid rgba(245, 201, 107, 0.55);
+    color: #fbf4e4;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hud-btn:active { transform: scale(0.94); }
+  .hud-btn.active {
+    background: rgba(245, 190, 80, 0.32);
+    border-color: #ffe39b;
+    box-shadow: 0 0 18px rgba(245, 201, 107, 0.65);
+    color: #fff6dc;
+  }
+  .hud-btn.guide-glow {
+    background: rgba(245, 190, 72, 0.34);
+    border-color: #ffe89e;
+    color: #fff8e2;
+    animation: guidePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes guidePulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(255, 218, 118, 0.55); transform: scale(1); }
+    50% { box-shadow: 0 0 26px rgba(255, 228, 138, 0.95); transform: scale(1.04); }
+  }
+  #hud-top-left {
+    position: absolute; top: 14px; left: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #hud-top-right {
+    position: absolute; top: 14px; right: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #hud-bottom-left {
+    position: absolute; bottom: 16px; left: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #clue-badge {
+    pointer-events: auto;
+    background: rgba(15, 22, 34, 0.72);
+    border: 1.5px solid rgba(169, 214, 240, 0.45);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 13px; font-weight: 700;
+    color: #d9eeff;
+    display: inline-flex; align-items: center; gap: 6px;
+    backdrop-filter: blur(6px);
+  }
+  .clue-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,0.22);
+    border: 1px solid rgba(245,201,107,0.5);
+    transition: all 0.35s ease;
+  }
+  .clue-dot.got {
+    background: #ffd97d;
+    box-shadow: 0 0 8px #ffd97d;
+  }
+
+  /* Zone Badge */
+  #zone-chip {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 16, 26, 0.62);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 5px 14px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0.04em; color: rgba(246, 240, 226, 0.86);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+
+  /* Dialogue Layer */
+  #dialogue-layer {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    width: min(80%, 780px);
+    pointer-events: none; z-index: 58;
+    text-align: center;
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #dialogue-layer.show { opacity: 1; }
+  #dialogue-box {
+    display: inline-block;
+    background: linear-gradient(180deg, rgba(14, 19, 29, 0.84), rgba(10, 14, 22, 0.92));
+    border: 1px solid rgba(245, 201, 107, 0.35);
+    border-radius: 14px;
+    padding: 12px 22px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
+  #dialogue-speaker {
+    font-size: 12px; font-weight: 700; color: var(--gold);
+    margin-bottom: 4px; letter-spacing: 0.06em;
+  }
+  #dialogue-text {
+    font-size: clamp(14px, 1.85vw, 19px);
+    line-height: 1.48; color: #fffaf0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    word-break: keep-all;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(7, 11, 18, 0.78);
+    backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    position: relative;
+    width: min(92%, 820px);
+    max-height: 92%;
+    background: #171d29;
+    border: 1.5px solid rgba(245, 201, 107, 0.5);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column;
+  }
+  .modal-close {
+    position: absolute; top: 10px; right: 10px; z-index: 15;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1.5px solid rgba(245, 201, 107, 0.6);
+    background: rgba(16, 22, 34, 0.85);
+    color: #fff3d6; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:active { transform: scale(0.92); }
+  .modal-head {
+    padding: 10px 48px 10px 18px;
+    background: rgba(10, 14, 22, 0.85);
+    border-bottom: 1px solid rgba(245, 201, 107, 0.22);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 700; color: var(--gold-bright);
+  }
+  .modal-body {
+    position: relative; flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; background: #10151f;
+  }
+
+  /* Archive Photo Frame Modal */
+  #archive-card {
+    width: min(86%, 680px);
+    background: #ece2cc;
+    color: #2c2218;
+    border: 3px solid #cbb994;
+    padding: 18px 18px 14px;
+    border-radius: 8px;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.8);
+    position: relative;
+  }
+  #archive-photo-wrap {
+    position: relative; width: 100%; aspect-ratio: 4/3;
+    background: #1f1b16; overflow: hidden;
+    border: 2px solid #8f7e63;
+  }
+  #archive-canvas { width: 100%; height: 100%; display: block; }
+  #archive-stamp {
+    position: absolute; left: 12px; bottom: 10px;
+    background: rgba(20, 14, 10, 0.82);
+    color: #f4d38c;
+    font-family: 'Courier New', monospace; font-weight: 700;
+    padding: 4px 10px; border-radius: 4px; font-size: 14px;
+    border: 1px solid rgba(244, 211, 140, 0.55);
+  }
+  #archive-caption {
+    margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  #archive-title { font-size: 16px; font-weight: 800; color: #2b1f14; }
+  #archive-sub { font-size: 13px; color: #5b4936; margin-top: 2px; }
+  .gold-btn {
+    background: linear-gradient(180deg, #e7bc62, #c79335);
+    color: #1f1407; font-weight: 800; font-size: 14px;
+    border: none; border-radius: 999px;
+    padding: 9px 18px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    white-space: nowrap;
+  }
+  .gold-btn:active { transform: scale(0.95); }
+
+  /* Album Modal */
+  #album-modal { z-index: 55; }
+  #album-modal .modal-card {
+    width: min(94%, 860px); height: min(88%, 520px);
+    background: #2c2017; border-color: #b78d4a;
+  }
+  #album-spread {
+    position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+    background: linear-gradient(90deg, #efe4cc 0%, #f5ecd8 46%, #d9c8a8 50%, #f5ecd8 54%, #efe4cc 100%);
+    color: #2b2118; overflow: hidden;
+  }
+  #album-spread.has-bg {
+    background-size: cover; background-position: center;
+  }
+  .album-page {
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto;
+  }
+  .album-photo-slot {
+    width: 100%; aspect-ratio: 4/3;
+    background: #231c16; border: 4px solid #fffaf0;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+    position: relative; overflow: hidden;
+  }
+  .album-photo-slot canvas { width: 100%; height: 100%; display: block; }
+  .hist-card-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hist-tab {
+    flex: 1; min-width: 72px; padding: 6px 8px; font-size: 12px; font-weight: 700;
+    border-radius: 8px; border: 1.5px solid #bfa47a;
+    background: rgba(255,250,238,0.8); color: #4e3b28; cursor: pointer;
+  }
+  .hist-tab.active { background: #c99233; color: #fffaf0; border-color: #8f6319; }
+  .hist-tab.locked { opacity: 0.45; cursor: not-allowed; }
+  .hist-detail {
+    background: rgba(255, 251, 242, 0.88);
+    border: 1px solid #d5c19e; border-radius: 10px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+    color: #2f2318;
+  }
+  .hist-detail h4 { margin: 0 0 6px; font-size: 14px; color: #6e4411; }
+  .hist-detail p { margin: 4px 0; }
+
+  /* Interactive Puzzle Canvases */
+  .puzzle-canvas {
+    width: 100%; height: 100%; display: block; touch-action: none;
+  }
+
+  /* Puzzle 1 Stage 1: Scale & 7 Items on Green Felt Desk Mat */
+  #scale-modal .modal-card { width: min(95%, 900px); height: min(94%, 600px); max-height: 94%; }
+  #scale-wrap {
+    position: relative; flex: 1 1 0; min-height: 0;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #103321;
+  }
+  #scale-canvas-box {
+    position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden;
+  }
+  #scale-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none;
+  }
+  #scale-msg {
+    flex: 0 0 auto;
+    padding: 5px 14px;
+    background: rgba(11, 27, 18, 0.94);
+    border-top: 1px solid rgba(224, 188, 114, 0.35);
+    color: #ffe7a8; font-size: 12.5px; font-weight: 600;
+    text-align: center; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #scale-tray {
+    flex: 0 0 auto;
+    height: clamp(88px, 19%, 108px);
+    background: linear-gradient(180deg, #164c31, #0d321f);
+    border-top: 2px solid #8a6436;
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 5px 10px; gap: 6px;
+  }
+  .item-card {
+    position: relative;
+    flex: 1; max-width: 128px; height: 100%; max-height: 94px;
+    background: rgba(255, 248, 228, 0.08);
+    border: 1.5px solid rgba(224, 188, 114, 0.45);
+    border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    padding: 3px;
+  }
+  .item-card:hover { border-color: #ffe28a; background: rgba(255, 244, 210, 0.14); }
+  .item-card:active { transform: scale(0.94); }
+  .item-card.placed {
+    opacity: 0.48;
+    border-style: dashed;
+    border-color: #ffd966;
+    background: rgba(246, 196, 83, 0.14);
+  }
+  .item-card.inspected-gold { border-color: #f6c453; box-shadow: inset 0 0 12px rgba(246, 196, 83, 0.38); }
+  .item-card.inspected-fake { border-color: #7b8c9c; opacity: 0.72; }
+  .item-card canvas { width: 54px; height: 50px; display: block; flex-shrink: 0; }
+  .item-name { font-size: 11px; color: #f5ebd6; font-weight: 600; margin-top: 1px; text-align: center; line-height: 1.15; }
+  .item-badge {
+    position: absolute; top: 3px; left: 5px;
+    font-size: 9px; font-weight: 800; color: #ffe7a3;
+    background: rgba(20, 14, 8, 0.75); padding: 1px 4px; border-radius: 4px;
+  }
+  .item-dots {
+    position: absolute; top: 4px; right: 5px;
+    font-size: 10px; font-weight: 800; letter-spacing: 1px;
+    color: #ffd966; text-shadow: 0 0 6px rgba(255,200,70,0.9);
+  }
+  .item-dots.fake { color: #95a9bc; text-shadow: none; }
+  .scale-toolbar { display: flex; align-items: center; gap: 8px; }
+  .mini-pill {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    border: 1.5px solid rgba(245, 201, 107, 0.5);
+    background: rgba(25, 32, 46, 0.85); color: #f6e7c5; cursor: pointer;
+  }
+  .mini-pill.on {
+    background: rgba(245, 195, 80, 0.35); border-color: #ffe39b; color: #fff8e2;
+    box-shadow: 0 0 12px rgba(245, 201, 107, 0.6);
+  }
+
+  /* Puzzle 1 Stage 2: Brass Lock (OBJ-C5-041 lever + OBJ-C5-042 dial drums) */
+  #lock-modal .modal-card { width: min(94%, 840px); height: min(90%, 500px); }
+  #lock-stage {
+    position: relative; flex: 1 1 0; min-height: 0; width: 100%;
+    background: #231910;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 18px 12px; gap: 10px; overflow: hidden;
+  }
+  #lock-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #lock-controls {
+    position: relative; z-index: 5;
+    width: 96%; flex: 1 1 0; min-height: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .dial-group {
+    flex: 1; display: flex; gap: 12px; align-items: center; justify-content: center;
+  }
+  .dial-unit {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .dial-label {
+    font-size: 12px; color: #f6dca2; font-weight: 800; letter-spacing: 0.05em;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+    background: rgba(20, 13, 7, 0.72);
+    border: 1px solid rgba(214, 170, 92, 0.45);
+    padding: 2px 10px; border-radius: 999px;
+  }
+  .dial-drum {
+    position: relative;
+    width: 122px; height: 122px;
+    background-size: contain; background-repeat: no-repeat; background-position: center;
+    background-color: transparent;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.72));
+  }
+  .dial-drum.fallback {
+    background: linear-gradient(180deg, #1b140d, #2d2216 50%, #17100a);
+    border: 3px solid #b88c46; border-radius: 10px;
+  }
+  .dial-val {
+    font-family: 'Georgia', 'Courier New', serif;
+    font-size: 34px; font-weight: 900; color: #2b1a0c;
+    text-shadow: 0 1px 0 rgba(255, 245, 220, 0.85), 0 0 8px rgba(130, 82, 24, 0.25);
+    user-select: none; pointer-events: none;
+    line-height: 1;
+  }
+  .dial-drum.fallback .dial-val { color: #ffe7a8; text-shadow: 0 0 10px rgba(255,212,112,0.5); }
+  .dial-sym {
+    font-size: 36px; line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(45, 24, 8, 0.45));
+    pointer-events: none;
+  }
+  .dial-btn {
+    width: 44px; height: 26px; border-radius: 7px;
+    border: 1.5px solid #c99a4b;
+    background: linear-gradient(180deg, #4b3620, #2c1e10);
+    color: #ffe7ac; font-size: 13px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.55);
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .dial-btn:hover { background: linear-gradient(180deg, #66492a, #3e2a16); border-color: #ffe094; }
+  .dial-btn:active { transform: scale(0.92); }
+  .lever-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  #lever-slot {
+    width: 152px; height: 142px;
+    background-size: contain; background-repeat: no-repeat; background-position: center;
+    position: relative; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.78));
+    transition: transform 0.24s cubic-bezier(.25,.9,.35,1.2), filter 0.25s ease;
+  }
+  #lever-slot:hover {
+    transform: translateY(-2px) scale(1.03);
+    filter: drop-shadow(0 0 16px rgba(255, 198, 86, 0.72));
+  }
+  #lever-slot:active { transform: translateY(4px) scale(0.97); }
+  #lever-slot.pulled {
+    transform: translateY(10px) scale(0.98);
+    filter: drop-shadow(0 0 24px rgba(255, 224, 110, 0.98)) brightness(1.18);
+  }
+  #lever-slot.shake { animation: shakeX 0.36s ease; }
+  #lever-slot.fallback {
+    width: 82px; height: 170px;
+    background: linear-gradient(180deg, #120d08, #22180e);
+    border: 3px solid #b88c46; border-radius: 999px;
+  }
+  #lever-knob {
+    display: none;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe6a3, #c48e32 65%, #754e12);
+    border: 2px solid #fff2c6;
+    align-items: center; justify-content: center;
+    font-size: 18px; color: #2b1a07; font-weight: 900;
+  }
+  #lever-slot.fallback #lever-knob { display: flex; }
+  #lock-msg {
+    position: relative; z-index: 5;
+    padding: 5px 16px; border-radius: 999px;
+    background: rgba(18, 12, 6, 0.84);
+    border: 1px solid rgba(224, 184, 108, 0.48);
+    color: #ffe7aa; font-size: 12.5px; font-weight: 600;
+    text-align: center;
+  }
+  @keyframes shakeX {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Puzzle 2: Circuit & Seal */
+  #circuit-modal .modal-card, #seal-modal .modal-card {
+    width: min(94%, 860px); height: min(92%, 540px);
+  }
+
+  /* Title / Cover Overlay */
+  #cover-overlay {
+    position: absolute; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 42%, #1d2a3f 0%, #0b1019 78%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+    transition: opacity 0.8s ease;
+  }
+  #cover-overlay.fade-out { opacity: 0; pointer-events: none; }
+  .cover-eyebrow {
+    font-size: 13px; letter-spacing: 0.26em; color: var(--frost);
+    margin-bottom: 10px; font-weight: 700;
+  }
+  .cover-title {
+    font-size: clamp(26px, 3.8vw, 42px); font-weight: 900;
+    color: #fff6df; margin: 0 0 8px;
+    text-shadow: 0 4px 20px rgba(245, 201, 107, 0.35);
+  }
+  .cover-sub {
+    font-size: clamp(14px, 1.7vw, 18px); color: var(--gold);
+    margin-bottom: 24px; font-weight: 600;
+  }
+  .cover-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  #asset-status {
+    margin-top: 16px; font-size: 12.5px; color: #b7cde0;
+    background: rgba(255,255,255,0.07); padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Climax & Outro Overlay */
+  #climax-layer {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(8, 12, 20, 0.92);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #climax-layer.open { display: flex; }
+  #climax-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #climax-actions {
+    position: absolute; top: 20px; right: 24px; z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+  }
+  #climax-btn, #climax-album-btn { display: none; }
+
+  /* Toast */
+  #toast {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    z-index: 70;
+    background: rgba(15, 22, 34, 0.9);
+    border: 1px solid rgba(245, 201, 107, 0.65);
+    color: #ffe8ad; padding: 7px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <canvas id="main-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud-layer" class="hidden">
+    <div id="hud-top-left">
+      <button id="btn-album" class="hud-btn">📖 앨범</button>
+      <button id="btn-assets" class="hud-btn">🖼️ 에셋</button>
+      <a href="./index.html" class="hud-btn" style="text-decoration:none; display:inline-flex; align-items:center;" title="기억의 방 메인 목록으로">🏠 목록</a>
+    </div>
+    <div id="zone-chip">1998년 1월 · 서울 도심 은행가 거리</div>
+    <div id="hud-top-right">
+      <button id="btn-lantern" class="hud-btn">🏮 등불</button>
+      <div id="clue-badge" title="실제 역사 사진 단서">
+        <span class="clue-dot" id="dot-0"></span>
+        <span class="clue-dot" id="dot-1"></span>
+        <span class="clue-dot" id="dot-2"></span>
+        <span id="clue-count">0/3</span>
+      </div>
+    </div>
+    <div id="hud-bottom-left">
+      <button id="btn-back" class="hud-btn" style="display:none;">← 돌아가기</button>
+    </div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue-layer">
+    <div id="dialogue-box">
+      <div id="dialogue-speaker">루</div>
+      <div id="dialogue-text"></div>
+    </div>
+  </div>
+
+  <!-- Frost Signboard Modal (C5-S02) -->
+  <div id="frost-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(88%, 740px); height:min(86%, 510px);">
+      <div class="modal-head">
+        <span>「나라사랑 금모으기」 접수창구 입간판</span>
+        <span id="frost-pct" style="font-size:12px; color:#a9d6f0;">0%</span>
+      </div>
+      <button class="modal-close" data-close="frost-modal">✕</button>
+      <div class="modal-body">
+        <canvas id="frost-canvas" class="puzzle-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Green Felt Counter & Red Pouch Inspection Modal (C5-S03) -->
+  <div id="pouch-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(86%, 680px); height:min(84%, 470px);">
+      <div class="modal-head">
+        <span>초록 펠트 접수대 · 빨간 보자기</span>
+        <span id="pouch-pct" style="font-size:12px; color:#ffd97d;">0%</span>
+      </div>
+      <button class="modal-close" data-close="pouch-modal">✕</button>
+      <div class="modal-body">
+        <canvas id="pouch-canvas" class="puzzle-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wooden Pallet & Blue Gold Bar Cases Inspection Modal (C5-S05) -->
+  <div id="export-modal" class="modal-backdrop">
+    <div class="modal-card" style="width:min(86%, 680px); height:min(84%, 470px);">
+      <div class="modal-head">
+        <span>나무 팔레트 · 파란 금괴 운송 케이스 (227t)</span>
+        <span id="export-pct" style="font-size:12px; color:#ffd97d;">0%</span>
+      </div>
+      <button class="modal-close" data-close="export-modal">✕</button>
+      <div class="modal-body">
+        <canvas id="export-canvas" class="puzzle-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle 1 Stage 1: Brass Scale on Green Felt Mat (C5-S04) -->
+  <div id="scale-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>초록 펠트 창구 · 황동 저울 3슬롯 균형</span>
+        <div class="scale-toolbar">
+          <button id="btn-scale-lantern" class="mini-pill">✋ 저울 배치 모드</button>
+          <button id="btn-scale-reset" class="mini-pill">초기화</button>
+        </div>
+      </div>
+      <button class="modal-close" data-close="scale-modal">✕</button>
+      <div id="scale-wrap">
+        <div id="scale-canvas-box">
+          <canvas id="scale-canvas"></canvas>
+        </div>
+        <div id="scale-msg">황동 접시 위에 물건을 올려 균형을 맞춰 보세요.</div>
+        <div id="scale-tray"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle 1 Stage 2: Brass Collection Box Lock (C5-S04) -->
+  <div id="lock-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>황동 금 수집함 잠금장치</span>
+        <button id="btn-lock-album" class="mini-pill">📖 앨범 확인</button>
+      </div>
+      <button class="modal-close" data-close="lock-modal">✕</button>
+      <div id="lock-stage">
+        <canvas id="lock-bg-canvas"></canvas>
+        <div id="lock-controls">
+          <div class="dial-group">
+            <div class="dial-unit">
+              <div class="dial-label">접수 월</div>
+              <button class="dial-btn" data-dial="month" data-dir="1">▲</button>
+              <div class="dial-drum fallback"><div class="dial-val" id="dial-month">12</div></div>
+              <button class="dial-btn" data-dial="month" data-dir="-1">▼</button>
+            </div>
+            <div class="dial-unit">
+              <div class="dial-label">순번 (십)</div>
+              <button class="dial-btn" data-dial="num1" data-dir="1">▲</button>
+              <div class="dial-drum fallback"><div class="dial-val" id="dial-num1">0</div></div>
+              <button class="dial-btn" data-dial="num1" data-dir="-1">▼</button>
+            </div>
+            <div class="dial-unit">
+              <div class="dial-label">순번 (일)</div>
+              <button class="dial-btn" data-dial="num2" data-dir="1">▲</button>
+              <div class="dial-drum fallback"><div class="dial-val" id="dial-num2">0</div></div>
+              <button class="dial-btn" data-dial="num2" data-dir="-1">▼</button>
+            </div>
+            <div class="dial-unit">
+              <div class="dial-label">대표 품목</div>
+              <button class="dial-btn" data-dial="sym" data-dir="1">▲</button>
+              <div class="dial-drum fallback"><div class="dial-sym" id="dial-sym">🔑</div></div>
+              <button class="dial-btn" data-dial="sym" data-dir="-1">▼</button>
+            </div>
+          </div>
+          <div class="lever-wrap">
+            <div class="dial-label">검증 잠금 레버</div>
+            <div id="lever-slot" class="fallback" title="클릭해 잠금 해제 검증">
+              <div id="lever-knob">⬇</div>
+            </div>
+          </div>
+        </div>
+        <div id="lock-msg">다이얼을 맞춘 뒤 오른쪽 황동 레버를 내려 보세요.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle 2 Stage 1: Seoul Downtown Banking Street Warmth Circuit (C5-S06) -->
+  <div id="circuit-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>서울 도심 은행가 · 6거점 온기 회로</span>
+        <span id="circuit-status" style="font-size:12px; color:#ffd97d;">0 / 6</span>
+      </div>
+      <button class="modal-close" data-close="circuit-modal">✕</button>
+      <div class="modal-body">
+        <canvas id="circuit-canvas" class="puzzle-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle 2 Stage 2: 3-Ring Frost Seal (C5-S06) -->
+  <div id="seal-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>3중 서리 봉인 원판</span>
+        <button id="btn-seal-album" class="mini-pill">📖 앨범 확인</button>
+      </div>
+      <button class="modal-close" data-close="seal-modal">✕</button>
+      <div class="modal-body">
+        <canvas id="seal-canvas" class="puzzle-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actual Archive Photo Viewer -->
+  <div id="archive-modal" class="modal-backdrop">
+    <div id="archive-card">
+      <button class="modal-close" data-close="archive-modal" style="top:8px;right:8px;">✕</button>
+      <div id="archive-photo-wrap">
+        <canvas id="archive-canvas" width="640" height="480"></canvas>
+        <div id="archive-stamp">1998. 1. 5 ~ 1. 31</div>
+      </div>
+      <div id="archive-caption">
+        <div>
+          <div id="archive-title">나라사랑 금모으기 접수창구</div>
+          <div id="archive-sub">실제 역사 아카이브 사진이 앨범에 기록되었습니다.</div>
+        </div>
+        <button id="btn-archive-ok" class="gold-btn">단서 간직하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Album Modal -->
+  <div id="album-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>📖 기억의 사진첩 · CHAPTER 05 (1997~1998)</span>
+        <span id="album-progress" style="font-size:12px; color:#f5d792;">단서 0 / 3</span>
+      </div>
+      <button class="modal-close" data-close="album-modal">✕</button>
+      <div id="album-spread">
+        <div class="album-page">
+          <div style="font-size:13px; font-weight:800; color:#5a3b18;">숨겨진 사진 B · 은행 앞의 겨울</div>
+          <div class="album-photo-slot">
+            <canvas id="album-main-canvas" width="480" height="360"></canvas>
+          </div>
+          <div id="album-main-desc" style="font-size:12.5px; color:#4f3e2d; line-height:1.45;">
+            서리가 낀 채 멈춰 있던 두 번째 숨겨진 페이지. 실제 기억 단서 3개를 모두 모아 온기를 불어넣으면 사진이 되살아납니다.
+          </div>
+        </div>
+        <div class="album-page">
+          <div style="font-size:13px; font-weight:800; color:#5a3b18;">역사 아카이브 카드</div>
+          <div class="hist-card-tabs">
+            <button class="hist-tab locked" data-card="0">① 접수창구</button>
+            <button class="hist-tab locked" data-card="1">② 1997 IMF 위기</button>
+            <button class="hist-tab locked" data-card="2">③ 금괴 227t 적재</button>
+          </div>
+          <div class="album-photo-slot" style="aspect-ratio:16/10;">
+            <canvas id="album-card-canvas" width="480" height="300"></canvas>
+          </div>
+          <div class="hist-detail" id="album-card-detail">
+            <h4>아직 발견하지 못한 기억</h4>
+            <p>겨울 도심 거리와 은행 안쪽을 탐색해 실제 역사 사진을 찾아보세요.</p>
+          </div>
+          <div style="margin-top:auto; display:flex; justify-content:flex-end;">
+            <button id="btn-album-next" class="gold-btn" style="display:none;">마지막 기억으로 (CH 06) →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Climax Layer (C5-S07 & C5-S08) -->
+  <div id="climax-layer">
+    <canvas id="climax-canvas"></canvas>
+    <div id="climax-actions">
+      <button id="climax-album-btn" class="hud-btn">📖 복원된 앨범 보기</button>
+      <button id="climax-btn" class="gold-btn">계속하기 →</button>
+    </div>
+  </div>
+
+  <!-- Cover Overlay -->
+  <div id="cover-overlay">
+    <div class="cover-eyebrow">CHAPTER 05 · THE FIFTH MEMORY · 난이도 상</div>
+    <h1 class="cover-title">함께 건넌 겨울</h1>
+    <div class="cover-sub">1997년 IMF 외환위기와 금 모으기 운동</div>
+    <div class="cover-actions">
+      <button id="btn-start" class="gold-btn" style="padding:12px 28px; font-size:16px;">기억 속으로 들어가기</button>
+      <button id="btn-cover-assets" class="hud-btn" style="padding:11px 20px; font-size:14px;">🖼️ 에셋 · 실제 사진 일괄 불러오기</button>
+    </div>
+    <div id="asset-status">1000061554.jpg · 1000061555.webp · 1000061556.jpg 원본 파일명 자동 매핑 지원</div>
+    <a href="./index.html" style="margin-top:14px; font-size:12px; color:#f4dcb0; opacity:0.8; text-decoration:underline; text-underline-offset:4px;">← 전체 챕터 목록으로 돌아가기</a>
+  </div>
+
+  <div id="toast"></div>
+  <input type="file" id="asset-file-input" multiple accept="image/*" style="display:none;" />
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. AUDIO SYNTHESIZER (Pure Web Audio API)
+     ========================================================================= */
+  const AudioSys = {
+    ctx: null,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, dur = 0.25, type = 'sine', vol = 0.12, delay = 0) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.03);
+    },
+    chime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.45, 'triangle', 0.1, i * 0.08));
+    },
+    click() { this.tone(420, 0.07, 'triangle', 0.08); },
+    clunk() { this.tone(150, 0.18, 'sawtooth', 0.09); this.tone(110, 0.22, 'triangle', 0.08, 0.04); },
+    goldPing(n = 1) {
+      const base = 520 + n * 75;
+      this.tone(base, 0.32, 'sine', 0.11);
+      this.tone(base * 1.5, 0.28, 'triangle', 0.06, 0.05);
+    },
+    frostFail() {
+      this.tone(310, 0.16, 'sawtooth', 0.08);
+      this.tone(215, 0.28, 'sawtooth', 0.07, 0.07);
+    },
+    circuitStep(idx) {
+      const notes = [392, 440, 493.88, 587.33, 659.25, 783.99];
+      this.tone(notes[idx % notes.length], 0.4, 'triangle', 0.12);
+    },
+    bankDing() {
+      this.tone(880, 0.25, 'sine', 0.1);
+      this.tone(659.25, 0.45, 'sine', 0.1, 0.18);
+    },
+    warmChord() {
+      [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.tone(f, 1.4, 'sine', 0.08, i * 0.06));
+    }
+  };
+
+  /* =========================================================================
+     2. ASSET LOADER & AUTO CHROMA-KEY / 4x2 SPRITE SLICER / ORIGINAL PHOTO MAP
+     ========================================================================= */
+  const Assets = {
+    map: {},
+    itemSprites: [], // 8 sliced sprites from OBJ-C5-02_ITEMS (0..6 items, 7 ice weight)
+    loadedCount: 0,
+
+    resolveKey(filename) {
+      const clean = filename.toUpperCase().replace(/\.[^.]+$/, '').replace(/[\s]+/g, '_').replace(/-/g, '_');
+      if (clean.includes('1000061554')) return 'ARC_C5_01';
+      if (clean.includes('1000061555')) return 'ARC_C5_02';
+      if (clean.includes('1000061556')) return 'ARC_C5_03';
+      if (clean === 'DRAWING' || clean.includes('A06B4DF3')) return 'OBJ_C5_02_SCALE_SPRITE';
+      if (clean.includes('BG_C5_02_RED') || clean.includes('ED564051')) return 'OBJ_C5_02_POUCH_BG';
+
+      const keys = [
+        'BG_C5_01_DARK', 'BG_C5_01_WARM', 'BG_C5_02', 'BG_C5_03', 'BG_C5_END', 'BG_ATTIC_WARM', 'BG_01_WARM',
+        'OBJ_C5_01_SIGN', 'OBJ_C5_01',
+        'OBJ_C5_02_01', 'OBJ_C5_02_02', 'OBJ_C5_02_03', 'OBJ_C5_02_04', 'OBJ_C5_02_05', 'OBJ_C5_02_06',
+        'OBJ_C5_02_WEIGHT', 'OBJ_C5_041', 'OBJ_C5_042', 'OBJ_C5_043', 'OBJ_C5_OB',
+        'OBJ_C5_02_SCALE_BG', 'OBJ_C5_02_POUCH_BG', 'OBJ_C5_02_SCALE_SPRITE', 'OBJ_C5_02_ITEMS', 'OBJ_C5_02_LOCK',
+        'OBJ_C5_03_CIRCUIT_BG', 'OBJ_C5_03_SEAL',
+        'PHO_H2_FADED', 'PHO_H2_CLEAR',
+        'CHR_LU_GLASS', 'CHR_03', 'CHR_04',
+        'UI_ARCH_FRAME', 'UI_05',
+        'ARC_C5_01', 'ARC_C5_02', 'ARC_C5_03'
+      ];
+      for (const k of keys) {
+        if (clean === k || clean.includes(k)) {
+          if (k === 'OBJ_C5_01') return 'OBJ_C5_01_SIGN';
+          if (k === 'BG_C5_END') return 'CHR_LU_GLASS';
+          if (k === 'BG_01_WARM') return 'BG_ATTIC_WARM';
+          if (k === 'OBJ_C5_043') return 'OBJ_C5_03_SEAL';
+          return k;
+        }
+      }
+      return null;
+    },
+
+    chromaKeyGreen(img) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gr = d[i+1], b = d[i+2];
+          if (gr > 120 && gr > r * 1.32 && gr > b * 1.32) {
+            d[i+3] = 0;
+          } else if (gr > 95 && gr > r * 1.15 && gr > b * 1.15) {
+            d[i+1] = Math.round((r + b) * 0.5);
+            d[i+3] = Math.round(d[i+3] * 0.45);
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return c;
+      } catch (e) {
+        return img;
+      }
+    },
+
+    removeOuterBg(img) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        const w = c.width, h = c.height;
+        const sr = d[0], sg = d[1], sb = d[2], sa = d[3];
+        if (sa < 20) return this.trimCanvas(c);
+        const isDarkBg = (sr + sg + sb) < 95;
+        const isLightBg = (sr + sg + sb) > 680;
+        if (!isDarkBg && !isLightBg) return this.trimCanvas(c);
+
+        const visited = new Uint8Array(w * h);
+        const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+        const tol = 58;
+        while (stack.length) {
+          const idx = stack.pop();
+          if (visited[idx]) continue;
+          visited[idx] = 1;
+          const p = idx * 4;
+          const dist = Math.abs(d[p] - sr) + Math.abs(d[p+1] - sg) + Math.abs(d[p+2] - sb);
+          if (dist < tol * 3) {
+            d[p+3] = 0;
+            const x = idx % w, y = (idx - x) / w;
+            if (x > 0) stack.push(idx - 1);
+            if (x < w - 1) stack.push(idx + 1);
+            if (y > 0) stack.push(idx - w);
+            if (y < h - 1) stack.push(idx + w);
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return this.trimCanvas(c);
+      } catch (e) {
+        return img;
+      }
+    },
+
+    sliceItemSheet(img) {
+      const keyed = this.chromaKeyGreen(img);
+      const w = keyed.width, h = keyed.height;
+      const cw = Math.floor(w / 4), ch = Math.floor(h / 2);
+      const tiles = [];
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 4; col++) {
+          const tc = document.createElement('canvas');
+          tc.width = cw; tc.height = ch;
+          const tg = tc.getContext('2d');
+          tg.drawImage(keyed, col * cw, row * ch, cw, ch, 0, 0, cw, ch);
+          tiles.push(this.trimCanvas(tc));
+        }
+      }
+      return tiles;
+    },
+
+    trimCanvas(c) {
+      try {
+        const g = c.getContext('2d');
+        const { width: w, height: h } = c;
+        const d = g.getImageData(0, 0, w, h).data;
+        let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 20) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+              found = true;
+            }
+          }
+        }
+        if (!found) return c;
+        const pad = 4;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+        const tw = maxX - minX + 1, th = maxY - minY + 1;
+        const out = document.createElement('canvas');
+        out.width = tw; out.height = th;
+        out.getContext('2d').drawImage(c, minX, minY, tw, th, 0, 0, tw, th);
+        return out;
+      } catch (e) {
+        return c;
+      }
+    },
+
+    prepareScaleSprite(img) {
+      try {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, w, h);
+        const d = id.data;
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const seeds = [
+          [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
+          [Math.round(w * 0.488), Math.round(h * 0.26)],
+          [Math.round(w * 0.512), Math.round(h * 0.26)],
+          [Math.round(w * 0.488), Math.round(h * 0.35)],
+          [Math.round(w * 0.512), Math.round(h * 0.35)],
+          [Math.round(w * 0.41), Math.round(h * 0.57)],
+          [Math.round(w * 0.59), Math.round(h * 0.57)]
+        ];
+        for (const [sx, sy] of seeds) {
+          if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
+            const idx = sy * w + sx;
+            if (!visited[idx]) { visited[idx] = 1; queue[tail++] = idx; }
+          }
+        }
+        while (head < tail) {
+          const idx = queue[head++];
+          const p = idx * 4;
+          const r = d[p], gr = d[p + 1], b = d[p + 2];
+          const minC = Math.min(r, gr, b);
+          const maxC = Math.max(r, gr, b);
+          if (minC >= 220 && (maxC - minC) <= 28) {
+            d[p + 3] = 0;
+            const x = idx % w, y = (idx - x) / w;
+            if (x > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+            if (x < w - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+            if (y > 0 && !visited[idx - w]) { visited[idx - w] = 1; queue[tail++] = idx - w; }
+            if (y < h - 1 && !visited[idx + w]) { visited[idx + w] = 1; queue[tail++] = idx + w; }
+          } else if (minC >= 195 && (maxC - minC) <= 32) {
+            // 1px soft anti-alias edge against white background
+            d[p + 3] = Math.min(d[p + 3], Math.round((245 - minC) * 4));
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return c;
+      } catch (e) {
+        return img;
+      }
+    },
+
+    chromaKeyGoldItem(img) {
+      try {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, w, h);
+        const d = id.data;
+        const wmX = w * 0.86, wmY = h * 0.75;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const p = (y * w + x) * 4;
+            if (x > wmX && y > wmY) { d[p + 3] = 0; continue; }
+            const r = d[p], gr = d[p + 1], b = d[p + 2];
+            const maxRB = Math.max(r, b);
+            const gExcess = gr - maxRB;
+            if (gr > 65 && gExcess > 24 && gr > r * 1.18 && gr > b * 1.20) {
+              d[p + 3] = 0;
+            } else if (gr > 55 && gExcess > 10 && gr > r * 1.07 && gr > b * 1.10) {
+              const t = Math.max(0, Math.min(1, (24 - gExcess) / 14));
+              d[p + 1] = Math.min(gr, maxRB + 4);
+              d[p + 3] = Math.round(d[p + 3] * t);
+            }
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return this.trimCanvas(c);
+      } catch (e) {
+        return img;
+      }
+    },
+
+    chromaKeyNeonOuter(img, clearSoftCorner = false, clearAiPill = false) {
+      try {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const id = g.getImageData(0, 0, w, h);
+        const d = id.data;
+        const vis = new Uint8Array(w * h);
+        const q = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        const seed = (sx, sy) => {
+          const idx = sy * w + sx;
+          if (!vis[idx]) { vis[idx] = 1; q[tail++] = idx; }
+        };
+        for (let x = 0; x < w; x += 8) { seed(x, 0); seed(x, h - 1); }
+        for (let y = 0; y < h; y += 8) { seed(0, y); seed(w - 1, y); }
+        const badgeX = w * 0.78, badgeY = h * 0.78;
+        while (head < tail) {
+          const idx = q[head++];
+          const x = idx % w, y = (idx - x) / w;
+          const p = idx * 4;
+          const r = d[p], gr = d[p + 1], b = d[p + 2];
+          const maxRB = Math.max(r, b);
+          const gExcess = gr - maxRB;
+          const isGreen = (gr > 120 && gExcess > 38 && gr > r * 1.28 && gr > b * 1.28);
+          const isSoftBadge = (clearSoftCorner && x > badgeX && y > badgeY && gr > 110 && gExcess > 8);
+          if (isGreen || isSoftBadge) {
+            d[p + 3] = 0;
+            if (x > 0 && !vis[idx - 1]) { vis[idx - 1] = 1; q[tail++] = idx - 1; }
+            if (x < w - 1 && !vis[idx + 1]) { vis[idx + 1] = 1; q[tail++] = idx + 1; }
+            if (y > 0 && !vis[idx - w]) { vis[idx - w] = 1; q[tail++] = idx - w; }
+            if (y < h - 1 && !vis[idx + w]) { vis[idx + w] = 1; q[tail++] = idx + w; }
+          } else if (gr > 90 && gExcess > 16 && gr > r * 1.12 && gr > b * 1.12) {
+            d[p + 1] = Math.min(gr, maxRB + 6);
+            d[p + 3] = Math.round(d[p + 3] * 0.35);
+          }
+        }
+        if (clearAiPill) {
+          const px0 = Math.floor(w * 0.90), py0 = Math.floor(h * 0.85);
+          for (let y = py0; y < h; y++) {
+            for (let x = px0; x < w; x++) d[(y * w + x) * 4 + 3] = 0;
+          }
+        }
+        g.putImageData(id, 0, 0);
+        return this.trimCanvas(c);
+      } catch (e) {
+        return img;
+      }
+    },
+
+    applyLockSkins() {
+      const drumSp = this.map['OBJ_C5_042'];
+      if (drumSp) {
+        const url = drumSp.toDataURL ? drumSp.toDataURL() : drumSp.src;
+        document.querySelectorAll('#lock-controls .dial-drum').forEach(el => {
+          el.classList.remove('fallback');
+          el.style.backgroundImage = `url(${url})`;
+        });
+      }
+      const leverSp = this.map['OBJ_C5_041'];
+      if (leverSp) {
+        const url = leverSp.toDataURL ? leverSp.toDataURL() : leverSp.src;
+        const slot = document.getElementById('lever-slot');
+        if (slot) {
+          slot.classList.remove('fallback');
+          slot.style.backgroundImage = `url(${url})`;
+        }
+      }
+    },
+
+    processAndStore(key, img) {
+      const itemMatch = /^OBJ_C5_02_0([1-6])$/.exec(key);
+      if (itemMatch) {
+        const idx = Number(itemMatch[1]) - 1;
+        const sprite = this.chromaKeyGoldItem(img);
+        this.itemSprites[idx] = sprite;
+        this.map[key] = sprite;
+      } else if (key === 'OBJ_C5_02_WEIGHT') {
+        this.map[key] = this.chromaKeyGoldItem(img);
+      } else if (key === 'OBJ_C5_041') {
+        this.map[key] = this.chromaKeyNeonOuter(img, true, false);
+        this.applyLockSkins();
+      } else if (key === 'OBJ_C5_042') {
+        this.map[key] = this.chromaKeyNeonOuter(img, false, false);
+        this.applyLockSkins();
+      } else if (key === 'OBJ_C5_03_SEAL') {
+        this.map[key] = this.chromaKeyNeonOuter(img, true, false);
+      } else if (key === 'OBJ_C5_OB') {
+        this.map[key] = this.chromaKeyNeonOuter(img, false, true);
+      } else if (key === 'OBJ_C5_02_ITEMS') {
+        this.itemSprites = this.sliceItemSheet(img);
+        this.map[key] = img;
+      } else if (key === 'OBJ_C5_02_SCALE_SPRITE') {
+        this.map[key] = this.prepareScaleSprite(img);
+      } else if (key === 'CHR_04') {
+        this.map[key] = this.chromaKeyGreen(img);
+      } else if (key === 'CHR_03') {
+        this.map[key] = this.removeOuterBg(img);
+      } else {
+        this.map[key] = img;
+      }
+      this.loadedCount = Object.keys(this.map).length;
+      if (key === 'UI_05') {
+        const spread = document.getElementById('album-spread');
+        if (spread) {
+          spread.classList.add('has-bg');
+          spread.style.backgroundImage = `url(${img.src})`;
+        }
+      }
+      if (state.activeModal === 'SCALE') ScalePuzzle.buildTray();
+    },
+
+    loadFiles(fileList) {
+      let matched = 0;
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      let pending = 0;
+      files.forEach(file => {
+        const key = this.resolveKey(file.name);
+        if (!key) return;
+        matched++; pending++;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            this.processAndStore(key, img);
+            pending--;
+            if (pending === 0) {
+              const msg = `에셋 ${matched}종 적용 완료 (총 ${this.loadedCount}종 로드됨)`;
+              showToast(msg);
+              const st = document.getElementById('asset-status');
+              if (st) st.textContent = msg;
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      if (matched === 0) showToast('파일명을 확인해 주세요 (예: 1000061554.jpg, BG-C5-01_DARK.jpg)');
+    },
+
+    tryAutoLoad() {
+      const candidates = [
+        ['BG_C5_01_DARK', './assets/ep6/bg_c5_01_dark.png'],
+        ['BG_C5_01_WARM', './assets/ep6/bg_c5_01_warm.png'],
+        ['BG_C5_02', './assets/ep6/bg_c5_02.png'],
+        ['BG_C5_03', './assets/ep6/bg_c5_03.png'],
+        ['CHR_LU_GLASS', './assets/ep6/bg_c5_end.png'],
+        ['BG_ATTIC_WARM', './assets/ep6/bg_01_warm.png'],
+        ['OBJ_C5_02_SCALE_BG', './assets/ep6/obj_c5_02_scale_bg.png'],
+        ['OBJ_C5_02_POUCH_BG', './assets/ep6/bg_c5_02_red.png'],
+        ['OBJ_C5_02_SCALE_SPRITE', './assets/ep6/obj_c5_02_scale.png'],
+        ['OBJ_C5_02_01', './assets/ep6/obj_c5_02_01.png'],
+        ['OBJ_C5_02_02', './assets/ep6/obj_c5_02_02.png'],
+        ['OBJ_C5_02_03', './assets/ep6/obj_c5_02_03.png'],
+        ['OBJ_C5_02_04', './assets/ep6/obj_c5_02_04.png'],
+        ['OBJ_C5_02_05', './assets/ep6/obj_c5_02_05.png'],
+        ['OBJ_C5_02_06', './assets/ep6/obj_c5_02_06.png'],
+        ['OBJ_C5_02_WEIGHT', './assets/ep6/obj_c5_02_weight.png'],
+        ['OBJ_C5_041', './assets/ep6/obj_c5_041.png'],
+        ['OBJ_C5_042', './assets/ep6/obj_c5_042.png'],
+        ['OBJ_C5_03_SEAL', './assets/ep6/obj_c5_043.png'],
+        ['OBJ_C5_OB', './assets/ep6/obj_c5_ob.png'],
+        ['OBJ_C5_03_CIRCUIT_BG', './assets/ep6/obj_c5_03_circuit_bg.png'],
+        ['PHO_H2_FADED', './assets/ep6/pho_h2_faded.png'],
+        ['PHO_H2_CLEAR', './assets/ep6/pho_h2_clear.png'],
+        ['ARC_C5_01', './assets/ep6/arc_c5_01.jpg'],
+        ['ARC_C5_02', './assets/ep6/arc_c5_02.jpg'],
+        ['ARC_C5_03', './assets/ep6/arc_c5_03.jpg'],
+        ['CHR_03', './assets/common/chr_03.png'],
+        ['CHR_04', './assets/common/chr_04.png'],
+        ['UI_05', './assets/common/ui_05.jpg']
+      ];
+      candidates.forEach(([key, file]) => {
+        const img = new Image();
+        img.onload = () => {
+          if (!this.map[key]) {
+            this.processAndStore(key, img);
+            const st = document.getElementById('asset-status');
+            if (st) st.textContent = `✅ 챕터 5 에셋 ${this.loadedCount}종 자동 연결 완료`;
+          }
+        };
+        img.src = file;
+      });
+    }
+  };
+
+  /* =========================================================================
+     3. GAME DATA & STATE MACHINE (1998 Authentic Historical Details)
+     ========================================================================= */
+  const ARCHIVE_CARDS = [
+    {
+      key: 'ARC_C5_01',
+      title: '「나라사랑 금모으기」 접수창구와 어머니',
+      stamp: '1998. 1. 5 ~ 1. 31',
+      when: '1998년 1월 5일 ~ 1월 31일 (1997년 IMF 외환위기 직후)',
+      what: '은행마다 「나라사랑 금모으기」 접수창구가 열리자, 어린 아기를 분홍 포대기에 업은 어머니를 비롯해 수많은 국민이 추운 겨울 아침부터 스스로 금을 내놓았습니다.',
+      why: '어려운 경제 위기가 닥쳤을 때 우리 아이들이 살아갈 더 나은 내일을 위해 서로 힘을 모은 따뜻한 연대의 기록입니다.',
+      echo: '“나라가 크게 어려워졌을 때, 어린 아기를 포대기에 업은 어머니도 소중한 금을 들고 은행 창구를 찾았단다.”',
+      lu: '“1998년 1월 5일부터 1월 31일까지…… 추운 겨울인데도 다들 마음을 모았구나. 은행 안으로 들어가 보자.”'
+    },
+    {
+      key: 'ARC_C5_02',
+      title: '1997년 외환위기 · 「IMF 구제금융 요청」 신문 1면',
+      stamp: '1997. 11. 22',
+      when: '1997년 11월 22일 (1997년 외환위기 · IMF 구제금융 신청)',
+      what: '나라의 외화가 바닥나 국가 부도 위기에 놓이자, 정부가 국제통화기금(IMF)에 긴급 구제금융을 요청했다는 소식이 1997년 11월 22일 신문 1면을 가득 채웠습니다.',
+      why: '수많은 기업이 문을 닫고 일자리를 잃는 큰 시련이 닥쳤지만, 이 1997년 금융위기를 극복하기 위해 온 국민이 하나로 뭉친 금모으기 운동이 시작되었습니다.',
+      echo: '“1997년 11월, 나라의 외화가 바닥나 IMF에 구제금융을 요청하던 날…… 온 나라가 깊은 겨울 속에 얼어붙었단다.”',
+      lu: '“1997년 IMF 금융위기 기사야…… 그래서 이듬해 겨울, 사람들이 집안의 소중한 금을 빨간 보자기에 싸 들고 은행 창구로 모였구나! 이제 옆에 있는 황동 저울을 살펴보자.”'
+    },
+    {
+      key: 'ARC_C5_03',
+      title: '나무 팔레트 위 파란 금괴 케이스 적재 (227t)',
+      stamp: '1998.',
+      when: '1998년',
+      what: '전국에서 모인 작은 금붙이들이 약 227톤의 금괴로 정제되어 파란 운송 케이스에 담겼고, 흰 면장갑을 낀 요원들이 나무 팔레트에 차곡차곡 실어 해외로 수출했습니다.',
+      why: '작은 힘이 모이면 온 세계를 놀라게 할 만큼 큰 기적을 만들어 위기를 극복할 수 있음을 보여 준 역사입니다.',
+      echo: '“작은 돌반지들이 모여 227톤의 금괴가 되었고, 파란 상자에 정성껏 담겨 세계로 나갔단다.”',
+      lu: '“와…… 아까 그 작은 반지들이 모여서 227톤이나 되는 금괴가 된 거구나! 어? 종이나비가 은행 밖으로 안내하고 있어!”'
+    }
+  ];
+
+  const SCALE_ITEMS = [
+    { id: 0, key: 'OBJ_C5_02_01', name: '황금 거북이', isGold: true, weight: 6, dots: '6돈', story: '“집안 어르신 회갑 때 받은 묵직한 순금 거북이예요. 나라가 오래오래 평안하길…”' },
+    { id: 1, key: 'OBJ_C5_02_02', name: '아기 돌반지', isGold: true, weight: 1, dots: '1돈', story: '“포대기에 업은 우리 아기 첫돌 구름문양 반지예요. 아이의 내일이 따뜻하길…”' },
+    { id: 2, key: 'OBJ_C5_02_03', name: '황금 공로 훈장', isGold: true, weight: 5, dots: '5돈', story: '“평생 일터에서 받은 명예로운 황금 훈장이지만, 지금은 나라 살리는 데 보탤게요.”' },
+    { id: 3, key: 'OBJ_C5_02_04', name: '금목걸이', isGold: true, weight: 4, dots: '4돈', story: '“어머니가 소중히 간직해 오시던 순금 체인 목걸이예요.”' },
+    { id: 4, key: 'OBJ_C5_02_05', name: '칠순 금열쇠', isGold: true, weight: 3, dots: '3돈', story: '“할아버지 칠순 기념 행운의 열쇠, 우리 모두의 희망을 열어 주길…”' },
+    { id: 5, key: 'OBJ_C5_02_06', name: '결혼 금가락지', isGold: true, weight: 2, dots: '2돈', story: '“신혼 때 맞춘 쌍가락지지만 나라가 먼저 살아야죠.”' }
+  ];
+
+  const state = {
+    started: false,
+    zone: 'ALLEY', // 'ALLEY' | 'BANK_COUNTER' | 'EXPORT_ROOM'
+    cameraX: 0,
+    targetCameraX: 0,
+    lanternActive: false,
+    lanternVis: 0,
+    pointer: { x: 0.5, y: 0.5, down: false, startX: 0, startY: 0, moved: false },
+    clues: [false, false, false],
+    flags: {
+      signMelted: false,
+      pouchInspected: false,
+      scaleSolved: false,
+      lockSolved: false,
+      exportInspected: false,
+      circuitSolved: false,
+      sealSolved: false,
+      photoRestored: false,
+      chapterCleared: false
+    },
+    activeModal: null,
+    time: 0,
+    snowflakes: Array.from({ length: 48 }, () => ({
+      x: Math.random(), y: Math.random(),
+      r: 1.2 + Math.random() * 2.4,
+      vx: -0.015 + Math.random() * 0.03,
+      vy: 0.04 + Math.random() * 0.06,
+      phase: Math.random() * Math.PI * 2
+    })),
+    butterfly: { x: 0.94, y: 0.76, tx: 0.94, ty: 0.76 },
+    dialogueTimer: null
+  };
+
+  /* =========================================================================
+     4. UI HELPERS
+     ========================================================================= */
+  const mainCanvas = document.getElementById('main-canvas');
+  const ctx = mainCanvas.getContext('2d');
+  const hudLayer = document.getElementById('hud-layer');
+  const zoneChip = document.getElementById('zone-chip');
+  const btnBack = document.getElementById('btn-back');
+  const btnLantern = document.getElementById('btn-lantern');
+  const btnAlbum = document.getElementById('btn-album');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function showDialogue(speaker, text, duration = 4800) {
+    const layer = document.getElementById('dialogue-layer');
+    document.getElementById('dialogue-speaker').textContent = speaker;
+    document.getElementById('dialogue-text').textContent = text;
+    layer.classList.add('show');
+    clearTimeout(state.dialogueTimer);
+    if (duration > 0) {
+      state.dialogueTimer = setTimeout(() => layer.classList.remove('show'), duration);
+    }
+  }
+
+  function updateHUD() {
+    const got = state.clues.filter(Boolean).length;
+    document.getElementById('clue-count').textContent = `${got}/3`;
+    state.clues.forEach((v, i) => {
+      document.getElementById(`dot-${i}`).classList.toggle('got', v);
+    });
+    btnLantern.classList.toggle('active', state.lanternActive);
+    const zoneNames = {
+      ALLEY: state.flags.circuitSolved ? '1998년 1월 · 불빛이 돌아온 서울 도심 은행가' : '1998년 1월 · 서울 도심 은행가 거리',
+      BANK_COUNTER: '은행 내부 · 초록 펠트 금 모으기 접수 창구',
+      EXPORT_ROOM: '은행 뒤편 · 금괴 수송 팔레트 준비실'
+    };
+    zoneChip.textContent = zoneNames[state.zone];
+    btnBack.style.display = state.zone === 'ALLEY' ? 'none' : 'inline-flex';
+    const guideExit = state.clues[2] && !state.flags.sealSolved && state.zone !== 'ALLEY';
+    btnBack.classList.toggle('guide-glow', guideExit);
+    if (guideExit) {
+      btnBack.textContent = state.zone === 'EXPORT_ROOM' ? '← 창구로 나가기 (나비 안내)' : '← 은행 밖으로 나가기 (나비 안내)';
+    } else {
+      btnBack.textContent = '← 돌아가기';
+    }
+    document.getElementById('album-progress').textContent = `단서 ${got} / 3`;
+    if (window.BgmManager && state.started) {
+      if (state.flags.circuitSolved) BgmManager.play('BGM-12');
+      else if (state.zone === 'BANK_COUNTER' || state.zone === 'EXPORT_ROOM') BgmManager.play('BGM-11');
+      else BgmManager.play('BGM-10');
+    }
+  }
+
+  function openModal(id, name) {
+    document.getElementById(id).classList.add('open');
+    state.activeModal = name;
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    state.activeModal = null;
+  }
+
+  /* =========================================================================
+     5. PROCEDURAL ART FALLBACKS (Authentic 1998 Photos, Items, Hidden Photo B)
+     ========================================================================= */
+  function drawContainOrCover(g, img, x, y, w, h, mode = 'cover', offsetX = 0) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (mode === 'contain') {
+      const scale = Math.min(w / iw, h / ih);
+      const dw = iw * scale, dh = ih * scale;
+      g.fillStyle = '#1b1713';
+      g.fillRect(x, y, w, h);
+      g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      return;
+    }
+    const scale = Math.max((w * 1.12) / iw, h / ih);
+    const dw = iw * scale, dh = ih * scale;
+    g.drawImage(img, x + (w - dw) / 2 + offsetX, y + (h - dh) / 2, dw, dh);
+  }
+
+  function drawArchivePhoto(c, idx) {
+    const g = c.getContext('2d');
+    const w = c.width, h = c.height;
+    const card = ARCHIVE_CARDS[idx];
+    const img = Assets.map[card.key];
+    g.clearRect(0, 0, w, h);
+    if (img) {
+      drawContainOrCover(g, img, 0, 0, w, h, 'contain');
+      return;
+    }
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#5a5045'); grad.addColorStop(1, '#2c251e');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+
+    g.save();
+    if (idx === 0) {
+      g.fillStyle = '#eae3d2'; g.fillRect(w*0.08, h*0.06, w*0.84, h*0.36);
+      g.strokeStyle = '#5a5248'; g.lineWidth = 4; g.strokeRect(w*0.08, h*0.06, w*0.84, h*0.36);
+      g.fillStyle = '#243c7a'; g.font = `900 ${Math.round(h*0.068)}px sans-serif`;
+      g.textAlign = 'center'; g.fillText('「나라사랑 금모으기」 접수창구', w*0.5, h*0.22);
+      g.fillStyle = '#2d2620'; g.font = `700 ${Math.round(h*0.045)}px monospace`;
+      g.fillText('기간 : 1998. 1. 5 ~ 1. 31', w*0.5, h*0.34);
+
+      g.fillStyle = '#1b5739'; g.fillRect(w*0.08, h*0.64, w*0.84, h*0.30);
+      g.fillStyle = '#e06c65'; g.beginPath(); g.roundRect(w*0.58, h*0.52, w*0.18, h*0.36, 16); g.fill();
+      g.fillStyle = '#f2b8c6'; g.fillRect(w*0.60, h*0.62, w*0.18, h*0.24);
+      g.fillStyle = '#f7d8be'; g.beginPath(); g.arc(w*0.66, h*0.48, h*0.06, 0, Math.PI*2); g.fill();
+      g.beginPath(); g.arc(w*0.79, h*0.57, h*0.042, 0, Math.PI*2); g.fill();
+    } else if (idx === 1) {
+      g.fillStyle = '#145a38'; g.fillRect(0, h*0.26, w, h*0.74);
+      for (let i = 0; i < 24; i++) {
+        const gx = w*(0.15 + (i % 6)*0.13 + (i%2)*0.02);
+        const gy = h*(0.42 + Math.floor(i / 6)*0.12);
+        g.fillStyle = i % 2 ? '#f5ca52' : '#ffdf78';
+        g.fillRect(gx, gy, w*0.08, h*0.075);
+        g.strokeStyle = '#b88218'; g.lineWidth = 1.5; g.strokeRect(gx, gy, w*0.08, h*0.075);
+      }
+      g.fillStyle = '#efe5cf'; g.beginPath(); g.arc(w*0.5, h*0.18, h*0.12, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#2d2116'; g.font = `bold ${Math.round(h*0.055)}px monospace`;
+      g.textAlign = 'center'; g.fillText('눈금 6돈', w*0.5, h*0.20);
+    } else {
+      g.fillStyle = '#8b633c'; g.fillRect(w*0.10, h*0.48, w*0.80, h*0.42);
+      g.strokeStyle = '#5c3e20'; g.lineWidth = 4;
+      for (let k = 0; k < 4; k++) {
+        g.beginPath(); g.moveTo(w*0.10, h*(0.58 + k*0.09)); g.lineTo(w*0.90, h*(0.58 + k*0.09)); g.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const bx = w*(0.16 + i*0.14), by = h*0.52;
+        g.fillStyle = '#365882'; g.fillRect(bx, by, w*0.11, h*0.28);
+        g.strokeStyle = '#b9d4f2'; g.lineWidth = 2; g.strokeRect(bx, by, w*0.11, h*0.28);
+        g.fillStyle = '#f5ca54'; g.fillRect(bx + w*0.042, by + h*0.04, w*0.026, h*0.18);
+        g.fillStyle = '#fff'; g.font = 'bold 14px monospace'; g.textAlign = 'center';
+        g.fillText(String(5 - i), bx + w*0.055, by + h*0.26);
+      }
+      g.fillStyle = '#f6e3b4'; g.font = `bold ${Math.round(h*0.075)}px monospace`;
+      g.textAlign = 'center'; g.fillText('EXPORT · 227t', w*0.5, h*0.24);
+    }
+    const vig = g.createRadialGradient(w/2, h/2, h*0.2, w/2, h/2, h*0.75);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(18,12,6,0.5)');
+    g.fillStyle = vig; g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+
+  function drawHiddenPhotoB(c, restored) {
+    const g = c.getContext('2d');
+    const w = c.width, h = c.height;
+    const img = restored ? Assets.map['PHO_H2_CLEAR'] : Assets.map['PHO_H2_FADED'];
+    g.clearRect(0, 0, w, h);
+    if (img) {
+      drawContainOrCover(g, img, 0, 0, w, h, 'cover');
+      return;
+    }
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    if (restored) { bg.addColorStop(0, '#f3d49b'); bg.addColorStop(1, '#7a5233'); }
+    else { bg.addColorStop(0, '#6e7e91'); bg.addColorStop(1, '#313c4a'); }
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = restored ? '#8c4e32' : '#434d59';
+    g.fillRect(w*0.58, h*0.14, w*0.36, h*0.76);
+    const people = [0.24, 0.42, 0.56];
+    people.forEach((px, idx) => {
+      g.fillStyle = restored ? (idx === 1 ? '#d46a64' : '#4a5568') : '#596573';
+      g.beginPath(); g.roundRect(w*px - 26, h*0.44, 52, h*0.44, 18); g.fill();
+      if (idx === 1 && restored) {
+        g.fillStyle = '#f2b8c6'; g.fillRect(w*px - 18, h*0.54, 38, h*0.26);
+      }
+      g.fillStyle = restored ? '#f6d7b8' : '#b7c2cc';
+      g.beginPath(); g.arc(w*px, h*0.35, 21, 0, Math.PI*2); g.fill();
+      if (restored) {
+        g.fillStyle = '#3a2618';
+        g.beginPath(); g.arc(w*px - 7, h*0.34, 2.3, 0, Math.PI*2); g.arc(w*px + 7, h*0.34, 2.3, 0, Math.PI*2); g.fill();
+        g.strokeStyle = '#7a3e2a'; g.lineWidth = 2;
+        g.beginPath(); g.arc(w*px, h*0.37, 7, 0.15*Math.PI, 0.85*Math.PI); g.stroke();
+      }
+    });
+    if (!restored) {
+      g.fillStyle = 'rgba(210, 232, 248, 0.32)';
+      g.fillRect(0, 0, w, h);
+    }
+  }
+
+  function drawItemIcon(c, itemId) {
+    const g = c.getContext('2d');
+    const w = c.width, h = c.height;
+    g.clearRect(0, 0, w, h);
+    if (Assets.itemSprites[itemId]) {
+      const sp = Assets.itemSprites[itemId];
+      const sc = Math.min((w - 6) / sp.width, (h - 6) / sp.height);
+      const dw = sp.width * sc, dh = sp.height * sc;
+      g.drawImage(sp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      return;
+    }
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.34;
+    g.save();
+    if (itemId === 0) {
+      g.strokeStyle = '#ffd55a'; g.lineWidth = 6;
+      g.beginPath(); g.arc(cx, cy + 2, r * 0.72, 0, Math.PI*2); g.stroke();
+      g.fillStyle = '#ffe999'; g.beginPath(); g.arc(cx, cy - r*0.62, 5, 0, Math.PI*2); g.fill();
+    } else if (itemId === 1) {
+      g.strokeStyle = '#f5be3d'; g.lineWidth = 8.5;
+      g.beginPath(); g.arc(cx, cy, r * 0.84, 0, Math.PI*2); g.stroke();
+      g.strokeStyle = '#fff1b5'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx, cy, r * 0.84, -0.8, 0.5); g.stroke();
+    } else if (itemId === 2) {
+      g.strokeStyle = '#f7c544'; g.lineWidth = 4.5;
+      g.beginPath(); g.arc(cx - r*0.45, cy, r*0.36, 0, Math.PI*2); g.stroke();
+      g.beginPath(); g.moveTo(cx - r*0.08, cy); g.lineTo(cx + r*0.85, cy);
+      g.moveTo(cx + r*0.45, cy); g.lineTo(cx + r*0.45, cy + r*0.38);
+      g.moveTo(cx + r*0.75, cy); g.lineTo(cx + r*0.75, cy + r*0.38); g.stroke();
+      g.strokeStyle = '#d94c3d'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(cx - r*0.82, cy + 4); g.lineTo(cx - r*0.95, cy + r*0.65); g.stroke();
+    } else if (itemId === 3) {
+      g.strokeStyle = '#f2bd3a'; g.lineWidth = 3.5;
+      g.beginPath(); g.arc(cx, cy - r*0.18, r*0.78, 0.15*Math.PI, 0.85*Math.PI); g.stroke();
+      g.fillStyle = '#ffe384';
+      g.beginPath(); g.moveTo(cx, cy + r*0.45); g.lineTo(cx + 8, cy + r*0.82); g.lineTo(cx, cy + r*1.05); g.lineTo(cx - 8, cy + r*0.82); g.closePath(); g.fill();
+    } else if (itemId === 4) {
+      g.fillStyle = '#8b7752'; g.beginPath(); g.arc(cx, cy, r*0.8, 0, Math.PI*2); g.fill();
+      g.strokeStyle = '#5c4c33'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#2b1d14'; g.fillRect(cx - 5, cy - 5, 10, 10);
+    } else if (itemId === 5) {
+      const mg = g.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, r*0.8);
+      mg.addColorStop(0, '#eef9ff'); mg.addColorStop(0.5, '#7cb8de'); mg.addColorStop(1, '#315a7d');
+      g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r*0.78, 0, Math.PI*2); g.fill();
+    } else if (itemId === 6) {
+      g.fillStyle = '#c9d3de';
+      g.beginPath(); g.ellipse(cx - r*0.45, cy, r*0.42, r*0.26, 0, 0, Math.PI*2); g.fill();
+      g.fillRect(cx - r*0.05, cy - 3, r*0.95, 6);
+    } else if (itemId === 7) {
+      const ig = g.createLinearGradient(cx, cy - r, cx, cy + r);
+      ig.addColorStop(0, '#e3f6ff'); ig.addColorStop(1, '#68a6cc');
+      g.fillStyle = ig;
+      g.beginPath();
+      g.moveTo(cx - r*0.55, cy - r*0.75); g.lineTo(cx + r*0.55, cy - r*0.75);
+      g.lineTo(cx + r*0.82, cy + r*0.82); g.lineTo(cx - r*0.82, cy + r*0.82);
+      g.closePath(); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
+    }
+    g.restore();
+  }
+
+  /* =========================================================================
+     6. ARCHIVE MODAL & ALBUM MODAL
+     ========================================================================= */
+  let pendingArchiveIdx = 0;
+  function showArchiveClue(idx) {
+    pendingArchiveIdx = idx;
+    const card = ARCHIVE_CARDS[idx];
+    const isNew = !state.clues[idx];
+    state.clues[idx] = true;
+    updateHUD();
+
+    document.getElementById('archive-stamp').textContent = card.stamp;
+    document.getElementById('archive-title').textContent = card.title;
+    document.getElementById('archive-sub').textContent = isNew
+      ? '실제 역사 사진 단서가 [앨범]에 기록되었습니다.'
+      : '앨범에 보관된 실제 역사 사진 단서입니다.';
+    drawArchivePhoto(document.getElementById('archive-canvas'), idx);
+    AudioSys.chime();
+    openModal('archive-modal', 'ARCHIVE');
+    showDialogue('목소리(에코)', card.echo, 6000);
+  }
+
+  document.getElementById('btn-archive-ok').addEventListener('click', () => {
+    AudioSys.click();
+    const card = ARCHIVE_CARDS[pendingArchiveIdx];
+    closeModal('archive-modal');
+    showDialogue('루', card.lu, 4800);
+    if (pendingArchiveIdx === 0) AudioSys.bankDing();
+    else if (pendingArchiveIdx === 2) showToast('실제 사진 단서 3/3 완성 — 은행 밖 도심 거리로 돌아가세요.');
+  });
+
+  function openAlbum(fromClear = false) {
+    AudioSys.click();
+    drawHiddenPhotoB(document.getElementById('album-main-canvas'), state.flags.photoRestored);
+    document.getElementById('album-main-desc').textContent = state.flags.photoRestored
+      ? '복원 완료! 1998년 1월, 아기를 포대기에 업고 미소 지으며 서로의 마음을 나누던 어머니와 이웃들의 모습.'
+      : '서리가 낀 채 멈춰 있던 숨겨진 사진 B. 실제 기억 단서 3개를 모아 도심 거리의 온기를 되살려 보세요.';
+
+    const tabs = document.querySelectorAll('.hist-tab');
+    let firstUnlocked = -1;
+    tabs.forEach((tab, i) => {
+      const unlocked = state.clues[i];
+      tab.classList.toggle('locked', !unlocked);
+      tab.classList.remove('active');
+      if (unlocked && firstUnlocked === -1) firstUnlocked = i;
+    });
+
+    if (firstUnlocked >= 0) selectAlbumCard(firstUnlocked);
+    else {
+      const cc = document.getElementById('album-card-canvas');
+      const g = cc.getContext('2d');
+      g.fillStyle = '#241d17'; g.fillRect(0, 0, cc.width, cc.height);
+      g.fillStyle = '#9c8b76'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center';
+      g.fillText('아직 수집된 역사 사진이 없습니다', cc.width/2, cc.height/2);
+    }
+
+    document.getElementById('btn-album-next').style.display =
+      (fromClear || state.flags.photoRestored) ? 'inline-flex' : 'none';
+    openModal('album-modal', 'ALBUM');
+  }
+
+  function selectAlbumCard(idx) {
+    if (!state.clues[idx]) return;
+    document.querySelectorAll('.hist-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+    const card = ARCHIVE_CARDS[idx];
+    drawArchivePhoto(document.getElementById('album-card-canvas'), idx);
+    document.getElementById('album-card-detail').innerHTML = `
+      <h4>${card.title} (${card.stamp})</h4>
+      <p><b>언제:</b> ${card.when}</p>
+      <p><b>무슨 일이:</b> ${card.what}</p>
+      <p><b>왜 중요할까:</b> ${card.why}</p>
+    `;
+  }
+
+  document.querySelectorAll('.hist-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.card);
+      if (state.clues[idx]) { AudioSys.click(); selectAlbumCard(idx); }
+    });
+  });
+
+  /* =========================================================================
+     7. C5-S02 FROSTED SIGNBOARD (Authentic Wording: 1998. 1. 5 ~ 1. 31)
+     ========================================================================= */
+  const FrostSign = {
+    canvas: document.getElementById('frost-canvas'),
+    maskCanvas: document.createElement('canvas'),
+    drawing: false,
+    meltedPct: 0,
+    completed: false,
+
+    open() {
+      openModal('frost-modal', 'FROST');
+      this.resize();
+      this.completed = state.flags.signMelted;
+      if (this.completed) {
+        this.maskCanvas.getContext('2d').clearRect(0, 0, this.maskCanvas.width, this.maskCanvas.height);
+        this.meltedPct = 100;
+      } else {
+        this.initFrost();
+      }
+      this.render();
+    },
+
+    resize() {
+      const r = this.canvas.getBoundingClientRect();
+      this.canvas.width = Math.max(400, Math.round(r.width));
+      this.canvas.height = Math.max(300, Math.round(r.height));
+      this.maskCanvas.width = this.canvas.width;
+      this.maskCanvas.height = this.canvas.height;
+    },
+
+    initFrost() {
+      const g = this.maskCanvas.getContext('2d');
+      const w = this.maskCanvas.width, h = this.maskCanvas.height;
+      const gr = g.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, 'rgba(202, 229, 246, 0.94)');
+      gr.addColorStop(0.5, 'rgba(176, 212, 236, 0.95)');
+      gr.addColorStop(1, 'rgba(216, 238, 252, 0.94)');
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.25 + Math.random()*0.45})`;
+        g.beginPath(); g.arc(Math.random()*w, Math.random()*h, 2 + Math.random()*7, 0, Math.PI*2); g.fill();
+      }
+      this.meltedPct = 0;
+      document.getElementById('frost-pct').textContent = '서리 0%';
+    },
+
+    rub(x, y) {
+      if (this.completed) return;
+      if (!state.lanternActive) {
+        showDialogue('루', '“너무 차갑고 어두워 서리가 녹지 않아…… 따뜻한 빛이 필요해.”', 3600);
+        return;
+      }
+      const g = this.maskCanvas.getContext('2d');
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      const rg = g.createRadialGradient(x, y, 8, x, y, 42);
+      rg.addColorStop(0, 'rgba(0,0,0,1)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(x, y, 42, 0, Math.PI*2); g.fill();
+      g.restore();
+
+      const w = this.maskCanvas.width, h = this.maskCanvas.height;
+      const d = g.getImageData(0, 0, w, h).data;
+      let clear = 0, total = 0;
+      for (let i = 3; i < d.length; i += 64) { total++; if (d[i] < 60) clear++; }
+      this.meltedPct = Math.min(100, Math.round((clear / total) * 100));
+      document.getElementById('frost-pct').textContent = `서리 ${this.meltedPct}%`;
+
+      if (this.meltedPct >= 58) {
+        this.completed = true;
+        state.flags.signMelted = true;
+        g.clearRect(0, 0, w, h);
+        this.render();
+        AudioSys.chime();
+        setTimeout(() => {
+          closeModal('frost-modal');
+          showArchiveClue(0);
+        }, 550);
+      } else {
+        this.render(x, y);
+      }
+    },
+
+    render(rx, ry) {
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      g.clearRect(0, 0, w, h);
+      if (Assets.map['OBJ_C5_01_SIGN']) {
+        drawContainOrCover(g, Assets.map['OBJ_C5_01_SIGN'], 0, 0, w, h, 'cover');
+      } else {
+        g.fillStyle = '#5c554f'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#f2ede0'; g.fillRect(w*0.08, h*0.12, w*0.84, h*0.76);
+        g.strokeStyle = '#3d3732'; g.lineWidth = 4; g.strokeRect(w*0.08, h*0.12, w*0.84, h*0.76);
+      }
+      g.save();
+      g.textAlign = 'center';
+      const yMain = h * 0.44;
+      g.font = `900 ${Math.round(h*0.10)}px 'Malgun Gothic', sans-serif`;
+      g.fillStyle = '#2a3e8c'; g.fillText('「나라사랑', w*0.28, yMain);
+      g.fillStyle = '#c86424'; g.fillText('금', w*0.47, yMain);
+      g.fillStyle = '#2a3e8c'; g.fillText('모으기」', w*0.61, yMain);
+      g.fillStyle = '#1e2126'; g.fillText('접수창구', w*0.81, yMain);
+
+      g.fillStyle = '#292724';
+      g.font = `800 ${Math.round(h*0.062)}px 'Malgun Gothic', monospace`;
+      g.fillText('기간 : 1998. 1. 5 ~ 1. 31', w*0.50, h*0.63);
+      g.fillStyle = '#3a5343';
+      g.font = `700 ${Math.round(h*0.048)}px 'Malgun Gothic', sans-serif`;
+      g.fillText('우리 동네 은행 영업1부', w*0.50, h*0.76);
+      g.restore();
+
+      g.drawImage(this.maskCanvas, 0, 0);
+
+      if (rx !== undefined) {
+        const lg = g.createRadialGradient(rx, ry, 4, rx, ry, 54);
+        lg.addColorStop(0, 'rgba(255, 224, 130, 0.55)');
+        lg.addColorStop(1, 'rgba(255, 190, 70, 0)');
+        g.fillStyle = lg; g.beginPath(); g.arc(rx, ry, 54, 0, Math.PI*2); g.fill();
+      }
+    }
+  };
+
+  FrostSign.canvas.addEventListener('pointerdown', e => {
+    FrostSign.drawing = true;
+    const r = FrostSign.canvas.getBoundingClientRect();
+    FrostSign.rub((e.clientX - r.left) * (FrostSign.canvas.width / r.width), (e.clientY - r.top) * (FrostSign.canvas.height / r.height));
+  });
+  FrostSign.canvas.addEventListener('pointermove', e => {
+    if (!FrostSign.drawing) return;
+    const r = FrostSign.canvas.getBoundingClientRect();
+    FrostSign.rub((e.clientX - r.left) * (FrostSign.canvas.width / r.width), (e.clientY - r.top) * (FrostSign.canvas.height / r.height));
+  });
+  window.addEventListener('pointerup', () => { FrostSign.drawing = false; });
+
+  /* =========================================================================
+     8. RUB-TO-RESONATE INSPECTORS (Green Felt Counter Pouch & Blue Pallet Cases)
+     ========================================================================= */
+  function createResonateModal(cfg) {
+    const canvas = document.getElementById(cfg.canvasId);
+    let progress = 0, down = false;
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      canvas.width = Math.max(400, Math.round(r.width));
+      canvas.height = Math.max(280, Math.round(r.height));
+    }
+    function draw(px, py) {
+      const g = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      g.clearRect(0, 0, w, h);
+      cfg.drawScene(g, w, h, progress);
+      if (px !== undefined) {
+        const lg = g.createRadialGradient(px, py, 6, px, py, 76);
+        lg.addColorStop(0, 'rgba(255, 228, 138, 0.72)');
+        lg.addColorStop(1, 'rgba(255, 185, 60, 0)');
+        g.fillStyle = lg; g.beginPath(); g.arc(px, py, 76, 0, Math.PI*2); g.fill();
+      }
+    }
+    function addWarmth(px, py) {
+      if (progress >= 100) return;
+      if (!cfg.isDone() && !state.lanternActive) {
+        showDialogue('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+        return;
+      }
+      progress = Math.min(100, progress + 3.4);
+      document.getElementById(cfg.pctId).textContent = `${Math.round(progress)}%`;
+      draw(px, py);
+      if (progress >= 100) cfg.onDone();
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      down = true;
+      const r = canvas.getBoundingClientRect();
+      addWarmth((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!down) return;
+      const r = canvas.getBoundingClientRect();
+      addWarmth((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
+    });
+    window.addEventListener('pointerup', () => { down = false; });
+
+    return {
+      open() {
+        openModal(cfg.modalId, cfg.modalName);
+        resize();
+        progress = cfg.isDone() ? 100 : 0;
+        document.getElementById(cfg.pctId).textContent = `${Math.round(progress)}%`;
+        draw();
+      }
+    };
+  }
+
+  const PouchInspector = createResonateModal({
+    modalId: 'pouch-modal', modalName: 'POUCH', canvasId: 'pouch-canvas', pctId: 'pouch-pct',
+    isDone: () => state.flags.pouchInspected,
+    drawScene(g, w, h, prog) {
+      if (Assets.map['OBJ_C5_02_POUCH_BG']) {
+        drawContainOrCover(g, Assets.map['OBJ_C5_02_POUCH_BG'], 0, 0, w, h, 'cover');
+        const gx = w * 0.43, gy = h * 0.45;
+        const rg = g.createRadialGradient(gx, gy, 10, gx, gy, Math.max(95, w * 0.28));
+        rg.addColorStop(0, `rgba(255, 226, 134, ${0.22 + (prog / 100) * 0.56})`);
+        rg.addColorStop(1, 'rgba(255, 190, 70, 0)');
+        g.fillStyle = rg;
+        g.fillRect(0, 0, w, h);
+        return;
+      }
+      const bg = g.createRadialGradient(w/2, h/2, 20, w/2, h/2, w*0.65);
+      bg.addColorStop(0, '#1c633e'); bg.addColorStop(1, '#0c2b1b');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f5f0e1'; g.beginPath(); g.roundRect(w*0.24, h*0.22, w*0.52, h*0.56, 16); g.fill();
+      g.strokeStyle = '#c8b896'; g.lineWidth = 4; g.stroke();
+      g.fillStyle = '#a32626';
+      g.beginPath(); g.arc(w*0.5, h*0.55, h*0.20, 0, Math.PI*2); g.fill();
+      g.strokeStyle = '#e8b954'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(w*0.40, h*0.41); g.lineTo(w*0.60, h*0.41); g.stroke();
+      g.save();
+      g.globalAlpha = 0.25 + (prog / 100) * 0.75;
+      g.strokeStyle = '#ffd966'; g.lineWidth = 9;
+      g.shadowColor = '#ffca44'; g.shadowBlur = 24 * (prog / 100);
+      g.beginPath(); g.arc(w*0.5, h*0.50, h*0.10, 0, Math.PI*2); g.stroke();
+      g.restore();
+    },
+    onDone() {
+      state.flags.pouchInspected = true;
+      AudioSys.chime();
+      setTimeout(() => { closeModal('pouch-modal'); showArchiveClue(1); }, 450);
+    }
+  });
+
+  const ExportInspector = createResonateModal({
+    modalId: 'export-modal', modalName: 'EXPORT', canvasId: 'export-canvas', pctId: 'export-pct',
+    isDone: () => state.flags.exportInspected,
+    drawScene(g, w, h, prog) {
+      if (Assets.map['BG_C5_03']) {
+        const img = Assets.map['BG_C5_03'];
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        // 팔레트 위 파란 금괴 케이스와 흰 면장갑 영역 확대 표시
+        g.drawImage(img, iw * 0.48, ih * 0.50, iw * 0.52, ih * 0.50, 0, 0, w, h);
+        if (prog > 0) {
+          g.fillStyle = `rgba(255, 222, 118, ${(prog / 100) * 0.34})`;
+          g.fillRect(0, 0, w, h);
+        }
+        return;
+      }
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#1c2430'); bg.addColorStop(1, '#0e131b');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#8b623a'; g.fillRect(w*0.10, h*0.30, w*0.80, h*0.54);
+      g.strokeStyle = '#5a3d1f'; g.lineWidth = 4;
+      for (let k = 0; k < 4; k++) {
+        g.beginPath(); g.moveTo(w*0.10, h*(0.42 + k*0.12)); g.lineTo(w*0.90, h*(0.42 + k*0.12)); g.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const bx = w*(0.15 + i*0.145), by = h*0.34;
+        g.fillStyle = '#2d4e78'; g.fillRect(bx, by, w*0.12, h*0.38);
+        g.strokeStyle = '#b4d0ee'; g.lineWidth = 2; g.strokeRect(bx, by, w*0.12, h*0.38);
+        g.fillStyle = '#f4c74e'; g.fillRect(bx + w*0.045, by + h*0.06, w*0.03, h*0.24);
+        g.fillStyle = '#ffffff'; g.font = 'bold 16px monospace'; g.textAlign = 'center';
+        g.fillText(String(5 - i), bx + w*0.06, by + h*0.35);
+      }
+      g.fillStyle = '#ffe599'; g.font = `900 ${Math.round(h*0.085)}px monospace`;
+      g.textAlign = 'center'; g.fillText('수출 출하 전표 · 227t', w*0.5, h*0.20);
+      if (prog > 0) {
+        g.fillStyle = `rgba(255, 214, 102, ${(prog/100)*0.32})`;
+        g.fillRect(0, 0, w, h);
+      }
+    },
+    onDone() {
+      state.flags.exportInspected = true;
+      AudioSys.chime();
+      setTimeout(() => { closeModal('export-modal'); showArchiveClue(2); }, 450);
+    }
+  });
+
+  /* =========================================================================
+     9. PUZZLE 1 STAGE 1: HARD 3-SLOT PRECISION SCALE ON GREEN FELT MAT (합계 6돈)
+     ========================================================================= */
+  const ScalePuzzle = {
+    canvas: document.getElementById('scale-canvas'),
+    tray: document.getElementById('scale-tray'),
+    msgEl: document.getElementById('scale-msg'),
+    lanternInspect: false,
+    inspected: new Set(),
+    slots: [null, null, null],
+    tilt: 14,
+    targetTilt: 14,
+    solved: false,
+    slotRects: [],
+    hoverSlot: -1,
+
+    setMsg(text) {
+      if (this.msgEl) this.msgEl.textContent = text;
+    },
+
+    open() {
+      if (state.flags.scaleSolved) { LockPuzzle.open(); return; }
+      openModal('scale-modal', 'SCALE');
+      this.buildTray();
+      this.resize();
+      requestAnimationFrame(() => this.resize());
+      this.recalcTilt(false);
+      this.setMsg('황동 접시 위에 물건을 올려 균형을 맞춰 보세요.');
+      this.render();
+      showDialogue('루', '“초록 펠트 위에 오래된 황동 저울이 놓여 있어…… 기울어 있네.”', 4000);
+    },
+
+    resize() {
+      const box = this.canvas.parentElement || this.canvas;
+      const r = box.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      this.canvas.width = Math.max(320, Math.round(r.width));
+      this.canvas.height = Math.max(180, Math.round(r.height));
+    },
+
+    buildTray() {
+      this.tray.innerHTML = '';
+      SCALE_ITEMS.forEach(item => {
+        const isPlaced = this.slots.includes(item.id);
+        const div = document.createElement('div');
+        div.className = 'item-card';
+        if (isPlaced) div.classList.add('placed');
+        if (this.inspected.has(item.id)) {
+          div.classList.add(item.isGold ? 'inspected-gold' : 'inspected-fake');
+        }
+        const ic = document.createElement('canvas');
+        ic.width = 96; ic.height = 96;
+        drawItemIcon(ic, item.id);
+        div.appendChild(ic);
+
+        const nm = document.createElement('div');
+        nm.className = 'item-name';
+        nm.textContent = item.name;
+        div.appendChild(nm);
+
+        if (isPlaced) {
+          const badge = document.createElement('div');
+          badge.className = 'item-badge';
+          badge.textContent = '접시 위';
+          div.appendChild(badge);
+        }
+
+        if (this.inspected.has(item.id)) {
+          const dots = document.createElement('div');
+          dots.className = 'item-dots' + (item.isGold ? '' : ' fake');
+          dots.textContent = item.dots;
+          div.appendChild(dots);
+        }
+
+        div.addEventListener('click', () => this.onItemClick(item));
+        this.tray.appendChild(div);
+      });
+    },
+
+    onItemClick(item) {
+      if (this.solved) return;
+
+      // 이미 저울에 올려진 카드를 다시 누르면 바로 내려놓기
+      const placedIdx = this.slots.indexOf(item.id);
+      if (placedIdx !== -1) {
+        this.slots[placedIdx] = null;
+        AudioSys.click();
+        this.recalcTilt(true);
+        this.buildTray();
+        return;
+      }
+
+      // 감별 모드에서 아직 감별하지 않은 물건이면 1차 클릭으로 감별, 2차 클릭이면 바로 저울에 올림
+      if (this.lanternInspect && !this.inspected.has(item.id)) {
+        this.inspected.add(item.id);
+        if (item.isGold) {
+          AudioSys.goldPing(item.weight);
+          this.setMsg(`🏮 [${item.name}] (${item.dots}) ${item.story} — 한 번 더 누르면 접시에 올립니다`);
+        } else {
+          AudioSys.clunk();
+          this.setMsg(`🏮 [${item.name}] (✕ 가짜) ${item.story}`);
+        }
+        this.buildTray();
+        return;
+      }
+
+      // 저울 배치: 자동 감별 + 빈 슬롯에 올리기
+      this.inspected.add(item.id);
+      const emptyIdx = this.slots.indexOf(null);
+      if (emptyIdx === -1) {
+        AudioSys.clunk();
+        this.setMsg('왼쪽 접시 3칸이 모두 찼습니다! 접시 위 물건이나 [접시 위] 카드를 눌러 하나 빼 보세요.');
+        this.buildTray();
+        return;
+      }
+      this.slots[emptyIdx] = item.id;
+      if (item.isGold) AudioSys.goldPing(item.weight);
+      else AudioSys.clunk();
+      this.recalcTilt(true, item);
+      this.buildTray();
+    },
+
+    recalcTilt(updateMessage = false, lastItem = null) {
+      let sum = 0, hasFake = false, count = 0;
+      this.slots.forEach(id => {
+        if (id !== null) {
+          count++;
+          const it = SCALE_ITEMS[id];
+          if (it.isGold) sum += it.weight;
+          else hasFake = true;
+        }
+      });
+
+      if (hasFake) {
+        this.targetTilt = 15;
+      } else if (count === 3 && sum === 6) {
+        this.targetTilt = 0;
+      } else if (count < 3 && sum === 6) {
+        this.targetTilt = 4.5;
+      } else {
+        this.targetTilt = Math.max(-15, Math.min(15, (6 - sum) * 4.2));
+      }
+
+      if (count === 3 && !hasFake && sum === 6 && !this.solved) {
+        this.solved = true;
+        this.targetTilt = 0;
+        state.flags.scaleSolved = true;
+        AudioSys.warmChord();
+        this.setMsg('✨ 완벽한 균형 (소중한 금붙이 3개 · 합계 6돈)! 황동 저울이 수평을 이루며 수집함 잠금장치가 열립니다!');
+        showDialogue('루', '“황동 추와 정확히 수평이 됐어! 아래 숨겨진 금 수집함 잠금장치가 열렸어!”', 4500);
+        setTimeout(() => { closeModal('scale-modal'); LockPuzzle.open(); }, 1600);
+        return;
+      }
+
+      if (updateMessage) {
+        const prefix = lastItem
+          ? (lastItem.isGold ? `[${lastItem.name} · ${lastItem.dots}] ` : `[${lastItem.name} ✕] `)
+          : '';
+        if (hasFake) {
+          this.setMsg(`${prefix}저울이 크게 기울었습니다.`);
+        } else if (count === 0) {
+          this.setMsg('접시가 비어 있습니다.');
+        } else if (count < 3 && sum === 6) {
+          this.setMsg(`${prefix}아직 빈 자리가 남아 있습니다 (${count}/3).`);
+        } else if (sum < 6) {
+          this.setMsg(`${prefix}현재 ${count}/3 · 왼쪽 접시가 아직 가볍습니다.`);
+        } else {
+          this.setMsg(`${prefix}현재 ${count}/3 · 왼쪽 접시가 너무 무겁습니다.`);
+        }
+      }
+    },
+
+    render() {
+      if (state.activeModal !== 'SCALE') return;
+      this.tilt += (this.targetTilt - this.tilt) * 0.12;
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      g.clearRect(0, 0, w, h);
+
+      if (Assets.map['OBJ_C5_02_SCALE_BG']) {
+        drawContainOrCover(g, Assets.map['OBJ_C5_02_SCALE_BG'], 0, 0, w, h, 'cover');
+      } else {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#2a221a'); bg.addColorStop(0.68, '#1e1812'); bg.addColorStop(0.70, '#144c30'); bg.addColorStop(1, '#0e3621');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      }
+
+      const scaleImg = Assets.map['OBJ_C5_02_SCALE_SPRITE'];
+      const rad = this.tilt * Math.PI / 180;
+      const isBalanced = Math.abs(this.tilt) < 0.7 && this.solved;
+
+      if (scaleImg) {
+        const sw = scaleImg.width || scaleImg.naturalWidth;
+        const sh = scaleImg.height || scaleImg.naturalHeight;
+
+        // Drawing.png 실제 저울 영역(x:0.19..0.81, y:0.20..0.88)을 캔버스에 딱 맞게 배치
+        let scaleH = h * 1.14;
+        let scaleW = scaleH * (sw / sh);
+        if (scaleW * 0.64 > w * 0.88) {
+          scaleW = (w * 0.88) / 0.64;
+          scaleH = scaleW * (sh / sw);
+        }
+        const sx0 = (w - scaleW) * 0.5;
+        const sy0 = h * 0.985 - scaleH * 0.875;
+
+        const pivX = sx0 + scaleW * 0.500;
+        const pivY = sy0 + scaleH * 0.500;
+        const armPx = scaleW * 0.174;
+        const dyPan = Math.sin(rad) * armPx;
+        const dyL = -dyPan;
+        const dyR = dyPan;
+
+        const drawPart = (nx1, ny1, nx2, ny2, tx = 0, ty = 0) => {
+          g.drawImage(
+            scaleImg,
+            nx1 * sw, ny1 * sh, (nx2 - nx1) * sw, (ny2 - ny1) * sh,
+            sx0 + nx1 * scaleW + tx, sy0 + ny1 * scaleH + ty, (nx2 - nx1) * scaleW, (ny2 - ny1) * scaleH
+          );
+        };
+
+        const baseCollarY = sy0 + 0.630 * scaleH;
+        const stemW = Math.max(6, scaleW * 0.0145);
+
+        // 1. 상단 눈금 아치 (정적)
+        drawPart(0.460, 0.200, 0.540, 0.445);
+
+        // 2. 좌·우 지지 피스톤 기둥 (기울어질 때 틈이 생기지 않도록 받침 소켓까지 자연스럽게 연장)
+        const drawPiston = (nxCenter, dy) => {
+          const px = sx0 + nxCenter * scaleW;
+          const topY = sy0 + 0.535 * scaleH + dy;
+          const botY = baseCollarY + 4;
+          if (botY > topY) {
+            const pg = g.createLinearGradient(px - stemW * 0.5, 0, px + stemW * 0.5, 0);
+            pg.addColorStop(0, '#5a4931');
+            pg.addColorStop(0.45, '#b69c6c');
+            pg.addColorStop(1, '#4c3c26');
+            g.fillStyle = pg;
+            g.fillRect(px - stemW * 0.5, topY, stemW, botY - topY);
+            g.strokeStyle = '#241a10';
+            g.lineWidth = 1.6;
+            g.strokeRect(px - stemW * 0.5, topY, stemW, botY - topY);
+          }
+        };
+        drawPiston(0.327, dyL);
+        drawPiston(0.673, dyR);
+
+        // 3. 기울어지는 중앙 저울대 (중심 핀 기준 회전)
+        g.save();
+        g.translate(pivX, pivY);
+        g.rotate(rad);
+        g.translate(-pivX, -pivY);
+        drawPart(0.305, 0.440, 0.695, 0.555);
+        g.restore();
+
+        // 4. 왼쪽 황동 접시 + 지지부 (수평 유지하며 상하 이동)
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, baseCollarY);
+        g.clip();
+        drawPart(0.292, 0.434, 0.362, 0.595, 0, dyL);
+        drawPart(0.192, 0.285, 0.460, 0.438, 0, dyL);
+        g.restore();
+
+        // 5. 오른쪽 황동 접시 + 지지부 (수평 유지하며 상하 이동)
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, baseCollarY);
+        g.clip();
+        drawPart(0.638, 0.434, 0.708, 0.595, 0, dyR);
+        drawPart(0.540, 0.285, 0.808, 0.438, 0, dyR);
+        g.restore();
+
+        // 6. 정적 황동 받침대 + 중앙 기둥 전면 커버
+        drawPart(0.230, 0.585, 0.770, 0.880);
+        drawPart(0.465, 0.425, 0.535, 0.665);
+
+        // 7. 상단 아치 안 동적 균형 지침 바늘 (기울기에 따라 좌우 회전, 수평 시 황금 발광)
+        const needlePivotY = sy0 + 0.435 * scaleH;
+        const needleLen = scaleH * 0.195;
+        g.save();
+        g.translate(pivX, needlePivotY);
+        g.rotate(-rad * 0.85);
+        g.strokeStyle = isBalanced ? '#ffe680' : '#ffcf66';
+        g.lineWidth = isBalanced ? 3.5 : 2.6;
+        g.shadowColor = isBalanced ? '#ffd85c' : 'rgba(0,0,0,0.6)';
+        g.shadowBlur = isBalanced ? 14 : 4;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, -needleLen);
+        g.stroke();
+        g.fillStyle = isBalanced ? '#fff5c0' : '#ffd978';
+        g.beginPath();
+        g.moveTo(0, -needleLen - 6);
+        g.lineTo(-4.5, -needleLen + 5);
+        g.lineTo(4.5, -needleLen + 5);
+        g.closePath();
+        g.fill();
+        g.restore();
+
+        // 8. 왼쪽 접시 3슬롯 배치 및 아이콘 렌더링
+        const lPanX = sx0 + 0.326 * scaleW;
+        const lPanY = sy0 + 0.312 * scaleH + dyL;
+        const slotR = Math.max(18, Math.min(25, scaleW * 0.0285));
+        const slotStep = slotR * 2.38;
+
+        this.slotRects = [];
+        [-1, 0, 1].forEach((m, idx) => {
+          const sx = lPanX + m * slotStep;
+          const sy = lPanY - slotR * 0.48;
+          const itemId = this.slots[idx];
+          this.slotRects.push({ x: sx, y: sy, r: slotR, idx });
+
+          g.save();
+          g.fillStyle = itemId !== null
+            ? 'rgba(28, 20, 10, 0.72)'
+            : 'rgba(18, 14, 9, 0.42)';
+          g.strokeStyle = (this.hoverSlot === idx && itemId !== null)
+            ? '#fff3b8'
+            : (itemId !== null ? '#ffd86b' : 'rgba(255, 226, 148, 0.78)');
+          g.lineWidth = (this.hoverSlot === idx && itemId !== null) ? 3 : 2;
+          if (itemId === null) g.setLineDash([4, 3]);
+          g.beginPath(); g.arc(sx, sy, slotR, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.setLineDash([]);
+
+          if (itemId !== null) {
+            const sp = Assets.itemSprites[itemId];
+            if (sp) {
+              const box = slotR * 2.05;
+              const sc = Math.min(box / sp.width, box / sp.height);
+              const dw = sp.width * sc, dh = sp.height * sc;
+              g.save();
+              g.shadowColor = 'rgba(0, 0, 0, 0.55)';
+              g.shadowBlur = 6;
+              g.shadowOffsetY = 2;
+              g.drawImage(sp, sx - dw * 0.5, sy - dh * 0.5, dw, dh);
+              g.restore();
+            } else {
+              const icSize = Math.round(slotR * 1.8);
+              const tmp = document.createElement('canvas'); tmp.width = icSize; tmp.height = icSize;
+              drawItemIcon(tmp, itemId);
+              g.drawImage(tmp, sx - icSize * 0.5, sy - icSize * 0.5);
+            }
+
+            // 클릭해서 빼기 표시 (우상단 작은 ×)
+            g.fillStyle = 'rgba(20, 14, 8, 0.85)';
+            g.beginPath(); g.arc(sx + slotR * 0.72, sy - slotR * 0.72, 7.5, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#ffe5a3'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText('✕', sx + slotR * 0.72, sy - slotR * 0.70);
+          } else {
+            g.fillStyle = 'rgba(255, 236, 178, 0.78)';
+            g.font = `700 ${Math.max(10, Math.round(slotR * 0.55))}px sans-serif`;
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText(String(idx + 1), sx, sy + 1);
+          }
+          g.restore();
+        });
+
+        // 9. 오른쪽 접시 황동 추(6돈 · OBJ-C5-02_weight.png) 렌더링
+        const rPanX = sx0 + 0.674 * scaleW;
+        const rPanY = sy0 + 0.312 * scaleH + dyR;
+        const wtImg = Assets.map['OBJ_C5_02_WEIGHT'];
+        g.save();
+        if (wtImg) {
+          const wtH = Math.max(66, Math.min(96, scaleH * 0.255));
+          const wtW = wtH * ((wtImg.width || wtImg.naturalWidth) / (wtImg.height || wtImg.naturalHeight));
+          // 접시 바닥 접촉 그림자
+          g.fillStyle = 'rgba(28, 18, 6, 0.36)';
+          g.beginPath();
+          g.ellipse(rPanX, rPanY + 5, wtW * 0.56, Math.max(5, wtH * 0.09), 0, 0, Math.PI * 2);
+          g.fill();
+          if (this.solved) {
+            g.shadowColor = '#ffe484';
+            g.shadowBlur = 18;
+          }
+          g.drawImage(wtImg, rPanX - wtW * 0.5, rPanY + 6 - wtH, wtW, wtH);
+        } else {
+          const iceSize = Math.max(52, Math.min(76, scaleW * 0.082));
+          g.globalAlpha = this.solved ? 0.25 : 1;
+          const ic = document.createElement('canvas'); ic.width = 72; ic.height = 72;
+          drawItemIcon(ic, 7);
+          g.drawImage(ic, rPanX - iceSize * 0.5, rPanY - iceSize * 0.82, iceSize, iceSize);
+          g.fillStyle = '#0e2a42';
+          g.font = `900 ${Math.round(iceSize * 0.33)}px monospace`;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('6', rPanX, rPanY - iceSize * 0.31);
+        }
+        g.restore();
+
+      } else {
+        // Fallback procedural brass scale (if Drawing.png not loaded)
+        const cx = w * 0.5, pivotY = h * 0.32, armLen = Math.min(w * 0.3, 210);
+        g.fillStyle = '#a87d34';
+        g.fillRect(cx - 8, pivotY, 16, h * 0.52);
+        g.beginPath(); g.roundRect(cx - 64, h * 0.80, 128, 20, 8); g.fill();
+        g.strokeStyle = '#f2d080'; g.lineWidth = 2; g.stroke();
+
+        const lx = cx - Math.cos(rad) * armLen, ly = pivotY - Math.sin(rad) * armLen;
+        const rx = cx + Math.cos(rad) * armLen, ry = pivotY + Math.sin(rad) * armLen;
+        g.strokeStyle = '#e5be67'; g.lineWidth = 8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(rx, ry); g.stroke();
+        g.fillStyle = '#ffe59c'; g.beginPath(); g.arc(cx, pivotY, 11, 0, Math.PI * 2); g.fill();
+
+        const panDrop = h * 0.32;
+        const lpx = lx, lpy = ly + panDrop;
+        g.strokeStyle = '#c89e4e'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(lpx - 76, lpy); g.moveTo(lx, ly); g.lineTo(lpx + 76, lpy); g.stroke();
+        g.fillStyle = '#b58738';
+        g.beginPath(); g.ellipse(lpx, lpy + 6, 92, 16, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#ffe091'; g.lineWidth = 2; g.stroke();
+
+        this.slotRects = [];
+        [-52, 0, 52].forEach((ox, idx) => {
+          const sx = lpx + ox, sy = lpy - 20;
+          this.slotRects.push({ x: sx, y: sy, r: 24, idx });
+          g.fillStyle = 'rgba(20, 14, 8, 0.55)';
+          g.strokeStyle = 'rgba(255, 224, 140, 0.75)';
+          g.lineWidth = 2;
+          g.beginPath(); g.arc(sx, sy, 23, 0, Math.PI * 2); g.fill(); g.stroke();
+          const itemId = this.slots[idx];
+          if (itemId !== null) {
+            const tmp = document.createElement('canvas'); tmp.width = 44; tmp.height = 44;
+            drawItemIcon(tmp, itemId);
+            g.drawImage(tmp, sx - 22, sy - 22);
+          }
+        });
+
+        const rpx = rx, rpy = ry + panDrop;
+        g.strokeStyle = '#c89e4e'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rpx - 62, rpy); g.moveTo(rx, ry); g.lineTo(rpx + 62, rpy); g.stroke();
+        g.fillStyle = '#b58738';
+        g.beginPath(); g.ellipse(rpx, rpy + 6, 74, 15, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#ffe091'; g.lineWidth = 2; g.stroke();
+
+        g.save();
+        g.globalAlpha = this.solved ? 0.25 : 1;
+        const ic = document.createElement('canvas'); ic.width = 72; ic.height = 72;
+        drawItemIcon(ic, 7);
+        g.drawImage(ic, rpx - 36, rpy - 62);
+        g.fillStyle = '#12314a'; g.font = '900 22px monospace'; g.textAlign = 'center';
+        g.fillText('6', rpx, rpy - 18);
+        g.restore();
+      }
+
+      // 상단 좌측 슬롯 진행 뱃지
+      const placedCount = this.slots.filter(v => v !== null).length;
+      const badgeText = this.solved
+        ? '✨ 균형 달성'
+        : `접시: ${placedCount} / 3`;
+      g.save();
+      g.font = '700 12px "Malgun Gothic", sans-serif';
+      const tw = g.measureText(badgeText).width + 24;
+      const bx = (w - tw) * 0.5, by = 8;
+      g.fillStyle = this.solved ? 'rgba(130, 92, 20, 0.88)' : 'rgba(15, 22, 32, 0.76)';
+      g.strokeStyle = this.solved ? '#ffe68c' : 'rgba(245, 201, 107, 0.55)';
+      g.lineWidth = 1.4;
+      g.beginPath(); g.roundRect(bx, by, tw, 24, 12); g.fill(); g.stroke();
+      g.fillStyle = '#fff3cf'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(badgeText, w * 0.5, by + 12.5);
+      g.restore();
+    }
+  };
+
+  document.getElementById('btn-scale-lantern').addEventListener('click', function() {
+    ScalePuzzle.lanternInspect = !ScalePuzzle.lanternInspect;
+    this.classList.toggle('on', ScalePuzzle.lanternInspect);
+    this.textContent = ScalePuzzle.lanternInspect ? '🏮 등불 감별 모드' : '✋ 저울 배치 모드';
+    ScalePuzzle.setMsg(ScalePuzzle.lanternInspect
+      ? '🏮 등불 감별 모드: 카드를 누르면 무게(●)를 감별하고, 한 번 더 누르면 저울에 올립니다.'
+      : '✋ 저울 배치 모드: 카드를 누르면 바로 왼쪽 접시에 올라갑니다.');
+    AudioSys.click();
+  });
+  document.getElementById('btn-scale-reset').addEventListener('click', () => {
+    if (ScalePuzzle.solved) return;
+    ScalePuzzle.slots = [null, null, null];
+    ScalePuzzle.recalcTilt(true);
+    ScalePuzzle.buildTray();
+    AudioSys.click();
+  });
+  ScalePuzzle.canvas.addEventListener('pointermove', e => {
+    const r = ScalePuzzle.canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (ScalePuzzle.canvas.width / r.width);
+    const y = (e.clientY - r.top) * (ScalePuzzle.canvas.height / r.height);
+    let found = -1;
+    for (const sr of ScalePuzzle.slotRects) {
+      if (Math.hypot(x - sr.x, y - sr.y) <= sr.r + 8 && ScalePuzzle.slots[sr.idx] !== null) {
+        found = sr.idx; break;
+      }
+    }
+    ScalePuzzle.hoverSlot = found;
+    ScalePuzzle.canvas.style.cursor = found !== -1 ? 'pointer' : 'default';
+  });
+  ScalePuzzle.canvas.addEventListener('pointerdown', e => {
+    if (ScalePuzzle.solved) return;
+    const r = ScalePuzzle.canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (ScalePuzzle.canvas.width / r.width);
+    const y = (e.clientY - r.top) * (ScalePuzzle.canvas.height / r.height);
+    for (const sr of ScalePuzzle.slotRects) {
+      if (Math.hypot(x - sr.x, y - sr.y) <= sr.r + 8 && ScalePuzzle.slots[sr.idx] !== null) {
+        ScalePuzzle.slots[sr.idx] = null;
+        ScalePuzzle.hoverSlot = -1;
+        ScalePuzzle.recalcTilt(true);
+        ScalePuzzle.buildTray();
+        AudioSys.click();
+        break;
+      }
+    }
+  });
+
+  /* =========================================================================
+     10. PUZZLE 1 STAGE 2: BRASS COLLECTION BOX LOCK (01 · 42 · 반지)
+     ========================================================================= */
+  const LockPuzzle = {
+    month: 12,
+    num1: 0,
+    num2: 0,
+    symIdx: 0,
+    syms: ['🔑', '💍', '🪙', '🔮'],
+
+    open() {
+      openModal('lock-modal', 'LOCK');
+      Assets.applyLockSkins();
+      this.drawBg();
+      this.updateUI();
+      const mEl = document.getElementById('lock-msg');
+      if (mEl) mEl.textContent = '접수 월 · 전광판 순번 · 대표 품목 다이얼을 맞춘 뒤 오른쪽 황동 레버를 클릭하세요';
+      showDialogue('루', '“황동 금 수집함이 굳게 잠겨 있어……”', 4200);
+    },
+
+    drawBg() {
+      const c = document.getElementById('lock-bg-canvas');
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(480, Math.round(r.width));
+      c.height = Math.max(300, Math.round(r.height));
+      const g = c.getContext('2d');
+      if (Assets.map['OBJ_C5_02_LOCK']) {
+        drawContainOrCover(g, Assets.map['OBJ_C5_02_LOCK'], 0, 0, c.width, c.height, 'cover');
+      } else {
+        const bg = g.createLinearGradient(0, 0, c.width, c.height);
+        bg.addColorStop(0, '#4a351b'); bg.addColorStop(0.5, '#2e2010'); bg.addColorStop(1, '#1a1108');
+        g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+        g.strokeStyle = 'rgba(200, 155, 74, 0.72)'; g.lineWidth = 4;
+        g.strokeRect(14, 14, c.width - 28, c.height - 28);
+        g.strokeStyle = 'rgba(200, 155, 74, 0.25)'; g.lineWidth = 1.5;
+        g.strokeRect(22, 22, c.width - 44, c.height - 44);
+      }
+    },
+
+    updateUI() {
+      document.getElementById('dial-month').textContent = String(this.month).padStart(2, '0');
+      document.getElementById('dial-num1').textContent = String(this.num1);
+      document.getElementById('dial-num2').textContent = String(this.num2);
+      document.getElementById('dial-sym').textContent = this.syms[this.symIdx];
+    },
+
+    step(type, dir) {
+      AudioSys.click();
+      if (type === 'month') this.month = ((this.month - 1 + dir + 12) % 12) + 1;
+      if (type === 'num1') this.num1 = (this.num1 + dir + 10) % 10;
+      if (type === 'num2') this.num2 = (this.num2 + dir + 10) % 10;
+      if (type === 'sym') this.symIdx = (this.symIdx + dir + 4) % 4;
+      this.updateUI();
+    },
+
+    pullLever() {
+      const slot = document.getElementById('lever-slot');
+      const mEl = document.getElementById('lock-msg');
+      if (this.month === 1 && this.num1 === 4 && this.num2 === 2 && this.symIdx === 1) {
+        slot.classList.add('pulled');
+        state.flags.lockSolved = true;
+        AudioSys.warmChord();
+        if (mEl) mEl.textContent = '✨ 찰칵—! 잠금이 해제되어 뒤편 금괴 수송 준비실 문이 열립니다!';
+        showDialogue('루', '“찰칵—! 잠금이 풀리면서 뒤편 금괴 수송 준비실 문이 열렸어!”', 4500);
+        setTimeout(() => { closeModal('lock-modal'); slot.classList.remove('pulled'); }, 1200);
+      } else {
+        AudioSys.clunk();
+        slot.classList.remove('shake');
+        void slot.offsetWidth;
+        slot.classList.add('shake');
+        if (mEl) mEl.textContent = '잠금이 열리지 않습니다. 무언가 맞지 않는 것 같습니다.';
+      }
+    }
+  };
+
+  document.querySelectorAll('.dial-btn').forEach(btn => {
+    btn.addEventListener('click', () => LockPuzzle.step(btn.dataset.dial, Number(btn.dataset.dir)));
+  });
+  document.getElementById('lever-slot').addEventListener('click', () => LockPuzzle.pullLever());
+  document.getElementById('btn-lock-album').addEventListener('click', () => openAlbum(false));
+
+  /* =========================================================================
+     11. PUZZLE 2 STAGE 1: SEOUL DOWNTOWN BANKING STREET 6-NODE CIRCUIT
+     ========================================================================= */
+  const CircuitPuzzle = {
+    canvas: document.getElementById('circuit-canvas'),
+    // OBJ-C5-03_CIRCUIT_BG.png 실제 서울 도심 은행가 지형 좌표에 정렬
+    nodes: [
+      { id: 0, name: '① 은행 입구', x: 0.13, y: 0.77 },
+      { id: 1, name: '② 금모으기 입간판', x: 0.32, y: 0.83 },
+      { id: 2, name: '③ 공중전화 부스', x: 0.39, y: 0.64 },
+      { id: 3, name: '④ 양복점·안경점', x: 0.50, y: 0.44 },
+      { id: 4, name: '⑤ 서림·다방', x: 0.72, y: 0.29 },
+      { id: 5, name: '⑥ 도심 가로등', x: 0.90, y: 0.48 }
+    ],
+    // 빠르게 이동하는 외환위기 1달러 동전 방해물 5개 (OBJ-C5-ob.png)
+    barriers: [
+      { cx: 0.25, cy: 0.65, ax: 0.085, ay: 0.125, speed: 2.65, phase: 0.0, r: 0.056, spin: 3.6 },
+      { cx: 0.45, cy: 0.76, ax: 0.120, ay: 0.085, speed: 2.95, phase: 1.3, r: 0.056, spin: -4.0 },
+      { cx: 0.46, cy: 0.54, ax: 0.130, ay: 0.080, speed: 3.15, phase: 2.6, r: 0.054, spin: 4.3 },
+      { cx: 0.62, cy: 0.38, ax: 0.105, ay: 0.120, speed: 3.00, phase: 3.9, r: 0.056, spin: -3.8 },
+      { cx: 0.79, cy: 0.46, ax: 0.110, ay: 0.135, speed: 3.25, phase: 5.1, r: 0.056, spin: 4.5 }
+    ],
+    drawing: false,
+    path: [],
+    visited: [],
+    solved: false,
+
+    getBarrierPos(b, t = state.time) {
+      return {
+        x: b.cx + Math.cos(t * b.speed + b.phase) * b.ax,
+        y: b.cy + Math.sin(t * b.speed * 1.15 + b.phase) * b.ay
+      };
+    },
+
+    open() {
+      if (state.flags.circuitSolved) { SealPuzzle.open(); return; }
+      openModal('circuit-modal', 'CIRCUIT');
+      this.resize();
+      this.reset();
+      showDialogue('루', '“어두운 도심 은행가 위로 희미한 불빛들이 이어지길 기다리고 있어……”', 4500);
+    },
+
+    resize() {
+      const r = this.canvas.getBoundingClientRect();
+      this.canvas.width = Math.max(480, Math.round(r.width));
+      this.canvas.height = Math.max(320, Math.round(r.height));
+    },
+
+    reset() {
+      this.drawing = false;
+      this.path = [];
+      this.visited = [];
+      document.getElementById('circuit-status').textContent = '0 / 6';
+    },
+
+    segIntersect(a, b, c, d) {
+      const ccw = (p1, p2, p3) => (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+    },
+
+    getNorm(e) {
+      const r = this.canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    },
+
+    hitBarrier(pt) {
+      const aspect = this.canvas.width / Math.max(1, this.canvas.height);
+      for (const b of this.barriers) {
+        const bp = this.getBarrierPos(b);
+        if (Math.hypot((pt.x - bp.x) * aspect, pt.y - bp.y) < b.r * 0.90) {
+          return true;
+        }
+      }
+      return false;
+    },
+
+    fail(reason) {
+      AudioSys.frostFail();
+      showToast(reason);
+      this.reset();
+    },
+
+    onDown(e) {
+      if (this.solved) return;
+      const p = this.getNorm(e);
+      const startNode = this.nodes[0];
+      if (Math.hypot(p.x - startNode.x, p.y - startNode.y) < 0.095) {
+        this.drawing = true;
+        this.path = [{ x: startNode.x, y: startNode.y }];
+        this.visited = [0];
+        AudioSys.circuitStep(0);
+        document.getElementById('circuit-status').textContent = '1 / 6';
+      }
+    },
+
+    onMove(e) {
+      if (!this.drawing || this.solved) return;
+      const p = this.getNorm(e);
+      const last = this.path[this.path.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) < 0.012) return;
+
+      if (this.hitBarrier(p)) {
+        this.fail('외환위기 달러 장애물에 부딪혀 불씨가 식었습니다!');
+        return;
+      }
+      if (this.path.length > 6) {
+        for (let i = 0; i < this.path.length - 4; i++) {
+          if (this.segIntersect(this.path[i], this.path[i+1], last, p)) {
+            this.fail('빛길이 교차해 회로가 끊어졌습니다!');
+            return;
+          }
+        }
+      }
+      this.path.push(p);
+
+      for (const n of this.nodes) {
+        if (!this.visited.includes(n.id) && Math.hypot(p.x - n.x, p.y - n.y) < 0.075) {
+          this.visited.push(n.id);
+          AudioSys.circuitStep(this.visited.length - 1);
+          document.getElementById('circuit-status').textContent = `${this.visited.length} / 6`;
+          if (this.visited.length === 6) {
+            this.solved = true;
+            this.drawing = false;
+            state.flags.circuitSolved = true;
+            updateHUD();
+            AudioSys.warmChord();
+            showDialogue('루', '“도심 상가와 은행가 전체에 따뜻한 불빛이 켜졌어! 은행 앞 공중에 3중 서리 봉인 원판이 나타났어!”', 4600);
+            setTimeout(() => { closeModal('circuit-modal'); SealPuzzle.open(); }, 1400);
+          }
+        }
+      }
+    },
+
+    onUp() {
+      if (this.drawing && !this.solved) this.fail('손을 떼어 온기 회로가 끊어졌습니다.');
+    },
+
+    render() {
+      if (state.activeModal !== 'CIRCUIT') return;
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      g.clearRect(0, 0, w, h);
+
+      // 움직이는 달러 장애물이 현재 그리는 끝점에 부딪혔는지 실시간 체크
+      if (this.drawing && !this.solved && this.path.length > 1) {
+        const tip = this.path[this.path.length - 1];
+        if (this.hitBarrier(tip)) {
+          this.fail('외환위기 달러 장애물에 부딪혀 불씨가 식었습니다!');
+        }
+      }
+
+      if (Assets.map['OBJ_C5_03_CIRCUIT_BG']) {
+        drawContainOrCover(g, Assets.map['OBJ_C5_03_CIRCUIT_BG'], 0, 0, w, h, 'cover');
+      } else {
+        const bg = g.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#182436'); bg.addColorStop(1, '#0d1522');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#202e42';
+        g.beginPath(); g.moveTo(w*0.26, 0); g.lineTo(w*0.74, 0); g.lineTo(w*0.86, h); g.lineTo(w*0.14, h); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(210, 232, 250, 0.25)'; g.lineWidth = 3; g.setLineDash([14, 14]);
+        g.beginPath(); g.moveTo(w*0.5, 0); g.lineTo(w*0.5, h); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = '#141e2e';
+        g.fillRect(0, 0, w*0.15, h); g.fillRect(w*0.85, 0, w*0.15, h);
+      }
+
+      const obImg = Assets.map['OBJ_C5_OB'];
+      this.barriers.forEach((b, idx) => {
+        const bp = this.getBarrierPos(b);
+        const bx = bp.x * w, by = bp.y * h, br = b.r * h;
+
+        // 위험 오라 글로우
+        const rg = g.createRadialGradient(bx, by, br * 0.25, bx, by, br * 1.32);
+        rg.addColorStop(0, 'rgba(255, 110, 96, 0.55)');
+        rg.addColorStop(0.65, 'rgba(130, 175, 220, 0.32)');
+        rg.addColorStop(1, 'rgba(50, 80, 120, 0)');
+        g.fillStyle = rg;
+        g.beginPath(); g.arc(bx, by, br * 1.32, 0, Math.PI * 2); g.fill();
+
+        if (obImg) {
+          g.save();
+          g.translate(bx, by);
+          g.rotate(state.time * b.spin);
+          g.shadowColor = 'rgba(0, 0, 0, 0.65)';
+          g.shadowBlur = 10;
+          const sz = br * 2.02;
+          g.drawImage(obImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          g.restore();
+        } else {
+          g.save();
+          g.translate(bx, by);
+          g.rotate(state.time * b.spin);
+          g.fillStyle = '#8aa2b8';
+          g.strokeStyle = '#ff9888'; g.lineWidth = 2.5;
+          g.beginPath(); g.arc(0, 0, br, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#182433'; g.font = `900 ${Math.round(br * 0.9)}px serif`;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('$', 0, 1);
+          g.restore();
+        }
+      });
+
+      if (this.path.length > 1) {
+        g.save();
+        g.strokeStyle = '#ffd966'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.shadowColor = '#ffb732'; g.shadowBlur = 18;
+        g.beginPath(); g.moveTo(this.path[0].x * w, this.path[0].y * h);
+        for (let i = 1; i < this.path.length; i++) g.lineTo(this.path[i].x * w, this.path[i].y * h);
+        g.stroke();
+        g.restore();
+      }
+
+      this.nodes.forEach(n => {
+        const nx = n.x * w, ny = n.y * h;
+        const lit = this.visited.includes(n.id);
+        const isStart = n.id === 0;
+        g.save();
+        if (lit || isStart) {
+          const gg = g.createRadialGradient(nx, ny, 4, nx, ny, 34);
+          gg.addColorStop(0, 'rgba(255, 226, 130, 0.85)');
+          gg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+          g.fillStyle = gg; g.beginPath(); g.arc(nx, ny, 34, 0, Math.PI*2); g.fill();
+        }
+        g.fillStyle = lit ? '#ffd966' : (isStart ? '#f3b749' : '#24344c');
+        g.strokeStyle = lit ? '#fff8dd' : '#9cc8e8'; g.lineWidth = 3;
+        g.beginPath(); g.arc(nx, ny, 19, 0, Math.PI*2); g.fill(); g.stroke();
+        g.font = 'bold 12px sans-serif'; g.textAlign = 'center';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(10, 18, 30, 0.9)';
+        g.strokeText(n.name, nx, ny + 34);
+        g.fillStyle = '#fff9ea';
+        g.fillText(n.name, nx, ny + 34);
+        g.restore();
+      });
+    }
+  };
+
+  CircuitPuzzle.canvas.addEventListener('pointerdown', e => CircuitPuzzle.onDown(e));
+  CircuitPuzzle.canvas.addEventListener('pointermove', e => CircuitPuzzle.onMove(e));
+  window.addEventListener('pointerup', () => CircuitPuzzle.onUp());
+
+  /* =========================================================================
+     12. PUZZLE 2 STAGE 2: 3-RING FROST SEAL (98 · 01 · 227 · OBJ-C5-043.png)
+     ========================================================================= */
+  const SealPuzzle = {
+    canvas: document.getElementById('seal-canvas'),
+    rings: [
+      { label: '연도', values: ['45', '50', '70', '87', '98'], idx: 1, answer: 4, outerF: 0.49, textF: 0.34, angle: 0, targetAngle: 0 },
+      { label: '월', values: ['01', '03', '06', '08', '12'], idx: 2, answer: 0, outerF: 0.72, textF: 0.605, angle: 0, targetAngle: 0 },
+      { label: '수출(t)', values: ['100', '150', '227', '310'], idx: 0, answer: 2, outerF: 1.00, textF: 0.855, angle: 0, targetAngle: 0 }
+    ],
+    solved: false,
+
+    open() {
+      openModal('seal-modal', 'SEAL');
+      this.resize();
+      this.rings.forEach(rg => {
+        rg.targetAngle = -rg.idx * ((Math.PI * 2) / rg.values.length);
+        rg.angle = rg.targetAngle;
+      });
+      showDialogue('루', '“은행 앞 공중에 세 겹의 서리 봉인 원판이 떠올랐어…… 차가운 고리들이 천천히 돌고 있어.”', 4500);
+    },
+
+    resize() {
+      const r = this.canvas.getBoundingClientRect();
+      this.canvas.width = Math.max(480, Math.round(r.width));
+      this.canvas.height = Math.max(360, Math.round(r.height));
+    },
+
+    onTap(e) {
+      if (this.solved) return;
+      const r = this.canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) * (this.canvas.width / r.width);
+      const y = (e.clientY - r.top) * (this.canvas.height / r.height);
+      const cx = this.canvas.width / 2, cy = this.canvas.height / 2 + 8;
+      const dist = Math.hypot(x - cx, y - cy);
+      const R = Math.min(this.canvas.width, this.canvas.height) * 0.445;
+
+      let targetRing = null;
+      if (dist < R * 0.49) targetRing = this.rings[0];
+      else if (dist < R * 0.72) targetRing = this.rings[1];
+      else if (dist <= R * 1.04) targetRing = this.rings[2];
+
+      if (targetRing) {
+        targetRing.idx = (targetRing.idx + 1) % targetRing.values.length;
+        targetRing.targetAngle -= (Math.PI * 2) / targetRing.values.length;
+        AudioSys.click();
+        this.checkWin();
+      }
+    },
+
+    checkWin() {
+      if (this.rings.every(rg => rg.idx === rg.answer) && !this.solved) {
+        this.solved = true;
+        state.flags.sealSolved = true;
+        AudioSys.warmChord();
+        showDialogue('목소리(에코)', '“가장 추웠던 겨울도…… 서로 손을 잡아 주니 결국 봄이 찾아왔어.”', 4500);
+        setTimeout(() => { closeModal('seal-modal'); Climax.start(); }, 1400);
+      }
+    },
+
+    render() {
+      if (state.activeModal !== 'SEAL') return;
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      const cx = w / 2, cy = h / 2 + 8;
+      const base = Math.min(w, h);
+      const R = base * 0.445;
+      g.clearRect(0, 0, w, h);
+
+      const bg = g.createRadialGradient(cx, cy, 20, cx, cy, base * 0.72);
+      bg.addColorStop(0, '#182b44'); bg.addColorStop(1, '#070d16');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+
+      // 외곽 서리 빛 후광
+      const halo = g.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.14);
+      halo.addColorStop(0, this.solved ? 'rgba(255, 224, 128, 0.55)' : 'rgba(148, 208, 250, 0.35)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = halo;
+      g.beginPath(); g.arc(cx, cy, R * 1.14, 0, Math.PI * 2); g.fill();
+
+      const sealImg = Assets.map['OBJ_C5_03_SEAL'];
+
+      for (let ri = 2; ri >= 0; ri--) {
+        const rg = this.rings[ri];
+        rg.angle += (rg.targetAngle - rg.angle) * 0.18;
+        const rad = R * rg.outerF;
+
+        g.save();
+        g.beginPath();
+        g.arc(cx, cy, rad, 0, Math.PI * 2);
+        g.clip();
+
+        if (sealImg) {
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(rg.angle);
+          g.drawImage(sealImg, -R, -R, R * 2, R * 2);
+          g.restore();
+        } else {
+          g.fillStyle = ri === 2 ? '#1f3b5a' : (ri === 1 ? '#294c70' : '#35608a');
+          g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+        }
+
+        // 고리 경계 금선 강조
+        g.strokeStyle = this.solved ? '#ffe284' : 'rgba(232, 206, 138, 0.78)';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.arc(cx, cy, rad - 1, 0, Math.PI * 2); g.stroke();
+
+        // 고리 위 숫자 눈금 렌더링
+        const n = rg.values.length, step = (Math.PI * 2) / n;
+        const tr = R * rg.textF;
+        for (let k = 0; k < n; k++) {
+          const ang = -Math.PI / 2 + k * step + rg.angle;
+          const tx = cx + Math.cos(ang) * tr;
+          const ty = cy + Math.sin(ang) * tr;
+          const isTop = (k === rg.idx);
+
+          g.save();
+          if (isTop) {
+            g.fillStyle = this.solved ? 'rgba(130, 88, 16, 0.90)' : 'rgba(10, 22, 38, 0.86)';
+            g.strokeStyle = this.solved ? '#fff0a8' : '#ffd974';
+            g.lineWidth = 2;
+            g.beginPath(); g.roundRect(tx - 24, ty - 13, 48, 26, 13); g.fill(); g.stroke();
+          } else {
+            g.fillStyle = 'rgba(10, 20, 36, 0.52)';
+            g.beginPath(); g.arc(tx, ty, 15, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = isTop ? '#ffe89e' : 'rgba(224, 240, 255, 0.86)';
+          g.font = `900 ${isTop ? 16 : 12.5}px monospace`;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(rg.values[k], tx, ty + 1);
+          g.restore();
+        }
+        g.restore();
+      }
+
+      // 중앙 문양 허브
+      g.save();
+      g.fillStyle = this.solved ? '#ffd966' : 'rgba(14, 26, 44, 0.88)';
+      g.strokeStyle = '#ffd966'; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(cx, cy, R * 0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = this.solved ? '#2a1a06' : '#ffe6a3';
+      g.font = '800 11px "Malgun Gothic", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(this.solved ? '해제!' : '서리봉인', cx, cy + 1);
+      g.restore();
+
+      // 12시 방향 황금 정렬 보석 포인터 + 좌측 고리 범례
+      g.save();
+      g.fillStyle = '#ffe184';
+      g.shadowColor = '#ffd25a'; g.shadowBlur = 12;
+      g.beginPath();
+      g.moveTo(cx, cy - R + 6);
+      g.lineTo(cx - 11, cy - R - 14);
+      g.lineTo(cx + 11, cy - R - 14);
+      g.closePath(); g.fill();
+      g.restore();
+
+      // 좌측 상단 각 고리 안내 범례
+      g.save();
+      g.fillStyle = 'rgba(10, 18, 30, 0.78)';
+      g.strokeStyle = 'rgba(235, 202, 128, 0.45)';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.roundRect(14, 12, 178, 72, 10); g.fill(); g.stroke();
+      g.font = '700 12px "Malgun Gothic", sans-serif';
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      const labels = [
+        `바깥 고리 (수출량): ${this.rings[2].values[this.rings[2].idx]}t`,
+        `가운데 고리 (월): ${this.rings[1].values[this.rings[1].idx]}월`,
+        `안쪽 고리 (연도): 19${this.rings[0].values[this.rings[0].idx]}년`
+      ];
+      labels.forEach((txt, i) => {
+        g.fillStyle = '#f8e6ba';
+        g.fillText(txt, 24, 28 + i * 20);
+      });
+      g.restore();
+    }
+  };
+
+  SealPuzzle.canvas.addEventListener('pointerdown', e => SealPuzzle.onTap(e));
+  document.getElementById('btn-seal-album').addEventListener('click', () => openAlbum(false));
+
+  /* =========================================================================
+     13. CLIMAX (C5-S07 Hidden Photo B + Bank Glass Reflection + Return to Warm Attic)
+     ========================================================================= */
+  const Climax = {
+    layer: document.getElementById('climax-layer'),
+    canvas: document.getElementById('climax-canvas'),
+    btn: document.getElementById('climax-btn'),
+    albumBtn: document.getElementById('climax-album-btn'),
+    phase: 'SHARDS', // 'SHARDS' | 'GLASS' | 'ATTIC_FLASH' | 'ATTIC'
+    shardsMerged: [false, false, false],
+    restoreAlpha: 0,
+    breathAnim: 0,
+    flashProg: 0,
+    timers: [],
+    motes: Array.from({ length: 34 }, () => ({
+      x: 0.25 + Math.random() * 0.5,
+      y: 0.30 + Math.random() * 0.62,
+      r: 1.5 + Math.random() * 3.2,
+      vy: 0.015 + Math.random() * 0.028,
+      phase: Math.random() * Math.PI * 2
+    })),
+
+    clearTimers() {
+      this.timers.forEach(t => clearTimeout(t));
+      this.timers = [];
+    },
+
+    later(fn, ms) {
+      const id = setTimeout(fn, ms);
+      this.timers.push(id);
+      return id;
+    },
+
+    start() {
+      this.clearTimers();
+      hudLayer.classList.add('hidden');
+      this.layer.classList.add('open');
+      this.resize();
+      this.phase = 'SHARDS';
+      this.shardsMerged = [false, false, false];
+      this.restoreAlpha = 0;
+      this.breathAnim = 0;
+      this.flashProg = 0;
+      this.btn.style.display = 'none';
+      if (this.albumBtn) this.albumBtn.style.display = 'none';
+      showDialogue('루', '“세 장의 기억 조각이 숨겨진 사진 B 주위로 모였어! 빛나는 조각들을 눌러 사진을 되살려 보자!”', 5200);
+    },
+
+    resize() {
+      const r = this.layer.getBoundingClientRect();
+      this.canvas.width = Math.max(640, Math.round(r.width));
+      this.canvas.height = Math.max(360, Math.round(r.height));
+    },
+
+    onTap(e) {
+      if (this.phase !== 'SHARDS') return;
+      const r = this.canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left) * (this.canvas.width / r.width);
+      const y = (e.clientY - r.top) * (this.canvas.height / r.height);
+      const w = this.canvas.width, h = this.canvas.height;
+      const positions = [[w*0.24, h*0.76], [w*0.50, h*0.79], [w*0.76, h*0.76]];
+      positions.forEach(([sx, sy], i) => {
+        if (!this.shardsMerged[i] && Math.hypot(x - sx, y - sy) < 62) {
+          this.shardsMerged[i] = true;
+          AudioSys.goldPing(i + 2);
+          if (this.shardsMerged.every(Boolean)) {
+            state.flags.photoRestored = true;
+            AudioSys.warmChord();
+            showDialogue('루', '“숨겨진 사진 B가 완전히 되살아났어! 아기를 업은 어머니와 이웃들이 환하게 웃고 있어!”', 4200);
+            this.later(() => {
+              this.phase = 'GLASS';
+              this.breathAnim = 0;
+              AudioSys.chime();
+              showDialogue('루', '“어…… 은행 유리문에 비친 건…… 나야? 그동안 흐릿하기만 했던 내 얼굴이, 이제야 선명하게 보여……!”', 4600);
+              this.later(() => {
+                showDialogue('루', '“차가운 겨울 유리문 위로 내 입김이 하얗게 피어나고 있어. 등불을 쥔 내 손도…… 이렇게 따뜻했구나!”', 4800);
+              }, 4400);
+              this.later(() => {
+                showDialogue('목소리(에코)', '“모든 시대의 온기를 지켜 낸 루야…… 이제 그 등불이 너를 처음 시작했던 따뜻한 다락방으로 데려다줄 거야.”', 6200);
+                this.btn.textContent = '🏮 등불을 밝히고 다락방으로 돌아가기 →';
+                this.btn.style.display = 'inline-flex';
+              }, 8800);
+            }, 2400);
+          }
+        }
+      });
+    },
+
+    returnToAttic() {
+      this.clearTimers();
+      this.btn.style.display = 'none';
+      if (this.albumBtn) this.albumBtn.style.display = 'none';
+      this.phase = 'ATTIC_FLASH';
+      this.flashProg = 0;
+      AudioSys.chime();
+      this.later(() => AudioSys.warmChord(), 380);
+      showDialogue('루', '“등불이…… 눈부시게 환하게 빛나고 있어!”', 2400);
+
+      state.flags.chapterCleared = true;
+      try { localStorage.setItem('memoryRoom_ch5_cleared', 'true'); } catch(e) {}
+
+      this.later(() => {
+        this.phase = 'ATTIC';
+        showToast('CHAPTER 05 클리어 · 원래의 따뜻한 다락방으로 돌아왔습니다!');
+        showDialogue('루', '“눈부신 등불 빛이 사라지자…… 다시 원래의 다락방이야! 전에는 춥고 어둡기만 하던 이 방이, 이제는 이렇게나 따뜻하게 빛나고 있어!”', 5200);
+        this.later(() => {
+          showDialogue('루', '“1945년부터 1998년까지, 수많은 사람들이 지켜 낸 온기가 모두 이 등불 안에 살아 숨 쉬고 있어…… 이제 마지막 기억을 만나러 가자!”', 7500);
+          if (this.albumBtn) this.albumBtn.style.display = 'inline-flex';
+          this.btn.textContent = '✨ 에필로그로 이동 (사라지지 않는 이름) →';
+          this.btn.style.display = 'inline-flex';
+        }, 4800);
+      }, 2100);
+    },
+
+    nextStep() {
+      AudioSys.click();
+      if (this.phase === 'GLASS') {
+        this.returnToAttic();
+      } else if (this.phase === 'ATTIC') {
+        try { localStorage.setItem('memoryRoom_ch5_cleared', 'true'); } catch(e) {}
+        window.location.href = './ep7_epilogue.html';
+      }
+    },
+
+    startOutro() {
+      closeModal('album-modal');
+      hudLayer.classList.add('hidden');
+      this.layer.classList.add('open');
+      this.resize();
+      this.phase = 'ATTIC';
+      state.flags.chapterCleared = true;
+      try { localStorage.setItem('memoryRoom_ch5_cleared', 'true'); } catch(e) {}
+      AudioSys.warmChord();
+      if (this.albumBtn) this.albumBtn.style.display = 'inline-flex';
+      this.btn.textContent = '✨ 에필로그로 이동 (사라지지 않는 이름) →';
+      this.btn.style.display = 'inline-flex';
+      showDialogue('루', '“따뜻한 등불이 켜진 다락방으로 무사히 돌아왔어. 이제 마지막 에필로그로 나아가자!”', 6000);
+    },
+
+    drawWarmAttic(g, w, h) {
+      if (Assets.map['BG_ATTIC_WARM']) {
+        drawContainOrCover(g, Assets.map['BG_ATTIC_WARM'], 0, 0, w, h, 'cover');
+      } else {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#4d3224'); bg.addColorStop(0.55, '#c47b47'); bg.addColorStop(1, '#261a14');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      }
+      // 다락방 바닥 등불(중앙 하단 0.50, 0.80)에서 피어오르는 부드러운 온기 빛
+      const lx = w * 0.50, ly = h * 0.80;
+      const pulse = 1 + Math.sin(state.time * 2.6) * 0.08;
+      const glow = g.createRadialGradient(lx, ly, 12, lx, ly, Math.max(w, h) * 0.44 * pulse);
+      glow.addColorStop(0, 'rgba(255, 236, 165, 0.34)');
+      glow.addColorStop(0.45, 'rgba(255, 196, 86, 0.14)');
+      glow.addColorStop(1, 'rgba(255, 160, 40, 0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, h);
+
+      // 따뜻한 금빛 먼지 입자 부유
+      this.motes.forEach(m => {
+        m.y -= m.vy * 0.016;
+        if (m.y < 0.14) { m.y = 0.88; m.x = 0.22 + Math.random() * 0.56; }
+        const mx = (m.x + Math.sin(state.time * 1.4 + m.phase) * 0.015) * w;
+        const my = m.y * h;
+        const a = 0.35 + 0.45 * Math.sin(state.time * 3 + m.phase);
+        g.fillStyle = `rgba(255, 234, 158, ${Math.max(0.1, a)})`;
+        g.beginPath(); g.arc(mx, my, m.r, 0, Math.PI * 2); g.fill();
+      });
+
+      // 좌상단 부드러운 챕터 완료 배지
+      g.save();
+      g.fillStyle = 'rgba(20, 14, 8, 0.70)';
+      g.strokeStyle = 'rgba(245, 201, 107, 0.55)';
+      g.lineWidth = 1.4;
+      g.beginPath(); g.roundRect(22, 18, 256, 48, 12); g.fill(); g.stroke();
+      g.fillStyle = '#ffd97d'; g.font = '800 11px sans-serif'; g.textAlign = 'left';
+      g.fillText('CHAPTER 05 CLEAR · 1997~1998', 36, 36);
+      g.fillStyle = '#fff6e0'; g.font = '700 13.5px "Malgun Gothic", sans-serif';
+      g.fillText('등불이 켜진 원래의 다락방', 36, 55);
+      g.restore();
+    },
+
+    render() {
+      if (!this.layer.classList.contains('open')) return;
+      const g = this.canvas.getContext('2d');
+      const w = this.canvas.width, h = this.canvas.height;
+      g.clearRect(0, 0, w, h);
+
+      if (this.phase === 'SHARDS') {
+        const bg = g.createRadialGradient(w/2, h*0.42, 40, w/2, h*0.42, w*0.65);
+        bg.addColorStop(0, '#362b1c'); bg.addColorStop(1, '#0c1018');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+
+        const targetA = this.shardsMerged.filter(Boolean).length / 3;
+        this.restoreAlpha += (targetA - this.restoreAlpha) * 0.08;
+
+        const fw = Math.min(w * 0.56, 440), fh = fw * 0.72;
+        const fx = (w - fw) / 2, fy = h * 0.10;
+
+        g.fillStyle = '#f2e8d2';
+        g.fillRect(fx - 12, fy - 12, fw + 24, fh + 24);
+        const cFaded = document.createElement('canvas'); cFaded.width = 400; cFaded.height = 300;
+        const cClear = document.createElement('canvas'); cClear.width = 400; cClear.height = 300;
+        drawHiddenPhotoB(cFaded, false);
+        drawHiddenPhotoB(cClear, true);
+        g.drawImage(cFaded, fx, fy, fw, fh);
+        g.save(); g.globalAlpha = this.restoreAlpha; g.drawImage(cClear, fx, fy, fw, fh); g.restore();
+
+        const pos = [[w*0.24, h*0.76], [w*0.50, h*0.79], [w*0.76, h*0.76]];
+        const labels = ['① 접수창구', '② 1997 IMF 위기', '③ 금괴 227t'];
+        pos.forEach(([sx, sy], i) => {
+          if (this.shardsMerged[i]) return;
+          const pulse = 1 + Math.sin(state.time * 4 + i) * 0.08;
+          g.save(); g.translate(sx, sy); g.scale(pulse, pulse);
+          const rg = g.createRadialGradient(0, 0, 5, 0, 0, 42);
+          rg.addColorStop(0, 'rgba(255, 232, 145, 0.95)'); rg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 42, 0, Math.PI*2); g.fill();
+          g.fillStyle = '#ffe596'; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI*2); g.fill();
+          g.fillStyle = '#fff9ea'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center';
+          g.fillText(labels[i], 0, 36);
+          g.restore();
+        });
+      } else if (this.phase === 'GLASS') {
+        this.breathAnim = Math.min(1, this.breathAnim + 0.008);
+        if (Assets.map['CHR_LU_GLASS']) {
+          drawContainOrCover(g, Assets.map['CHR_LU_GLASS'], 0, 0, w, h, 'cover');
+        } else {
+          const bg = g.createLinearGradient(0, 0, w, h);
+          bg.addColorStop(0, '#5a7896'); bg.addColorStop(1, '#26384d');
+          g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        }
+        // 루의 입김 서리 구름 + 등불 온기
+        const br = (36 + this.breathAnim * 54) * (1 + Math.sin(state.time * 2.2) * 0.06);
+        const bx = Assets.map['CHR_LU_GLASS'] ? w * 0.47 : w * 0.5;
+        const fg = g.createRadialGradient(bx, h*0.47, 6, bx, h*0.47, br);
+        fg.addColorStop(0, `rgba(255, 255, 255, ${0.58 * this.breathAnim})`);
+        fg.addColorStop(0.6, `rgba(235, 246, 255, ${0.28 * this.breathAnim})`);
+        fg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = fg; g.beginPath(); g.arc(bx, h*0.47, br, 0, Math.PI*2); g.fill();
+
+        // 루가 들고 있는 등불 부근 따뜻한 맥동 빛
+        const lp = 0.65 + 0.35 * Math.sin(state.time * 3.2);
+        const lg = g.createRadialGradient(w*0.50, h*0.72, 10, w*0.50, h*0.72, Math.max(w, h) * 0.28);
+        lg.addColorStop(0, `rgba(255, 234, 150, ${0.32 * lp})`);
+        lg.addColorStop(1, 'rgba(255, 190, 70, 0)');
+        g.fillStyle = lg; g.fillRect(0, 0, w, h);
+      } else if (this.phase === 'ATTIC_FLASH') {
+        this.flashProg = Math.min(1, this.flashProg + 0.011);
+        const p = this.flashProg;
+        if (p < 0.52) {
+          if (Assets.map['CHR_LU_GLASS']) drawContainOrCover(g, Assets.map['CHR_LU_GLASS'], 0, 0, w, h, 'cover');
+        } else {
+          this.drawWarmAttic(g, w, h);
+        }
+        // 등불 중심에서 화면 전체로 환하게 퍼졌다가 다락방으로 녹아드는 황금 빛
+        const peak = p < 0.52 ? (p / 0.52) : (1 - (p - 0.52) / 0.48);
+        const ease = peak * peak * (3 - 2 * peak);
+        const rad = Math.max(w, h) * (0.18 + Math.min(1, p * 1.65) * 1.15);
+        const lx = w * 0.50, ly = h * 0.74;
+        const fl = g.createRadialGradient(lx, ly, 12, lx, ly, rad);
+        fl.addColorStop(0, `rgba(255, 252, 232, ${Math.min(1, ease * 1.15)})`);
+        fl.addColorStop(0.55, `rgba(255, 224, 132, ${Math.min(0.96, ease * 1.02)})`);
+        fl.addColorStop(1, `rgba(255, 196, 84, ${Math.min(0.92, ease * 0.9)})`);
+        g.fillStyle = fl;
+        g.fillRect(0, 0, w, h);
+      } else if (this.phase === 'ATTIC') {
+        this.drawWarmAttic(g, w, h);
+      }
+    }
+  };
+
+  Climax.canvas.addEventListener('pointerdown', e => Climax.onTap(e));
+  Climax.btn.addEventListener('click', () => Climax.nextStep());
+  if (Climax.albumBtn) {
+    Climax.albumBtn.addEventListener('click', () => {
+      AudioSys.click();
+      openAlbum(true);
+    });
+  }
+  document.getElementById('btn-album-next').addEventListener('click', () => Climax.startOutro());
+
+  /* =========================================================================
+     14. LANTERN HAND (은행 입구 서리판·우하단 오브젝트를 가리지 않도록 좌측 하단 배치)
+     ========================================================================= */
+  function drawLanternHand(ctx, w, h, handImg, lanternVis, time) {
+    if (lanternVis <= 0.01) return;
+    const swayY = Math.sin(time * 2.4) * 2.2;
+
+    ctx.save();
+    ctx.globalAlpha = lanternVis;
+
+    if (handImg) {
+      const nw = handImg.naturalWidth || handImg.width;
+      const nh = handImg.naturalHeight || handImg.height;
+      const aspect = nw && nh ? nw / nh : 0.78;
+
+      let drawH = h * 0.23;
+      let drawW = drawH * aspect;
+      if (drawW > w * 0.15) {
+        drawW = w * 0.15;
+        drawH = drawW / aspect;
+      }
+      const slideX = (1 - lanternVis) * (drawW * 0.65);
+      const drawX = -drawW * 0.04 - slideX;
+      const drawY = h - drawH - h * 0.03 + swayY;
+
+      // 좌측 수직면에서 자연스럽게 뻗어 나오도록 좌우 반전 렌더링
+      ctx.save();
+      ctx.translate(drawX + drawW, drawY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(handImg, 0, 0, drawW, drawH);
+      ctx.restore();
+    } else {
+      const drawH = h * 0.23, drawW = drawH * 0.75;
+      const slideX = (1 - lanternVis) * (drawW * 0.65);
+      const drawX = -drawW * 0.04 - slideX;
+      const drawY = h - drawH - h * 0.03 + swayY;
+      ctx.save();
+      ctx.translate(drawX + drawW, drawY);
+      ctx.scale(-1, 1);
+      const lx = drawW * 0.42, ly = drawH * 0.56;
+      const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, drawW * 0.55);
+      lg.addColorStop(0, 'rgba(255, 224, 130, 0.75)');
+      lg.addColorStop(1, 'rgba(255, 180, 60, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly, drawW * 0.55, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#402c1c';
+      ctx.beginPath(); ctx.roundRect(lx - 12, ly - 18, 24, 34, 8); ctx.fill();
+      ctx.fillStyle = '#ffe082';
+      ctx.beginPath(); ctx.roundRect(lx - 8, ly - 12, 16, 22, 5); ctx.fill();
+      ctx.fillStyle = '#e7c6a8';
+      ctx.beginPath(); ctx.ellipse(drawW * 0.62, drawH * 0.26, 15, 9, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6c5a4e';
+      ctx.fillRect(drawW * 0.72, drawH * 0.17, drawW * 0.36, drawH * 0.18);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     15. MAIN EXPLORATION SCENE RENDERER & PURE-TOUCH HOTSPOTS
+     ========================================================================= */
+  function getHotspots() {
+    if (state.zone === 'ALLEY') {
+      const hasBg = !!(Assets.map['BG_C5_01_DARK'] || Assets.map['BG_C5_01_WARM']);
+      const list = hasBg ? [
+        { id: 'shop_note', x: 0.14, y: 0.62, r: 0.09, glow: false },
+        { id: 'phone_booth', x: 0.29, y: 0.71, r: 0.075, glow: false },
+        { id: 'signboard', x: 0.94, y: 0.84, r: 0.11, glow: !state.flags.signMelted },
+        { id: 'bank_door', x: 0.92, y: 0.56, r: 0.11, glow: state.flags.signMelted && !state.clues[2] }
+      ] : [
+        { id: 'shop_note', x: 0.20, y: 0.56, r: 0.08, glow: false },
+        { id: 'phone_booth', x: 0.36, y: 0.62, r: 0.075, glow: false },
+        { id: 'signboard', x: 0.62, y: 0.62, r: 0.09, glow: !state.flags.signMelted },
+        { id: 'bank_door', x: 0.78, y: 0.52, r: 0.10, glow: state.flags.signMelted && !state.clues[2] }
+      ];
+      if (state.clues[2] && !state.flags.sealSolved) {
+        list.push({ id: 'alley_circuit', x: hasBg ? 0.52 : 0.46, y: hasBg ? 0.58 : 0.44, r: 0.12, glow: true });
+      }
+      return list;
+    }
+    if (state.zone === 'BANK_COUNTER') {
+      const hasBg = !!Assets.map['BG_C5_02'];
+      return hasBg ? [
+        { id: 'led_board', x: 0.86, y: 0.10, r: 0.09, glow: false },
+        { id: 'red_pouch', x: 0.60, y: 0.75, r: 0.10, glow: !state.flags.pouchInspected },
+        { id: 'brass_scale', x: 0.37, y: 0.64, r: 0.11, glow: state.flags.pouchInspected && !state.flags.scaleSolved },
+        { id: 'lock_box', x: 0.89, y: 0.80, r: 0.10, glow: state.flags.scaleSolved && !state.flags.lockSolved },
+        { id: 'export_door', x: 0.73, y: 0.36, r: 0.10, glow: state.flags.lockSolved && !state.flags.exportInspected }
+      ] : [
+        { id: 'led_board', x: 0.68, y: 0.24, r: 0.09, glow: false },
+        { id: 'red_pouch', x: 0.34, y: 0.62, r: 0.085, glow: !state.flags.pouchInspected },
+        { id: 'brass_scale', x: 0.52, y: 0.58, r: 0.095, glow: state.flags.pouchInspected && !state.flags.lockSolved },
+        { id: 'export_door', x: 0.84, y: 0.52, r: 0.10, glow: state.flags.lockSolved && !state.flags.exportInspected }
+      ];
+    }
+    if (state.zone === 'EXPORT_ROOM') {
+      const hasBg = !!Assets.map['BG_C5_03'];
+      return hasBg ? [
+        { id: 'export_crates', x: 0.81, y: 0.77, r: 0.13, glow: !state.flags.exportInspected },
+        { id: 'crt_tv', x: 0.26, y: 0.44, r: 0.11, glow: false }
+      ] : [
+        { id: 'export_crates', x: 0.66, y: 0.58, r: 0.12, glow: !state.flags.exportInspected },
+        { id: 'crt_tv', x: 0.30, y: 0.48, r: 0.10, glow: false }
+      ];
+    }
+    return [];
+  }
+
+  function handleHotspotTap(id) {
+    AudioSys.click();
+    if (id === 'shop_note') {
+      showDialogue('루', '“양복점과 서림 셔터가 내려져 있어…… 세로 간판들 위로 찬 바람이 불어.”', 4200);
+    } else if (id === 'phone_booth') {
+      showDialogue('루', '“서리가 낀 공중전화 부스야. 밤이 오면 따뜻한 불빛이 켜지겠지?”', 3800);
+    } else if (id === 'signboard') {
+      if (!state.clues[0] && !state.lanternActive) {
+        showDialogue('루', '“입간판에 서리가 두껍게 껴 있어…… 따뜻한 빛이 필요해.”', 3600);
+        return;
+      }
+      FrostSign.open();
+    } else if (id === 'bank_door') {
+      if (!state.flags.signMelted) {
+        showDialogue('루', '“은행 앞이 차가운 서리에 잠겨 있어. 주변을 조금 더 살펴보자.”', 3400);
+        return;
+      }
+      state.zone = 'BANK_COUNTER';
+      state.cameraX = 0; state.targetCameraX = 0;
+      AudioSys.bankDing();
+      updateHUD();
+      showDialogue('루', '“은행 안은 따뜻해. 초록 펠트가 깔린 창구 위에 빨간 보자기와 황동 저울이 놓여 있어!”', 4600);
+    } else if (id === 'alley_circuit') {
+      CircuitPuzzle.open();
+    } else if (id === 'led_board') {
+      AudioSys.bankDing();
+      showDialogue('루', '“벽면 전광판에 빨간 불빛이 반짝이고 있어.”', 3600);
+    } else if (id === 'red_pouch') {
+      if (!state.clues[1] && !state.lanternActive) {
+        showDialogue('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+        return;
+      }
+      PouchInspector.open();
+    } else if (id === 'brass_scale') {
+      if (!state.flags.pouchInspected) {
+        showDialogue('루', '“창구 위에 아직 살펴보지 못한 게 남아 있는 것 같아.”', 3400);
+        return;
+      }
+      ScalePuzzle.open();
+    } else if (id === 'lock_box') {
+      if (!state.flags.scaleSolved) {
+        showDialogue('루', '“황동 금 수집함이 굳게 잠겨 있어……”', 3400);
+        return;
+      }
+      LockPuzzle.open();
+    } else if (id === 'export_door') {
+      if (!state.flags.lockSolved) {
+        showDialogue('루', '“문이 굳게 잠겨 있어.”', 3400);
+        return;
+      }
+      state.zone = 'EXPORT_ROOM';
+      state.cameraX = 0; state.targetCameraX = 0;
+      updateHUD();
+      showDialogue('루', '“여기가 금괴 수송 준비실이구나…… 나무 팔레트 위에 파란 금괴 케이스가 가득 쌓여 있어!”', 4600);
+    } else if (id === 'export_crates') {
+      if (!state.clues[2] && !state.lanternActive) {
+        showDialogue('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+        return;
+      }
+      ExportInspector.open();
+    } else if (id === 'crt_tv') {
+      showDialogue('뉴스 잔상', '“전국에서 모인 227톤의 금괴가 해외로 수출되며 외환위기 극복에 큰 힘이 되고 있습니다…”', 4500);
+    }
+  }
+
+  function renderMainScene() {
+    const w = mainCanvas.width, h = mainCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    state.cameraX += (state.targetCameraX - state.cameraX) * 0.1;
+    const parallaxPx = -state.cameraX * (w * 0.055);
+
+    if (state.zone === 'ALLEY') {
+      const warm = state.flags.circuitSolved;
+      const bgImg = warm ? Assets.map['BG_C5_01_WARM'] : Assets.map['BG_C5_01_DARK'];
+      if (bgImg) {
+        drawContainOrCover(ctx, bgImg, 0, 0, w, h, 'cover', parallaxPx);
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        if (warm) { sky.addColorStop(0, '#5a6f8c'); sky.addColorStop(0.55, '#e8ba78'); sky.addColorStop(1, '#3b2c20'); }
+        else { sky.addColorStop(0, '#1e2c42'); sky.addColorStop(0.6, '#394d66'); sky.addColorStop(1, '#1a2230'); }
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.translate(parallaxPx, 0);
+        ctx.fillStyle = warm ? '#544337' : '#2b3647';
+        ctx.fillRect(w*0.02, h*0.18, w*0.30, h*0.68);
+        const signs = [[0.06, '#234b7a', '양복점'], [0.13, '#8c312b', '안경'], [0.20, '#2e5742', '서림']];
+        signs.forEach(([sx, col, txt]) => {
+          ctx.fillStyle = warm ? '#f2c96d' : col;
+          ctx.fillRect(w*sx, h*0.22, w*0.048, h*0.26);
+          ctx.fillStyle = warm ? '#2b1c0e' : '#e6eff7';
+          ctx.font = `bold ${Math.round(h*0.028)}px sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText(txt, w*(sx + 0.024), h*0.36);
+        });
+        ctx.fillStyle = warm ? '#d8a64c' : '#4a6078';
+        ctx.fillRect(w*0.33, h*0.48, w*0.065, h*0.28);
+        ctx.fillStyle = warm ? '#ffea9e' : '#8cb3cf';
+        ctx.fillRect(w*0.34, h*0.51, w*0.045, h*0.15);
+        ctx.fillStyle = warm ? '#82523d' : '#4a3d42';
+        ctx.fillRect(w*0.56, h*0.16, w*0.44, h*0.72);
+        ctx.fillStyle = warm ? 'rgba(255, 224, 150, 0.72)' : 'rgba(148, 192, 224, 0.45)';
+        ctx.fillRect(w*0.70, h*0.36, w*0.18, h*0.44);
+        ctx.fillStyle = '#5e564e'; ctx.fillRect(w*0.57, h*0.52, w*0.09, h*0.22);
+        ctx.fillStyle = state.flags.signMelted ? '#f4ead2' : '#bddcf0';
+        ctx.fillRect(w*0.58, h*0.54, w*0.07, h*0.14);
+        ctx.restore();
+      }
+      state.snowflakes.forEach(s => {
+        s.y += s.vy * 0.016;
+        s.x += (s.vx + Math.sin(state.time + s.phase) * 0.008) * 0.016;
+        if (s.y > 1) { s.y = -0.02; s.x = Math.random(); }
+        ctx.fillStyle = warm ? 'rgba(255, 226, 132, 0.72)' : 'rgba(225, 240, 255, 0.65)';
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI*2); ctx.fill();
+      });
+    } else if (state.zone === 'BANK_COUNTER') {
+      if (Assets.map['BG_C5_02']) {
+        drawContainOrCover(ctx, Assets.map['BG_C5_02'], 0, 0, w, h, 'cover', parallaxPx);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#362b22'); bg.addColorStop(1, '#1b140e');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.translate(parallaxPx, 0);
+        ctx.fillStyle = '#66482c'; ctx.fillRect(0, h*0.62, w, h*0.38);
+        ctx.fillStyle = '#145232'; ctx.fillRect(w*0.12, h*0.64, w*0.72, h*0.28);
+        ctx.strokeStyle = '#25704a'; ctx.lineWidth = 3; ctx.strokeRect(w*0.12, h*0.64, w*0.72, h*0.28);
+        ctx.fillStyle = '#f5eedc'; ctx.fillRect(w*0.42, h*0.74, w*0.16, h*0.09);
+        ctx.fillStyle = '#243c7a'; ctx.font = `bold ${Math.round(h*0.024)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.fillText('금모으기 접수창구', w*0.50, h*0.795);
+        ctx.fillStyle = '#181412'; ctx.fillRect(w*0.60, h*0.16, w*0.16, h*0.15);
+        ctx.fillStyle = '#ff4d3d'; ctx.font = `900 ${Math.round(h*0.085)}px monospace`;
+        ctx.textAlign = 'center'; ctx.fillText('042', w*0.68, h*0.265);
+        ctx.fillStyle = '#a82828'; ctx.beginPath(); ctx.arc(w*0.34, h*0.66, 26, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#e5bc60'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(w*0.52, h*0.46); ctx.lineTo(w*0.52, h*0.66); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(w*0.44, h*0.50); ctx.lineTo(w*0.60, h*0.54); ctx.stroke();
+        ctx.fillStyle = state.flags.lockSolved ? '#261a10' : '#4a3320';
+        ctx.fillRect(w*0.79, h*0.34, w*0.12, h*0.30);
+        ctx.strokeStyle = '#c49a52'; ctx.lineWidth = 3; ctx.strokeRect(w*0.79, h*0.34, w*0.12, h*0.30);
+        ctx.restore();
+      }
+    } else if (state.zone === 'EXPORT_ROOM') {
+      if (Assets.map['BG_C5_03']) {
+        drawContainOrCover(ctx, Assets.map['BG_C5_03'], 0, 0, w, h, 'cover', parallaxPx);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#222834'); bg.addColorStop(1, '#12151c');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        ctx.save(); ctx.translate(parallaxPx, 0);
+        ctx.fillStyle = '#323842'; ctx.fillRect(w*0.18, h*0.34, w*0.22, h*0.28);
+        ctx.fillStyle = '#89b4cf'; ctx.fillRect(w*0.20, h*0.37, w*0.16, h*0.20);
+        ctx.fillStyle = '#876039'; ctx.fillRect(w*0.50, h*0.58, w*0.36, h*0.22);
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = '#2d4e78'; ctx.fillRect(w*(0.53 + i*0.078), h*0.48, w*0.066, h*0.18);
+          ctx.fillStyle = '#f4c74e'; ctx.fillRect(w*(0.555 + i*0.078), h*0.51, w*0.016, h*0.12);
+        }
+        ctx.fillStyle = '#ffe599'; ctx.font = `900 ${Math.round(h*0.055)}px monospace`;
+        ctx.textAlign = 'center'; ctx.fillText('227t', w*0.68, h*0.43);
+        ctx.restore();
+      }
+    }
+
+    const hotspots = getHotspots();
+    let butterflyTarget = null;
+    hotspots.forEach(hs => {
+      const hx = hs.x * w + parallaxPx, hy = hs.y * h;
+      if (hs.glow) {
+        if (!butterflyTarget) butterflyTarget = { x: hs.x, y: hs.y - 0.08 };
+        const p = 0.5 + 0.5 * Math.sin(state.time * 3.5);
+        const rg = ctx.createRadialGradient(hx, hy, 4, hx, hy, 38 + p * 14);
+        rg.addColorStop(0, `rgba(255, 226, 130, ${0.55 + p * 0.3})`);
+        rg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(hx, hy, 38 + p * 14, 0, Math.PI*2); ctx.fill();
+      }
+      if (state.lanternActive) {
+        ctx.strokeStyle = 'rgba(255, 226, 140, 0.42)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(hx, hy, 22, 0, Math.PI*2); ctx.stroke();
+      }
+    });
+
+    // 단서 3개를 모두 모은 뒤 은행 내부(수송 준비실/창구)에 있을 때, 나비가 좌하단 [나가기] 버튼 위로 안내
+    const guidingOutOfBank = !butterflyTarget && state.clues[2] && !state.flags.sealSolved && state.zone !== 'ALLEY';
+    if (guidingOutOfBank) {
+      butterflyTarget = { x: 0.13, y: 0.82 };
+      const gx = w * 0.13, gy = h * 0.87;
+      const p = 0.5 + 0.5 * Math.sin(state.time * 4.0);
+      const rg = ctx.createRadialGradient(gx, gy, 4, gx, gy, 44 + p * 16);
+      rg.addColorStop(0, `rgba(255, 228, 132, ${0.55 + p * 0.30})`);
+      rg.addColorStop(1, 'rgba(255, 190, 60, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(gx, gy, 44 + p * 16, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (butterflyTarget) { state.butterfly.tx = butterflyTarget.x; state.butterfly.ty = butterflyTarget.y; }
+    state.butterfly.x += (state.butterfly.tx - state.butterfly.x) * 0.05;
+    state.butterfly.y += (state.butterfly.ty - state.butterfly.y) * 0.05;
+    const bx = state.butterfly.x * w + (guidingOutOfBank ? 0 : parallaxPx);
+    const by = state.butterfly.y * h + Math.sin(state.time * 4.5) * 8;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(0.55 + 0.45 * Math.abs(Math.sin(state.time * 9)), 1);
+    if (Assets.map['CHR_04']) ctx.drawImage(Assets.map['CHR_04'], -26, -22, 52, 44);
+    else {
+      ctx.fillStyle = '#fff5da';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, -12); ctx.lineTo(-12, 10); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, -12); ctx.lineTo(12, 10); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    const showHand = state.started && state.lanternActive && !state.activeModal && !document.getElementById('climax-layer').classList.contains('open');
+    state.lanternVis += ((showHand ? 1 : 0) - state.lanternVis) * 0.14;
+
+    if (state.lanternActive && !state.activeModal) {
+      const lx = state.pointer.x * w, ly = state.pointer.y * h;
+      const lg = ctx.createRadialGradient(lx, ly, 10, lx, ly, 115);
+      lg.addColorStop(0, 'rgba(255, 226, 130, 0.40)');
+      lg.addColorStop(0.55, 'rgba(245, 180, 60, 0.15)');
+      lg.addColorStop(1, 'rgba(245, 180, 60, 0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 115, 0, Math.PI*2); ctx.fill();
+    }
+
+    drawLanternHand(ctx, w, h, Assets.map['CHR_03'], state.lanternVis, state.time);
+  }
+
+  /* =========================================================================
+     16. MAIN POINTER EVENTS & LOOP
+     ========================================================================= */
+  mainCanvas.addEventListener('pointerdown', e => {
+    if (!state.started || state.activeModal) return;
+    const r = mainCanvas.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width;
+    const ny = (e.clientY - r.top) / r.height;
+    state.pointer = { x: nx, y: ny, down: true, startX: nx, startY: ny, moved: false };
+  });
+  mainCanvas.addEventListener('pointermove', e => {
+    const r = mainCanvas.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width;
+    const ny = (e.clientY - r.top) / r.height;
+    if (state.pointer.down && !state.activeModal) {
+      const dx = nx - state.pointer.x;
+      if (Math.abs(nx - state.pointer.startX) > 0.025) state.pointer.moved = true;
+      state.targetCameraX = Math.max(-1, Math.min(1, state.targetCameraX - dx * 2.2));
+    }
+    state.pointer.x = nx; state.pointer.y = ny;
+  });
+  mainCanvas.addEventListener('pointerup', () => {
+    if (!state.pointer.down || state.activeModal) { state.pointer.down = false; return; }
+    const wasTap = !state.pointer.moved;
+    state.pointer.down = false;
+    if (!wasTap) return;
+
+    const w = mainCanvas.width, h = mainCanvas.height;
+    const px = state.pointer.x * w, py = state.pointer.y * h;
+    const parallaxPx = -state.cameraX * (w * 0.055);
+    for (const hs of getHotspots()) {
+      const hx = hs.x * w + parallaxPx, hy = hs.y * h;
+      if (Math.hypot(px - hx, py - hy) <= hs.r * Math.min(w, h) * 1.15) {
+        handleHotspotTap(hs.id);
+        return;
+      }
+    }
+  });
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    AudioSys.init();
+    AudioSys.chime();
+    state.started = true;
+    document.getElementById('cover-overlay').classList.add('fade-out');
+    hudLayer.classList.remove('hidden');
+    updateHUD();
+    showDialogue('루', '“양복점과 서림 문이 닫혀 있네…… 그런데 저 은행 앞에는 사람들이 왜 이렇게 길게 줄을 서 있을까?”', 5500);
+  });
+
+  const fileInput = document.getElementById('asset-file-input');
+  document.getElementById('btn-assets').addEventListener('click', () => fileInput.click());
+  document.getElementById('btn-cover-assets').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => Assets.loadFiles(e.target.files));
+
+  btnLantern.addEventListener('click', () => {
+    state.lanternActive = !state.lanternActive;
+    AudioSys.click();
+    updateHUD();
+  });
+  btnAlbum.addEventListener('click', () => openAlbum(false));
+  btnBack.addEventListener('click', () => {
+    AudioSys.click();
+    const prev = state.zone;
+    if (state.zone === 'EXPORT_ROOM') state.zone = 'BANK_COUNTER';
+    else if (state.zone === 'BANK_COUNTER') state.zone = 'ALLEY';
+    state.cameraX = 0; state.targetCameraX = 0;
+    updateHUD();
+    if (state.clues[2] && !state.flags.sealSolved) {
+      if (prev === 'EXPORT_ROOM') {
+        showDialogue('루', '“종이나비가 은행 바깥쪽을 향해 날아가고 있어……”', 4200);
+      } else if (prev === 'BANK_COUNTER' && !state.flags.circuitSolved) {
+        showDialogue('루', '“나비가 거리 한가운데서 반짝이고 있어! 마지막 사진 조각을 깨울 온기 회로가 열렸어!”', 4800);
+      }
+    }
+  });
+  document.querySelectorAll('.modal-close').forEach(btn => {
+    btn.addEventListener('click', () => { AudioSys.click(); closeModal(btn.dataset.close); });
+  });
+
+  function resizeMain() {
+    const r = mainCanvas.getBoundingClientRect();
+    mainCanvas.width = Math.max(640, Math.round(r.width));
+    mainCanvas.height = Math.max(360, Math.round(r.height));
+    if (state.activeModal === 'SCALE') ScalePuzzle.resize();
+  }
+  window.addEventListener('resize', resizeMain);
+  resizeMain();
+  Assets.tryAutoLoad();
+
+  function tick(ts) {
+    state.time = ts * 0.001;
+    renderMainScene();
+    ScalePuzzle.render();
+    CircuitPuzzle.render();
+    SealPuzzle.render();
+    Climax.render();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+<script src="./assets/common/bgm_manager.js"></script>
+</body>
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《기억의 방》 — 통합 챕터 런처</title>
+  <style>
+    :root {
+      --bg-deep: #110c08;
+      --bg-card: rgba(29, 21, 15, 0.84);
+      --border-gold: rgba(235, 190, 110, 0.28);
+      --border-gold-strong: rgba(246, 206, 128, 0.65);
+      --gold: #f5c96b;
+      --gold-soft: #f5dfb0;
+      --text-main: #fdf5e6;
+      --text-sub: #c9b79c;
+      --cleared: #6ee7b7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 50% 12%, rgba(245, 185, 84, 0.16), transparent 46%),
+        linear-gradient(180deg, rgba(17, 12, 8, 0.78) 0%, rgba(15, 10, 7, 0.94) 55%, #0c0805 100%),
+        url('./assets/ep1/bg_01.png') center/cover fixed no-repeat;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    .file-warning {
+      display: none;
+      margin-bottom: 24px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: rgba(180, 83, 9, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-size: 13px;
+    }
+    .file-warning code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fffbeb;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 28px 16px 34px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.34em;
+      color: var(--gold);
+      opacity: 0.9;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .title {
+      font-family: 'Noto Serif KR', 'Batang', serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff7e6;
+      text-shadow: 0 6px 30px rgba(245, 185, 84, 0.28);
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin: 0 auto 26px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f5b954, #e5932e);
+      color: #231507;
+      border: 1px solid rgba(255, 244, 214, 0.7);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(34, 24, 16, 0.78);
+      color: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-primary:hover, .btn-secondary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      border-color: var(--border-gold-strong);
+    }
+
+    .progress-bar-wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(24, 17, 12, 0.78);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--gold-soft);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fde68a);
+      border-radius: 999px;
+      transition: width 0.45s ease;
+    }
+
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    .chapter-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      backdrop-filter: blur(10px);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .chapter-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-gold-strong);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-thumb {
+      position: relative;
+      height: 168px;
+      background: #1b130d;
+      overflow: hidden;
+    }
+
+    .card-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+      filter: sepia(0.12) brightness(0.9);
+    }
+
+    .chapter-card:hover .card-thumb img {
+      transform: scale(1.04);
+      filter: sepia(0.05) brightness(1);
+    }
+
+    .card-thumb::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(17, 12, 8, 0.12) 0%, rgba(17, 12, 8, 0.78) 100%);
+    }
+
+    .badge-row {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ch-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 10, 6, 0.72);
+      border: 1px solid rgba(245, 201, 107, 0.42);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(15, 10, 6, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #d6c5ad;
+    }
+
+    .status-badge.cleared {
+      background: rgba(6, 78, 59, 0.85);
+      border-color: rgba(110, 231, 183, 0.6);
+      color: var(--cleared);
+    }
+
+    .era-label {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      z-index: 2;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-soft);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff6e5;
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid rgba(245, 201, 107, 0.14);
+      font-size: 12px;
+    }
+
+    .asset-note {
+      color: #b7a48a;
+    }
+
+    .play-link {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .footer-tools {
+      margin-top: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(245, 201, 107, 0.16);
+      font-size: 12px;
+      color: #a8967c;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid rgba(245, 201, 107, 0.3);
+      color: #d6c5ad;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .reset-btn:hover {
+      background: rgba(245, 201, 107, 0.12);
+      color: #fff5e0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div id="file-warning" class="file-warning">
+      <strong>로컬 웹 서버 실행 권장:</strong> 현재 <code>file://</code> 경로로 열려 있습니다. 이미지 누끼 제거·크로마키 투명화와 챕터 간 진행도 저장이 완벽히 동작하려면 <code>루의 세계</code> 폴더에서 <code>npx serve .</code> 또는 VS Code Live Server로 열어 주세요.
+    </div>
+
+    <header class="hero">
+      <div class="eyebrow">THE ROOM OF MEMORIES · FULL EDITION</div>
+      <h1 class="title">《기억의 방》</h1>
+      <p class="subtitle">
+        오래된 다락방에서 꺼낸 사진첩을 따라 1945년 광복부터 1998년 금모으기 운동까지,
+        사라져 가는 기억의 조각을 등불로 밝혀 이어가는 인터랙티브 역사 어드벤처
+      </p>
+
+      <div class="hero-actions">
+        <a id="btn-continue" href="./ep1_prologue.html" class="btn-primary">
+          🏮 처음부터 시작하기 (프롤로그)
+        </a>
+        <a href="./ep1_prologue.html" class="btn-secondary">
+          📖 프롤로그 다시 열기
+        </a>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div class="progress-head">
+          <span>전체 기억 복원 진행도</span>
+          <strong id="progress-text">0 / 6 완료</strong>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <section id="chapter-grid" class="chapter-grid" aria-label="챕터 목록"></section>
+
+    <footer class="footer-tools">
+      <span>각 챕터 엔딩에서 다음 장으로 자동 연결되며, 플레이 중 상단 <strong>🏠 목록</strong> 버튼으로 언제든 돌아올 수 있습니다.</span>
+      <button id="btn-reset-progress" type="button" class="reset-btn">진행 기록 초기화</button>
+    </footer>
+  </main>
+
+  <script>
+    const CHAPTERS = [
+      {
+        code: 'PROLOGUE',
+        era: '2026년 · 오래된 다락방',
+        title: '사라지는 사진들',
+        desc: '다락방 나무 상자 속 낡은 사진첩과 등불을 발견하고, 첫 번째 기억의 문으로 들어갑니다.',
+        href: './ep1_prologue.html',
+        thumb: './assets/ep1/bg_01.png',
+        storageKey: 'memoryRoom_prol_cleared',
+        assetNote: '전용 에셋 24종 자동 연동'
+      },
+      {
+        code: 'CHAPTER 01',
+        era: '1945년 8월 15일 · 광복',
+        title: '잃어버렸던 빛이 돌아온 날',
+        desc: '광복의 거리와 사진관을 탐색하며 태극기, 전단, 라디오 방송 속 기억을 복원합니다.',
+        href: './ep2_chapter1_1945.html',
+        thumb: './assets/ep2/bg_c1_01.png',
+        storageKey: 'memoryRoom_ch1_cleared',
+        assetNote: '전용 에셋 19종 자동 연동'
+      },
+      {
+        code: 'CHAPTER 02',
+        era: '1950년 ~ 1983년 · 오래된 기차역',
+        title: '헤어짐 속에서도 놓지 않은 손',
+        desc: '피난 열차와 이산가족 찾기 벽보 사이에서 흩어진 가족의 약속을 되찾습니다.',
+        href: './ep3_chapter2_1950.html',
+        thumb: './assets/ep3/bg_c2_01.png',
+        storageKey: 'memoryRoom_ch2_cleared',
+        assetNote: '전용 에셋 21종 자동 연동'
+      },
+      {
+        code: 'CHAPTER 03',
+        era: '1960~70년대 · 공장과 야간학교',
+        title: '작은 손으로 써 내려간 내일',
+        desc: '재봉틀 소리와 밤의 교실에서 내일을 꿈꾸며 써 내려간 기록을 등불로 비춥니다.',
+        href: './ep4_chapter3_1970.html',
+        thumb: './assets/ep4/bg_c3_01_sunset.png',
+        storageKey: 'memoryRoom_ch3_cleared',
+        assetNote: '전용 에셋 19종 자동 연동'
+      },
+      {
+        code: 'CHAPTER 04',
+        era: '1960 · 1980 · 1987년 · 민주화의 광장',
+        title: '우리가 지켜낸 약속',
+        desc: '4·19 혁명, 5·18 광주 민주화 운동, 1987년 6월 항쟁의 광장을 지나 약속을 이어갑니다.',
+        href: './ep5_chapter4_1987.html',
+        thumb: './assets/ep5/bg_c4_01.png',
+        storageKey: 'memoryRoom_ch4_cleared',
+        assetNote: '전용 에셋 22종 자동 연동'
+      },
+      {
+        code: 'CHAPTER 05',
+        era: '1997~1998년 · 서울 도심 은행가',
+        title: '함께 건넌 겨울',
+        desc: 'IMF 외환위기의 추운 겨울, 나라사랑 금모으기 접수창구에 모인 따뜻한 연대를 기록합니다.',
+        href: './ep6_chapter5_1998.html',
+        thumb: './assets/ep6/bg_c5_01_dark.png',
+        storageKey: 'memoryRoom_ch5_cleared',
+        assetNote: '전용 에셋 29종 자동 연동'
+      },
+      {
+        code: 'EPILOGUE',
+        era: '2026년 · 다락방과 1층 거실',
+        title: '사라지지 않는 이름',
+        desc: '완전히 복구된 기억의 사진첩과 가족의 온기, 그리고 창밖 현대의 서울로 날아오르는 종이나비의 마지막 이야기.',
+        href: './ep7_epilogue.html',
+        thumb: './assets/ep7/cha_ep_ob1.webp',
+        storageKey: 'memoryRoom_epilogue_cleared',
+        assetNote: '전용 에셋 17종 · 엔딩 영상 포함'
+      }
+    ];
+
+    if (window.location.protocol === 'file:') {
+      document.getElementById('file-warning').style.display = 'block';
+    }
+
+    function isCleared(key) {
+      try { return localStorage.getItem(key) === 'true'; } catch (_) { return false; }
+    }
+
+    function renderChapters() {
+      const grid = document.getElementById('chapter-grid');
+      grid.innerHTML = '';
+
+      let clearedCount = 0;
+      let nextChapter = null;
+
+      CHAPTERS.forEach((ch) => {
+        const done = isCleared(ch.storageKey);
+        if (done) clearedCount++;
+        else if (!nextChapter) nextChapter = ch;
+
+        const card = document.createElement('a');
+        card.className = 'chapter-card';
+        card.href = ch.href;
+        card.innerHTML = `
+          <div class="card-thumb">
+            <img src="${ch.thumb}" alt="${ch.title}" loading="lazy" />
+            <div class="badge-row">
+              <span class="ch-tag">${ch.code}</span>
+              <span class="status-badge ${done ? 'cleared' : ''}">${done ? '✓ 완료' : '플레이'}</span>
+            </div>
+            <div class="era-label">${ch.era}</div>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">${ch.title}</h2>
+            <p class="card-desc">${ch.desc}</p>
+            <div class="card-footer">
+              <span class="asset-note">${ch.assetNote}</span>
+              <span class="play-link">${done ? '다시 플레이 →' : '입장하기 →'}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const pct = Math.round((clearedCount / CHAPTERS.length) * 100);
+      document.getElementById('progress-text').textContent = `${clearedCount} / ${CHAPTERS.length} 완료`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+
+      const continueBtn = document.getElementById('btn-continue');
+      if (clearedCount === 0) {
+        continueBtn.href = CHAPTERS[0].href;
+        continueBtn.textContent = '🏮 처음부터 시작하기 (프롤로그)';
+      } else if (nextChapter) {
+        continueBtn.href = nextChapter.href;
+        continueBtn.textContent = `🏮 이어하기 (${nextChapter.code} · ${nextChapter.title})`;
+      } else {
+        continueBtn.href = CHAPTERS[0].href;
+        continueBtn.textContent = '✨ 모든 기억 복원 완료 · 프롤로그부터 다시 보기';
+      }
+    }
+
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      if (!confirm('모든 챕터의 완료 기록을 초기화할까요?')) return;
+      CHAPTERS.forEach((ch) => {
+        try { localStorage.removeItem(ch.storageKey); } catch (_) {}
+      });
+      renderChapters();
+    });
+
+    renderChapters();
+  </script>
+  <script src="./assets/common/bgm_manager.js"></script>
+  <script>if (window.BgmManager) BgmManager.play('BGM-00');</script>
+</body>
+</html>

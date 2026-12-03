@@ -1,0 +1,3403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《기억의 방》 PROLOGUE · 사라지는 사진들</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+    /* 태블릿/모바일 터치 최적화 CSS */
+    html, body, #game-container, canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0806;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #f5ebd6;
+    }
+
+    .font-serif-kr {
+      font-family: 'Gowun Batang', serif;
+    }
+
+    /* 16:9 가로형 태블릿 반응형 스테이지 */
+    #stage-wrapper {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1c140e 0%, #090604 100%);
+    }
+
+    #game-container {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #120d09;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 224, 178, 0.14);
+      border-radius: 10px;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* 종이 질감 모달 */
+    .paper-card {
+      background: linear-gradient(145deg, #f5e9d3 0%, #e6d3b1 55%, #d6be96 100%);
+      color: #2f2218;
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.72),
+        inset 0 0 40px rgba(120, 82, 42, 0.25),
+        0 0 0 2px rgba(102, 70, 38, 0.45);
+    }
+
+    /* UI-05.jpg 펼쳐진 사진첩 배경 적용 시 레이아웃 */
+    #album-card.has-album-bg {
+      background-color: transparent !important;
+      background-size: 100% 100% !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
+      border-radius: 12px;
+      width: min(92%, 860px);
+      height: auto !important;
+      aspect-ratio: 16 / 9;
+      padding: 0 !important;
+    }
+
+    #album-card.has-album-bg #album-header {
+      position: absolute;
+      top: 11%;
+      left: 55%;
+      right: 12%;
+      border-bottom-color: rgba(110, 74, 38, 0.22);
+      padding-bottom: 6px;
+      z-index: 5;
+    }
+
+    #album-card.has-album-bg #album-body {
+      position: absolute;
+      inset: 0;
+      margin: 0 !important;
+      display: block !important;
+    }
+
+    #album-card.has-album-bg #album-photo-frame {
+      position: absolute;
+      left: 14.8%;
+      top: 26.2%;
+      width: 29.8%;
+      height: 44.5%;
+      padding: 4px;
+      border-width: 2px;
+      border-color: rgba(248, 240, 223, 0.85);
+      box-shadow: 0 6px 18px rgba(45, 28, 12, 0.35);
+    }
+
+    #album-card.has-album-bg #album-nav {
+      position: absolute;
+      left: 55%;
+      right: 12%;
+      bottom: 12%;
+      border-top-color: rgba(110, 74, 38, 0.22);
+      padding-top: 8px;
+      z-index: 5;
+    }
+
+    /* OBJ-04.jpg 자물쇠 프레임 적용 시 레이아웃 */
+    #lock-card.has-lock-bg {
+      background-color: transparent !important;
+      background-size: 100% 100% !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
+      border-radius: 12px;
+      width: min(90%, 620px);
+      max-width: 620px;
+      aspect-ratio: 4 / 3;
+      padding: 0 !important;
+    }
+
+    #lock-card.has-lock-bg #lock-header-fallback {
+      display: none !important;
+    }
+
+    #lock-card.has-lock-bg #lock-dials-wrap {
+      position: absolute;
+      inset: 0;
+      margin: 0 !important;
+      display: block !important;
+    }
+
+    #lock-card.has-lock-bg .dial-col {
+      position: absolute;
+      top: 50.8%;
+      width: 13.5%;
+      height: 18.0%;
+    }
+
+    #lock-card.has-lock-bg .dial-col[data-col="0"] { left: 24.8%; }
+    #lock-card.has-lock-bg .dial-col[data-col="1"] { left: 43.25%; }
+    #lock-card.has-lock-bg .dial-col[data-col="2"] { left: 61.7%; }
+
+    #lock-card.has-lock-bg .dial-roman {
+      display: none !important;
+    }
+
+    #lock-card.has-lock-bg .dial-btn {
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 4px !important;
+      background: rgba(24, 15, 9, 0.35) !important;
+      border: 1px solid rgba(255, 218, 145, 0.25) !important;
+      padding: 2px !important;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    #lock-card.has-lock-bg .dial-arrow {
+      display: none !important;
+    }
+
+    #lock-card.has-lock-bg #lock-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 6%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 5;
+    }
+
+    #lock-card.has-lock-bg #lock-feedback {
+      color: #ffe9b8;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+      margin-bottom: 6px;
+    }
+
+    .glass-hud {
+      background: rgba(24, 17, 12, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(245, 219, 175, 0.3);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 14px rgba(255, 206, 115, 0.5), 0 0 28px rgba(255, 176, 66, 0.25);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(255, 220, 145, 0.9), 0 0 48px rgba(255, 176, 66, 0.55);
+        transform: scale(1.04);
+      }
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 2.2s ease-in-out infinite;
+    }
+
+    @keyframes photoTremor {
+      0% { transform: translate(0, 0) scale(1); filter: blur(0px); }
+      20% { transform: translate(-2px, 1px) scale(1.02); filter: blur(1px); }
+      40% { transform: translate(2px, -1px) scale(1.03); filter: blur(2px) contrast(1.2); }
+      60% { transform: translate(-1px, 2px) scale(1.02); filter: blur(1.5px); }
+      80% { transform: translate(1px, -1px) scale(1.01); filter: blur(0.8px); }
+      100% { transform: translate(0, 0) scale(1); filter: blur(0px); }
+    }
+
+    .tremor-active {
+      animation: photoTremor 0.55s ease-in-out;
+    }
+
+    .subtitle-text {
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 22px rgba(0, 0, 0, 0.9);
+    }
+
+    #fade-overlay {
+      transition: opacity 0.95s ease, background-color 0.6s ease;
+    }
+
+    /* 비인터랙티브 레이어는 항상 포인터 통과 */
+    .non-blocking {
+      pointer-events: none !important;
+    }
+
+    /* 사물 확대 조사 모달 (힌트 사진 프레임 중앙 정렬 고정) */
+    #modal-inspect {
+      align-items: center;
+      justify-content: center;
+    }
+    #inspect-card {
+      width: min(86%, 820px);
+      height: 90%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px 24px 14px;
+      overflow: hidden;
+    }
+    #inspect-head {
+      flex-shrink: 0;
+      width: 100%;
+      text-align: center;
+      padding: 0 36px;
+    }
+    #inspect-stage {
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #inspectCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      margin: auto;
+      border-radius: 12px;
+      background: #241a12;
+      border: 3px solid rgba(146, 98, 42, 0.58);
+      box-shadow: 0 10px 26px rgba(34, 20, 8, 0.42);
+    }
+    #inspect-foot {
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    /* OP 동영상 -> 0p-title 디졸브 -> 일렁이는 다락방 진입 연출 */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: #060508;
+      overflow: hidden;
+    }
+    #op-video-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: #000;
+      opacity: 1;
+      transition: opacity 1.35s ease;
+    }
+    #op-video-layer.dissolve-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #op-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+    #op-controls {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .op-ctrl-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(14, 10, 8, 0.68);
+      border: 1px solid rgba(245, 214, 150, 0.42);
+      color: #ffefd0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+    .op-ctrl-btn:hover { background: rgba(48, 34, 20, 0.85); }
+    .op-ctrl-btn:active { transform: scale(0.95); }
+
+    #op-title-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      transition: opacity 1.4s ease;
+      background: radial-gradient(ellipse at 50% 45%, rgba(34, 24, 16, 0.72) 0%, rgba(11, 8, 7, 0.90) 62%, rgba(5, 4, 6, 0.98) 100%);
+      will-change: transform, opacity, filter;
+    }
+    #op-title-layer.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #op-title-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.24;
+      filter: blur(2.5px) brightness(0.65);
+      pointer-events: none;
+      user-select: none;
+    }
+    #op-title-img {
+      position: relative;
+      z-index: 2;
+      width: min(78%, 740px);
+      max-height: 56%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 0 26px rgba(255, 208, 114, 0.45)) drop-shadow(0 14px 34px rgba(0, 0, 0, 0.82));
+      animation: titleFloat 4.2s ease-in-out infinite;
+    }
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.012); }
+    }
+    #op-touch-hint {
+      position: relative;
+      z-index: 2;
+      margin-top: 22px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: rgba(20, 14, 10, 0.56);
+      border: 1px solid rgba(248, 214, 146, 0.42);
+      color: #ffefd0;
+      font-family: 'Gowun Batang', serif;
+      font-size: clamp(13px, 1.55vw, 17px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      animation: touchPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes touchPulse {
+      0%, 100% { opacity: 0.58; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-2px); }
+    }
+    #op-home-link {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 7;
+      font-size: 12px;
+      color: rgba(245, 222, 178, 0.72);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      transition: color 0.18s ease;
+    }
+    #op-home-link:hover { color: #fff4da; }
+    #title-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrapper">
+    <div id="game-container">
+      <!-- 고정 논리 해상도 1280x720 메인 캔버스 -->
+      <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+      <!-- 상단 HUD 래퍼: 항상 pointer-events: none 유지 (자식 버튼만 pointer-events: auto) -->
+      <div id="hud-layer" class="non-blocking absolute inset-0 z-20 transition-opacity duration-500 opacity-0">
+        <!-- 좌측 상단: 앨범 버튼 (S03 이후 활성화) -->
+        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2">
+          <button id="btn-album" type="button"
+            class="hidden pointer-events-auto glass-hud rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-amber-100 hover:bg-amber-900/60 active:scale-95 transition">
+            <span class="text-lg sm:text-xl">📖</span>
+            <span class="text-xs sm:text-sm font-semibold tracking-wide">앨범</span>
+            <span id="album-badge" class="hidden w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+          </button>
+        </div>
+
+        <!-- 우측 상단: 등불/조각 상태 + 에셋 일괄 불러오기 버튼 -->
+        <div class="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2">
+          <!-- 등불 상태 버튼 (S06 이후) -->
+          <button id="btn-lantern" type="button"
+            class="hidden pointer-events-auto glass-hud rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-amber-100 hover:bg-amber-900/60 active:scale-95 transition">
+            <span class="text-lg">🏮</span>
+            <span id="lantern-label" class="text-xs sm:text-sm font-semibold">등불 ON</span>
+          </button>
+
+          <!-- 기억 조각 카운터 (S06 이후) -->
+          <div id="fragment-counter"
+            class="hidden non-blocking glass-hud rounded-xl px-3 py-2 sm:py-2.5 flex items-center gap-1.5 text-amber-200">
+            <span class="text-sm sm:text-base">✨</span>
+            <span class="text-xs sm:text-sm font-semibold">기억 조각 <span id="frag-count">0</span>/3</span>
+          </div>
+
+          <!-- 로컬 에셋 일괄 불러오기 버튼 (다중 선택 지원) -->
+          <label for="bg-file-input"
+            title="생성한 에셋 이미지들을 한 번에 선택해 적용합니다"
+            class="pointer-events-auto glass-hud cursor-pointer rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm text-amber-200 hover:bg-amber-900/60 active:scale-95 transition">
+            <span>🖼️</span>
+            <span class="hidden sm:inline">에셋 불러오기</span>
+            <span id="asset-count-badge" class="hidden px-1.5 py-0.5 rounded-md bg-amber-400/90 text-amber-950 text-[10px] font-bold">0</span>
+          </label>
+
+          <!-- 통합 챕터 목록으로 돌아가기 -->
+          <a href="./index.html" title="기억의 방 메인 목록으로"
+            class="pointer-events-auto glass-hud rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm text-amber-100 hover:bg-amber-900/60 active:scale-95 transition">
+            <span>🏠</span>
+            <span class="hidden sm:inline">목록</span>
+          </a>
+        </div>
+
+        <!-- S07 모든 조각 수집 완료 시 중앙 진입 버튼 -->
+        <div id="s07-complete-cta" class="hidden absolute inset-0 flex items-center justify-center">
+          <button id="btn-open-restore" type="button"
+            class="pointer-events-auto pulse-glow px-6 py-3.5 rounded-full bg-amber-500/95 hover:bg-amber-400 text-amber-950 font-serif-kr font-bold text-sm sm:text-base shadow-2xl border-2 border-amber-100 active:scale-95 transition">
+            ✨ 사진첩 열어 기억 조각 맞추기
+          </button>
+        </div>
+      </div>
+
+      <!-- 로컬 배경/에셋 이미지 일괄 선택용 숨김 파일 입력 (다중 선택 지원) -->
+      <input id="bg-file-input" type="file" accept="image/*" multiple class="hidden" />
+
+      <!-- 하단 자막 / 대사 레이어 (확대 사진 및 모달 위에서도 보이도록 z-index 상향, 항상 pointer-events: none) -->
+      <div id="dialogue-layer"
+        class="non-blocking absolute inset-x-0 bottom-8 sm:bottom-10 z-[46] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-500 opacity-0">
+        <div id="dialogue-speaker" class="text-xs sm:text-sm font-bold tracking-widest text-amber-300 subtitle-text mb-1"></div>
+        <div id="dialogue-text" class="font-serif-kr text-base sm:text-2xl font-bold text-amber-50 subtitle-text max-w-3xl leading-snug"></div>
+      </div>
+
+      <!-- S02: 낡은 나무 상자 3문양 자물쇠 모달 (힌트 완전 제거) -->
+      <div id="modal-lock"
+        style="display: none; pointer-events: none;"
+        class="absolute inset-0 z-40 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div id="lock-card" class="paper-card relative w-full max-w-md rounded-2xl p-5 sm:p-6 text-center overflow-hidden">
+          <div id="lock-header-fallback">
+            <div class="text-xs tracking-[0.2em] text-amber-900/70 font-semibold mb-1">S02 · 낡은 나무 상자</div>
+            <h2 class="font-serif-kr text-xl sm:text-2xl font-bold text-amber-950 mb-4">세 개의 문양 자물쇠</h2>
+          </div>
+
+          <!-- 3개 큰 터치 다이얼 (I, II, III) -->
+          <div id="lock-dials-wrap" class="flex items-center justify-center gap-3 sm:gap-5 my-3">
+            <div class="dial-col flex flex-col items-center" data-col="0">
+              <span class="dial-roman font-serif-kr text-sm font-bold text-amber-950 tracking-widest mb-1.5">I</span>
+              <button type="button" data-dial="0" class="dial-btn w-24 h-28 rounded-2xl bg-amber-950/90 text-amber-100 border-2 border-amber-500/70 shadow-lg flex flex-col items-center justify-center overflow-hidden active:scale-95 transition">
+                <span class="dial-arrow text-[11px] text-amber-300/75 mb-1">▲</span>
+                <span class="dial-symbol text-4xl leading-none">☀️</span>
+                <img class="dial-symbol-img hidden w-full h-full object-cover rounded-sm pointer-events-none select-none" alt="문양 I" />
+                <span class="dial-arrow text-[11px] text-amber-300/75 mt-1">▼</span>
+              </button>
+            </div>
+            <div class="dial-col flex flex-col items-center" data-col="1">
+              <span class="dial-roman font-serif-kr text-sm font-bold text-amber-950 tracking-widest mb-1.5">II</span>
+              <button type="button" data-dial="1" class="dial-btn w-24 h-28 rounded-2xl bg-amber-950/90 text-amber-100 border-2 border-amber-500/70 shadow-lg flex flex-col items-center justify-center overflow-hidden active:scale-95 transition">
+                <span class="dial-arrow text-[11px] text-amber-300/75 mb-1">▲</span>
+                <span class="dial-symbol text-4xl leading-none">⭐</span>
+                <img class="dial-symbol-img hidden w-full h-full object-cover rounded-sm pointer-events-none select-none" alt="문양 II" />
+                <span class="dial-arrow text-[11px] text-amber-300/75 mt-1">▼</span>
+              </button>
+            </div>
+            <div class="dial-col flex flex-col items-center" data-col="2">
+              <span class="dial-roman font-serif-kr text-sm font-bold text-amber-950 tracking-widest mb-1.5">III</span>
+              <button type="button" data-dial="2" class="dial-btn w-24 h-28 rounded-2xl bg-amber-950/90 text-amber-100 border-2 border-amber-500/70 shadow-lg flex flex-col items-center justify-center overflow-hidden active:scale-95 transition">
+                <span class="dial-arrow text-[11px] text-amber-300/75 mb-1">▲</span>
+                <span class="dial-symbol text-4xl leading-none">🗝️</span>
+                <img class="dial-symbol-img hidden w-full h-full object-cover rounded-sm pointer-events-none select-none" alt="문양 III" />
+                <span class="dial-arrow text-[11px] text-amber-300/75 mt-1">▼</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="lock-footer">
+            <div id="lock-feedback" class="h-6 text-xs sm:text-sm font-semibold text-amber-900 mb-3"></div>
+
+            <div class="flex items-center justify-center gap-3">
+              <button id="btn-close-lock" type="button"
+                class="px-5 py-2.5 sm:py-3 rounded-xl bg-amber-950/75 hover:bg-amber-950/90 text-amber-100 border border-amber-300/30 text-sm font-bold shadow active:scale-95 transition">
+                방 둘러보기
+              </button>
+              <button id="btn-lock-check" type="button"
+                class="px-7 py-2.5 sm:py-3 rounded-xl bg-amber-700 hover:bg-amber-600 text-amber-50 border border-amber-300/40 text-sm sm:text-base font-bold shadow-md active:scale-95 transition">
+                자물쇠 열기
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 다락방 사물 확대 조사 팝업 (벽시계 I:🌙 / 재봉틀 II:🦋 / 벽면 액자 III:☀️ / 사진첩 발견) -->
+      <div id="modal-inspect"
+        style="display: none; pointer-events: none;"
+        class="absolute inset-0 z-40 bg-black/80 backdrop-blur-sm items-center justify-center p-2 sm:p-4">
+        <div id="inspect-card" class="paper-card relative rounded-2xl text-center">
+          <button id="btn-close-inspect-x" type="button"
+            class="absolute top-3 right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-950/15 hover:bg-amber-950/25 text-amber-950 font-bold text-lg flex items-center justify-center active:scale-90 transition">
+            ✕
+          </button>
+          <div id="inspect-head">
+            <div id="inspect-sub" class="text-[11px] sm:text-xs tracking-[0.2em] text-amber-900/70 font-semibold mb-0.5">OBJECT INSPECT</div>
+            <h2 id="inspect-title" class="font-serif-kr text-lg sm:text-2xl font-bold text-amber-950">사물 조사</h2>
+          </div>
+
+          <div id="inspect-stage">
+            <canvas id="inspectCanvas" width="1280" height="720"></canvas>
+          </div>
+
+          <div id="inspect-foot">
+            <p id="inspect-desc" class="font-serif-kr text-xs sm:text-sm text-amber-950/90 leading-relaxed m-0"></p>
+            <button id="btn-close-inspect" type="button"
+              class="px-6 py-2 sm:py-2.5 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-sm font-bold shadow-md active:scale-95 transition">
+              방으로 돌아가기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- S03 / S04 / S07 / S08: 오래된 사진첩 모달 -->
+      <div id="modal-album"
+        style="display: none; pointer-events: none;"
+        class="absolute inset-0 z-40 bg-black/78 backdrop-blur-sm items-center justify-center p-3 sm:p-5">
+        <div id="album-card" class="paper-card relative w-full max-w-3xl h-[88%] rounded-2xl p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
+          <!-- 상단 바 -->
+          <div id="album-header" class="flex items-center justify-between border-b border-amber-900/20 pb-2">
+            <div>
+              <span id="album-subtitle" class="text-[11px] tracking-[0.2em] text-amber-900/70 font-semibold">OLD PHOTO ALBUM</span>
+              <h2 id="album-title" class="font-serif-kr text-lg sm:text-xl font-bold text-amber-950">오래된 사진첩</h2>
+            </div>
+            <button id="btn-close-album" type="button"
+              class="w-10 h-10 rounded-full bg-amber-950/15 hover:bg-amber-950/25 text-amber-950 font-bold text-lg flex items-center justify-center active:scale-90 transition">
+              ✕
+            </button>
+          </div>
+
+          <!-- 앨범 중앙 콘텐츠 (설명 텍스트 제거, 사진 프레임 중심 배치) -->
+          <div id="album-body" class="flex-1 flex items-center justify-center my-2 overflow-hidden">
+            <!-- 사진 프레임 (터치 시 크게 확대) -->
+            <div id="album-photo-frame"
+              class="relative w-full max-w-[520px] h-[88%] rounded-lg bg-[#2a2118] p-2.5 shadow-xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer transition-transform active:scale-[0.98]">
+              <canvas id="albumPhotoCanvas" width="480" height="340" class="w-full h-full rounded-sm"></canvas>
+
+              <!-- S07 조각 배치 슬롯 오버레이 -->
+              <div id="album-slots-overlay" class="hidden absolute inset-0 bg-black/40 flex items-center justify-center gap-2 p-2">
+                <button type="button" data-slot="0" class="frag-slot w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-dashed border-amber-300 bg-amber-950/60 text-amber-200 flex flex-col items-center justify-center text-[11px] sm:text-xs font-semibold active:scale-95 transition">
+                  <span class="text-xl sm:text-2xl mb-0.5">✨</span>
+                  <span>조각 1</span>
+                </button>
+                <button type="button" data-slot="1" class="frag-slot w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-dashed border-amber-300 bg-amber-950/60 text-amber-200 flex flex-col items-center justify-center text-[11px] sm:text-xs font-semibold active:scale-95 transition">
+                  <span class="text-xl sm:text-2xl mb-0.5">✨</span>
+                  <span>조각 2</span>
+                </button>
+                <button type="button" data-slot="2" class="frag-slot w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-dashed border-amber-300 bg-amber-950/60 text-amber-200 flex flex-col items-center justify-center text-[11px] sm:text-xs font-semibold active:scale-95 transition">
+                  <span class="text-xl sm:text-2xl mb-0.5">✨</span>
+                  <span>조각 3</span>
+                </button>
+              </div>
+
+              <!-- S08 기억의 문 진입 버튼 오버레이 -->
+              <div id="album-portal-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-amber-500/15">
+                <button id="btn-enter-memory" type="button"
+                  class="pulse-glow px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-full bg-amber-500/95 hover:bg-amber-400 text-amber-950 font-serif-kr font-bold text-xs sm:text-base shadow-2xl border-2 border-amber-100 transition active:scale-95">
+                  ✨ 사진 속으로 들어가기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단 페이지 네비게이션 -->
+          <div id="album-nav" class="flex items-center justify-between pt-2 border-t border-amber-900/20">
+            <button id="btn-prev-page" type="button"
+              class="px-5 py-2 rounded-xl bg-amber-950/15 hover:bg-amber-950/25 text-amber-950 text-xs sm:text-sm font-bold disabled:opacity-35 active:scale-95 transition">
+              ◀ 이전 장
+            </button>
+            <div id="album-page-num" class="text-xs sm:text-sm font-semibold text-amber-900/80">1 / 4</div>
+            <button id="btn-next-page" type="button"
+              class="px-5 py-2 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-xs sm:text-sm font-bold disabled:opacity-35 active:scale-95 transition">
+              다음 장 ▶
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 사진 크게 확대 보기 모달 (PHO-01 ~ PHO-05 터치 확대 및 S04 얼굴 소멸 연출) -->
+      <div id="modal-photo-zoom"
+        style="display: none; pointer-events: none;"
+        class="absolute inset-0 z-[42] bg-black/90 backdrop-blur-md items-center justify-center p-4 sm:p-6">
+        <button id="btn-close-photo-zoom" type="button"
+          class="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-amber-100 border border-amber-200/35 font-bold text-xl flex items-center justify-center active:scale-90 transition">
+          ✕
+        </button>
+        <div id="zoom-photo-frame"
+          class="relative h-[88%] max-w-[92%] aspect-[4/3] rounded-lg bg-[#2a2118] p-2 sm:p-3 shadow-2xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer">
+          <canvas id="zoomPhotoCanvas" width="960" height="720" class="w-full h-full object-contain rounded-sm"></canvas>
+        </div>
+      </div>
+
+      <!-- S06: 잠든 등불 인터랙션 모달 (천 스와이프/터치 + 손잡이 드래그/터치) -->
+      <div id="modal-lantern"
+        style="display: none; pointer-events: none;"
+        class="absolute inset-0 z-40 bg-black/78 backdrop-blur-sm items-center justify-center p-4">
+        <div class="paper-card relative w-full max-w-md rounded-2xl p-5 sm:p-6 text-center">
+          <div class="text-xs tracking-[0.2em] text-amber-900/70 font-semibold mb-1">S06 · 잠든 등불</div>
+          <h2 id="lantern-modal-title" class="font-serif-kr text-xl sm:text-2xl font-bold text-amber-950 mb-2">천으로 덮인 물건</h2>
+
+          <!-- 등불/천 인터랙션 영역 -->
+          <div id="lantern-stage"
+            class="relative mx-auto my-4 w-52 h-52 sm:w-60 sm:h-60 rounded-2xl bg-[#1e150e] border-2 border-amber-700/40 flex items-center justify-center overflow-hidden cursor-pointer shadow-inner">
+            <!-- OBJ-09.png 등불 이미지 (로드 시 자동 표시) -->
+            <img id="lantern-img" alt="오래된 등불"
+              class="hidden w-44 h-44 sm:w-48 sm:h-48 object-contain transition-all duration-700 select-none pointer-events-none" />
+            <svg id="lantern-svg" viewBox="0 0 160 160" class="w-44 h-44 transition-transform duration-500">
+              <defs>
+                <radialGradient id="flameGlow" cx="50%" cy="55%" r="50%">
+                  <stop offset="0%" stop-color="#fff8d6" stop-opacity="1" />
+                  <stop offset="45%" stop-color="#ffb84d" stop-opacity="0.88" />
+                  <stop offset="100%" stop-color="#ff7b00" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle id="lantern-aura" cx="80" cy="90" r="68" fill="url(#flameGlow)" opacity="0" class="transition-opacity duration-700" />
+              <path d="M58 44 C58 18, 102 18, 102 44" fill="none" stroke="#9e7a4f" stroke-width="5.5" stroke-linecap="round" />
+              <path d="M46 52 L80 34 L114 52 Z" fill="#5e442b" stroke="#a68053" stroke-width="2" />
+              <rect x="48" y="52" width="64" height="8" rx="3" fill="#46321e" />
+              <rect x="54" y="60" width="52" height="60" rx="6" fill="#2d241b" stroke="#9e7a4f" stroke-width="2.5" />
+              <path d="M62 68 L62 112" stroke="#d8c39e" stroke-width="2" stroke-opacity="0.28" stroke-linecap="round" />
+              <circle cx="80" cy="90" r="14" fill="none" stroke="#c89e62" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.65" />
+              <path id="lantern-flame" d="M80 73 C89 86, 89 101, 80 107 C71 101, 71 86, 80 73 Z" fill="#ffdf85" opacity="0" class="transition-opacity duration-500" />
+              <rect x="44" y="120" width="72" height="10" rx="4" fill="#46321e" stroke="#8a6843" stroke-width="2" />
+            </svg>
+
+            <!-- 천 덮개 오버레이 -->
+            <div id="cloth-cover"
+              class="absolute inset-0 bg-gradient-to-br from-[#cbb591] via-[#b49a73] to-[#8f7551] flex flex-col items-center justify-center transition-all duration-700 overflow-hidden">
+              <img id="cloth-cover-img" alt="오래된 천"
+                class="hidden absolute inset-0 w-full h-full object-contain p-2 drop-shadow-2xl pointer-events-none select-none" />
+              <div id="cloth-cover-fallback" class="text-4xl mb-2">🧥</div>
+              <div class="relative z-10 px-3 py-1 rounded-full bg-amber-950/75 text-amber-50 font-serif-kr text-xs sm:text-sm font-bold shadow">
+                낡은 천
+              </div>
+            </div>
+          </div>
+
+          <p id="lantern-modal-desc" class="text-xs sm:text-sm text-amber-900/85 mb-4">
+            종이 나비가 천 위에 살포시 내려앉았다.
+          </p>
+
+          <button id="btn-lantern-action" type="button"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-sm sm:text-base font-bold shadow-md active:scale-95 transition">
+            천 걷어내기
+          </button>
+        </div>
+      </div>
+
+      <!-- S10: 1945년 챕터 타이틀 (비차단) -->
+      <div id="chapter-overlay"
+        class="non-blocking hidden absolute inset-0 z-30 flex flex-col items-end justify-center pr-[7%] sm:pr-[9%] transition-opacity duration-1000 opacity-0">
+        <div class="text-right">
+          <div class="text-xs sm:text-sm tracking-[0.35em] text-amber-200/95 font-semibold mb-1 subtitle-text">THE FIRST MEMORY</div>
+          <div class="font-serif-kr text-2xl sm:text-4xl font-bold text-amber-50 subtitle-text mb-1">1945년 8월 15일 광복</div>
+          <div class="font-serif-kr text-sm sm:text-lg text-amber-100/95 subtitle-text">잃어버렸던 빛이 돌아온 날</div>
+        </div>
+      </div>
+
+      <!-- S10 종료 버튼 -->
+      <div id="ending-controls"
+        style="display: none; pointer-events: none;"
+        class="absolute bottom-6 right-6 z-40 items-center gap-3 flex-wrap justify-end">
+        <a id="btn-next-chapter" href="./ep2_chapter1_1945.html"
+          class="pointer-events-auto pulse-glow px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 hover:brightness-110 text-amber-950 font-bold text-xs sm:text-sm shadow-xl border border-amber-100/80 active:scale-95 transition">
+          CHAPTER 01 시작하기 →
+        </a>
+        <button id="btn-restart" type="button"
+          class="pointer-events-auto glass-hud px-5 py-2.5 rounded-full text-amber-100 hover:bg-amber-900/60 font-semibold text-xs sm:text-sm shadow-xl active:scale-95 transition">
+          처음부터 다시 하기
+        </button>
+      </div>
+
+      <!-- 시작 오프닝(OP.mp4) -> 디졸브 -> 0p-title.png -> 터치 시 일렁이며 다락방 진입 -->
+      <div id="title-screen" style="display: block; pointer-events: auto;">
+        <!-- 물결/일렁임 메모리 전환용 SVG 필터 -->
+        <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+          <defs>
+            <filter id="memory-ripple-filter" x="-12%" y="-12%" width="124%" height="124%">
+              <feTurbulence id="ripple-turb" type="fractalNoise" baseFrequency="0.012 0.022" numOctaves="2" seed="7" result="noise" />
+              <feDisplacementMap id="ripple-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+        </svg>
+
+        <!-- 2단계: 디졸브 후 나타나는 0p-title.png 타이틀 화면 -->
+        <div id="op-title-layer">
+          <img id="op-title-bg" src="./assets/ep1/bg_01.png" alt="" />
+          <img id="op-title-img" src="./assets/ep1/op_title.png" alt="기억의 방" />
+          <div id="op-touch-hint">화면을 터치하여 시작하기</div>
+          <a id="op-home-link" href="./index.html">← 전체 챕터 목록으로 돌아가기</a>
+        </div>
+
+        <!-- 1단계: 첫 시작 OP 동영상 -->
+        <div id="op-video-layer">
+          <video id="op-video" src="./assets/ep1/op.mp4" playsinline preload="auto"></video>
+          <div id="op-controls">
+            <button id="btn-op-unmute" class="op-ctrl-btn hidden" type="button">🔇 소리 켜기</button>
+            <button id="btn-op-skip" class="op-ctrl-btn" type="button">건너뛰기 ⏭</button>
+          </div>
+        </div>
+
+        <!-- 타이틀 부유 빛먼지 + 터치 시 일렁이는 물결 파동 캔버스 -->
+        <canvas id="title-fx-canvas" width="1280" height="720"></canvas>
+      </div>
+
+      <!-- 화면 페이드 / 화이트아웃 오버레이 (항상 pointer-events: none) -->
+      <div id="fade-overlay" class="non-blocking absolute inset-0 z-[48] bg-black opacity-0"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 《기억의 방》 PROLOGUE · 사라지는 사진들 (S01 ~ S10)
+     * 고정 논리 좌표계 1280x720 + 통합 Pointer Events + 순수 터치/드래그 조작
+     * =========================================================================
+     */
+
+    const LOGICAL_W = 1280;
+    const LOGICAL_H = 720;
+    const TAP_THRESHOLD_CSS_PX = 25;
+
+    // -------------------------------------------------------------------------
+    // 1. Web Audio API 사운드 신디사이저
+    // -------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      }
+
+      playTone(freq, duration = 0.25, type = 'sine', volume = 0.11, slideTo = null) {
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        } catch (e) {}
+      }
+
+      playTap() { this.playTone(540, 0.11, 'sine', 0.09, 700); }
+      playWoodCreak() { this.playTone(130, 0.24, 'sawtooth', 0.04, 88); }
+      playClick() { this.playTone(340, 0.07, 'triangle', 0.12, 185); }
+
+      playUnlock() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.35, 'triangle', 0.11), i * 80);
+        });
+      }
+
+      playPaper() {
+        if (!this.ctx) return;
+        try {
+          const len = Math.floor(this.ctx.sampleRate * 0.16);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.42));
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1750;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.15;
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start();
+        } catch (e) {}
+      }
+
+      playLanternIgnite() {
+        this.playTone(196, 0.85, 'sine', 0.12, 392);
+        setTimeout(() => this.playTone(587.33, 0.75, 'triangle', 0.08), 160);
+        setTimeout(() => this.playTone(783.99, 0.95, 'sine', 0.07), 300);
+      }
+
+      playChime(step = 0) {
+        const notes = [587.33, 698.46, 880.0];
+        const base = notes[step % notes.length];
+        this.playTone(base, 0.5, 'sine', 0.12);
+        setTimeout(() => this.playTone(base * 1.5, 0.6, 'triangle', 0.09), 100);
+      }
+
+      playWind(duration = 2.4) {
+        if (!this.ctx) return;
+        try {
+          const len = Math.floor(this.ctx.sampleRate * duration);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.08;
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start();
+        } catch (e) {}
+      }
+
+      playEerieDrone(duration = 4.2) {
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(92, now);
+          osc.frequency.linearRampToValueAtTime(82, now + duration);
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 230;
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.08, now + 0.6);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        } catch (e) {}
+      }
+
+      playVortexSwell(duration = 4.2) {
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + duration);
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.exponentialRampToValueAtTime(0.17, now + duration - 0.12);
+          gain.gain.setValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        } catch (e) {}
+      }
+
+      playLiberationChord() {
+        [261.63, 329.63, 392.0, 493.88, 523.25].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 2.5, 'sine', 0.07), i * 150);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // -------------------------------------------------------------------------
+    // 2. BG-01.jpg 기준 논리 좌표 (1280 x 720)
+    // -------------------------------------------------------------------------
+    const HOTSPOTS = {
+      box:    { x: 175,  y: 445, r: 95,  label: '낡은 나무 상자' },
+      clock:  { x: 448,  y: 275, r: 65,  label: '벽시계' },
+      sewing: { x: 392,  y: 432, r: 78,  label: '오래된 재봉틀' },
+      window: { x: 640,  y: 270, r: 105, label: '둥근 창문' },
+      frames: { x: 865,  y: 285, r: 90,  label: '벽면 액자' },
+      books:  { x: 562,  y: 548, r: 78,  label: '바닥 책 더미' },
+      cloth:  { x: 1020, y: 500, r: 185, label: '천으로 덮인 물건' },
+      hatch:  { x: 790,  y: 645, r: 80,  label: '바닥 다락문' }
+    };
+
+    // S07 등불로 찾을 3개의 숨겨진 기억 조각 (논리 좌표 1280x720)
+    const MEMORY_SHARDS = [
+      { id: 0, name: '벽면 액자 속 조각',      x: 865, y: 285, charge: 0, collected: false },
+      { id: 1, name: '왼쪽 나무 상자 아래 조각', x: 175, y: 565, charge: 0, collected: false },
+      { id: 2, name: '벽시계 안쪽 조각',       x: 448, y: 275, charge: 0, collected: false }
+    ];
+
+    // S02 자물쇠 후보 6종 & 정답: I(🌙) - II(🦋) - III(☀️)
+    const DIAL_SYMBOLS = ['☀️', '🌙', '⭐', '🦋', '🗝️', '🌸'];
+    const DIAL_SOLUTION = [1, 3, 0];
+
+    // S03 사진첩 4페이지
+    const ALBUM_PAGES = [
+      {
+        title: '태극기를 든 거리',
+        desc: '빛바랜 흑백사진 속에서 수많은 사람들이 하늘을 향해 태극기를 흔들며 환호하고 있다.',
+        type: 'street'
+      },
+      {
+        title: '오래된 기차역',
+        desc: '증기기관차의 흰 연기가 피어오르는 플랫폼. 누군가를 기다리는 사람들의 뒷모습이 담겨 있다.',
+        type: 'station'
+      },
+      {
+        title: '오래된 공장과 학교',
+        desc: '붉은 벽돌 굴뚝 너머로 종소리가 울릴 것 같은 낡은 목조 교사와 운동장이 보인다.',
+        type: 'school'
+      },
+      {
+        title: '소녀가 있는 가족사진',
+        desc: '오래된 집 마당 앞에 모인 가족들 사이로 정면을 바라보는 열 살 무렵의 소녀가 눈에 들어온다…….',
+        type: 'girl'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. 게임 전역 상태
+    // -------------------------------------------------------------------------
+    const state = {
+      scene: 'TITLE',
+      bgImage: null,
+      bgLoaded: false,
+      assets: {
+        bg01: null,
+        bg02: null,
+        handLeft: null,
+        handRight: null,
+        handRightLantern: null,
+        butterfly: null,
+        crowd1945: null,
+        clock: null,
+        sewing: null,
+        frame: null,
+        lockFrame: null,
+        lockSymbols: null,
+        boxAlbum: null,
+        clothCover: null,
+        lantern: null,
+        shard01: null,
+        shard02: null,
+        shard03: null,
+        pho01: null,
+        pho02: null,
+        pho03: null,
+        pho04: null,
+        pho05: null,
+        uiAlbumBg: null
+      },
+      pendingAlbumAfterInspect: false,
+      s03AutoZoomTimer: null,
+      s04DissolveAlpha: 0,
+      s04DissolveRaf: null,
+      s04LightSpecks: [],
+
+      camX: 0,
+      targetCamX: 0,
+
+      activePointerId: null,
+      downClientX: 0,
+      downClientY: 0,
+      lastClientX: 0,
+      lastClientY: 0,
+      isDragging: false,
+      pointerX: 640,
+      pointerY: 360,
+      isTouchingCanvas: false,
+
+      handAlpha: 1.0,
+      rightHandSolid: false,
+      hasLantern: false,
+      lanternOn: false,
+      handsLift: 0,
+
+      boxUnlocked: false,
+      albumUnlocked: false,
+      albumPage: 0,
+      dialValues: [0, 2, 4],
+      s04Step: 0,
+      s04Timers: [],
+      lanternModalStep: 0,
+      placedShards: [false, false, false],
+      doorOpened: false,
+
+      butterfly: {
+        active: false,
+        x: 210,
+        y: 440,
+        targetX: 1020,
+        targetY: 420,
+        wingPhase: 0
+      },
+
+      dustMotes: [],
+      windowSnow: [],
+      ripples: [],
+      vortexShards: [],
+      vortexProgress: 0,
+      shakeIntensity: 0,
+      time: 0,
+      dialogueTimer: null
+    };
+
+    // -------------------------------------------------------------------------
+    // 4. DOM 참조
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const titleScreen = document.getElementById('title-screen');
+    const hudLayer = document.getElementById('hud-layer');
+    const btnAlbum = document.getElementById('btn-album');
+    const albumBadge = document.getElementById('album-badge');
+    const btnLantern = document.getElementById('btn-lantern');
+    const lanternLabel = document.getElementById('lantern-label');
+    const fragmentCounter = document.getElementById('fragment-counter');
+    const fragCountEl = document.getElementById('frag-count');
+    const s07CompleteCta = document.getElementById('s07-complete-cta');
+
+    const dialogueLayer = document.getElementById('dialogue-layer');
+    const dialogueSpeaker = document.getElementById('dialogue-speaker');
+    const dialogueText = document.getElementById('dialogue-text');
+
+    const modalLock = document.getElementById('modal-lock');
+    const lockCard = document.getElementById('lock-card');
+    const lockFeedback = document.getElementById('lock-feedback');
+
+    const modalInspect = document.getElementById('modal-inspect');
+    const inspectCanvas = document.getElementById('inspectCanvas');
+    const inspectCtx = inspectCanvas.getContext('2d');
+    const inspectSub = document.getElementById('inspect-sub');
+    const inspectTitle = document.getElementById('inspect-title');
+    const inspectDesc = document.getElementById('inspect-desc');
+
+    const modalAlbum = document.getElementById('modal-album');
+    const albumCard = document.getElementById('album-card');
+    const albumSubtitle = document.getElementById('album-subtitle');
+    const albumTitle = document.getElementById('album-title');
+    const albumPhotoCanvas = document.getElementById('albumPhotoCanvas');
+    const albumPhotoCtx = albumPhotoCanvas.getContext('2d');
+    const albumPhotoFrame = document.getElementById('album-photo-frame');
+    const albumSlotsOverlay = document.getElementById('album-slots-overlay');
+    const albumPortalOverlay = document.getElementById('album-portal-overlay');
+    const albumPageNum = document.getElementById('album-page-num');
+    const btnPrevPage = document.getElementById('btn-prev-page');
+    const btnNextPage = document.getElementById('btn-next-page');
+    const albumNav = document.getElementById('album-nav');
+    const btnCloseAlbum = document.getElementById('btn-close-album');
+
+    const modalPhotoZoom = document.getElementById('modal-photo-zoom');
+    const zoomPhotoFrame = document.getElementById('zoom-photo-frame');
+    const zoomPhotoCanvas = document.getElementById('zoomPhotoCanvas');
+    const zoomPhotoCtx = zoomPhotoCanvas.getContext('2d');
+    const btnClosePhotoZoom = document.getElementById('btn-close-photo-zoom');
+
+    const modalLantern = document.getElementById('modal-lantern');
+    const lanternStage = document.getElementById('lantern-stage');
+    const lanternImg = document.getElementById('lantern-img');
+    const lanternSvg = document.getElementById('lantern-svg');
+    const clothCover = document.getElementById('cloth-cover');
+    const clothCoverImg = document.getElementById('cloth-cover-img');
+    const clothCoverFallback = document.getElementById('cloth-cover-fallback');
+    const lanternAura = document.getElementById('lantern-aura');
+    const lanternFlame = document.getElementById('lantern-flame');
+    const lanternModalTitle = document.getElementById('lantern-modal-title');
+    const lanternModalDesc = document.getElementById('lantern-modal-desc');
+    const btnLanternAction = document.getElementById('btn-lantern-action');
+    const assetCountBadge = document.getElementById('asset-count-badge');
+    const titleAssetStatus = document.getElementById('title-asset-status');
+    const btnCloseInspect = document.getElementById('btn-close-inspect');
+
+    const chapterOverlay = document.getElementById('chapter-overlay');
+    const endingControls = document.getElementById('ending-controls');
+    const fadeOverlay = document.getElementById('fade-overlay');
+    const bgFileInput = document.getElementById('bg-file-input');
+
+    // -------------------------------------------------------------------------
+    // 5. 오버레이 및 UI 유틸리티
+    // -------------------------------------------------------------------------
+    function showOverlay(el, displayType = 'flex') {
+      el.style.display = displayType;
+      el.style.pointerEvents = 'auto';
+    }
+
+    function hideOverlay(el) {
+      el.style.display = 'none';
+      el.style.pointerEvents = 'none';
+    }
+
+    function setHUDVisible(visible) {
+      hudLayer.classList.toggle('opacity-100', visible);
+      hudLayer.classList.toggle('opacity-0', !visible);
+    }
+
+    function showDialogue(speaker, text, duration = 3500) {
+      if (state.dialogueTimer) {
+        clearTimeout(state.dialogueTimer);
+        state.dialogueTimer = null;
+      }
+      dialogueSpeaker.textContent = speaker || '';
+      dialogueText.textContent = text || '';
+      dialogueLayer.classList.remove('opacity-0');
+      dialogueLayer.classList.add('opacity-100');
+
+      if (duration > 0) {
+        state.dialogueTimer = setTimeout(() => {
+          hideDialogue();
+        }, duration);
+      }
+    }
+
+    function hideDialogue() {
+      if (state.dialogueTimer) {
+        clearTimeout(state.dialogueTimer);
+        state.dialogueTimer = null;
+      }
+      dialogueLayer.classList.remove('opacity-100');
+      dialogueLayer.classList.add('opacity-0');
+    }
+
+    function isAnyModalOpen() {
+      return (
+        modalLock.style.display !== 'none' ||
+        modalInspect.style.display !== 'none' ||
+        modalAlbum.style.display !== 'none' ||
+        modalPhotoZoom.style.display !== 'none' ||
+        modalLantern.style.display !== 'none' ||
+        titleScreen.style.display !== 'none'
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. 다중 에셋 자동 로드 (같은 폴더 자동 탐색 + 다중 파일 선택 일괄 적용)
+    // -------------------------------------------------------------------------
+    function mapAssetKeyByFilename(filename) {
+      const f = filename.toUpperCase();
+      if (f.includes('BG-02') || f.includes('1945')) return 'bg02';
+      if (f.includes('BG-01') || f.includes('ATTIC')) return 'bg01';
+      if (f.includes('CHR-01') || f.includes('HAND_LEFT')) return 'handLeft';
+      if (f.includes('CHR-02') || f.includes('HAND_RIGHT.')) return 'handRight';
+      if (f.includes('CHR-03') || f.includes('HAND_RIGHT_LANTERN')) return 'handRightLantern';
+      if (f.includes('CHR-04') || f.includes('BUTTERFLY')) return 'butterfly';
+      if (f.includes('CHR-05') || f.includes('CROWD')) return 'crowd1945';
+      if (f.includes('OBJ-01') || f.includes('CLOCK')) return 'clock';
+      if (f.includes('OBJ-02') || f.includes('SEWING')) return 'sewing';
+      if (f.includes('OBJ-03') || f.includes('FRAME')) return 'frame';
+      if (f.includes('OBJ-04') || f.includes('LOCK_FRAME')) return 'lockFrame';
+      if (f.includes('OBJ-05') || f.includes('LOCK_SYMBOLS')) return 'lockSymbols';
+      if (f.includes('OBJ-06') || f.includes('OPENED_ALBUM')) return 'boxAlbum';
+      if (f.includes('OBJ-07') || f.includes('CLOTH')) return 'clothCover';
+      if (f.includes('OBJ-09') || f.includes('OBJ-08') || f.includes('LANTERN')) return 'lantern';
+      if (f.includes('OBJ-10') || f.includes('SHARD_01')) return 'shard01';
+      if (f.includes('OBJ-11') || f.includes('SHARD_02')) return 'shard02';
+      if (f.includes('OBJ-12') || f.includes('SHARD_03')) return 'shard03';
+      if (f.includes('PHO-01') || f.includes('PHOTO_01')) return 'pho01';
+      if (f.includes('PHO-02') || f.includes('PHOTO_02')) return 'pho02';
+      if (f.includes('PHO-03') || f.includes('PHOTO_03')) return 'pho03';
+      if (f.includes('PHO-04') || f.includes('PHOTO_04_GIRL_FULL')) return 'pho04';
+      if (f.includes('PHO-05') || f.includes('EMPTY')) return 'pho05';
+      if (f.includes('UI-05') || f.includes('ALBUM_SPREAD')) return 'uiAlbumBg';
+      return null;
+    }
+
+    // 흰색/어두운 단색 배경이 포함된 JPG 캐릭터 스프라이트를 자동 투명화(누끼) 처리
+    function createCutoutCanvas(img, mode = 'white') {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, w, h);
+
+        const imgData = octx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        // 이미 투명 배경인 PNG라면 원본 그대로 사용
+        if (d[3] < 240) return img;
+
+        const bgR = d[0], bgG = d[1], bgB = d[2];
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const isBgPixel = (idx) => {
+          const p = idx * 4;
+          const r = d[p], g = d[p + 1], b = d[p + 2];
+          if (mode === 'white') {
+            return r > 228 && g > 224 && b > 218;
+          } else {
+            // CHR-03 어두운 무채색 배경 제거 (따뜻한 갈색/황동 등불 보호)
+            const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            return dist < 44 && sat < 22;
+          }
+        };
+
+        const enqueue = (x, y) => {
+          const idx = y * w + x;
+          if (!visited[idx] && isBgPixel(idx)) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        };
+
+        // 네 모서리 테두리에서 외곽 배경 플러드 필 시작
+        for (let x = 0; x < w; x++) {
+          enqueue(x, 0);
+          enqueue(x, h - 1);
+        }
+        for (let y = 0; y < h; y++) {
+          enqueue(0, y);
+          enqueue(w - 1, y);
+        }
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const p = idx * 4;
+          d[p + 3] = 0;
+
+          const x = idx % w;
+          const y = (idx - x) / w;
+          if (x > 0) enqueue(x - 1, y);
+          if (x < w - 1) enqueue(x + 1, y);
+          if (y > 0) enqueue(x, y - 1);
+          if (y < h - 1) enqueue(x, y + 1);
+        }
+
+        // CHR-03 등불 손잡이 안쪽 닫힌 어두운 무채색 영역도 부드럽게 투명화
+        if (mode === 'dark') {
+          for (let i = 0; i < w * h; i++) {
+            const p = i * 4;
+            if (d[p + 3] === 0) continue;
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+            const sat = Math.max(r, g, b) - Math.min(r, g, b);
+            if (dist < 28 && sat < 14) {
+              d[p + 3] = 0;
+            }
+          }
+        }
+
+        octx.putImageData(imgData, 0, 0);
+        return off;
+      } catch (e) {
+        return img;
+      }
+    }
+
+    // OBJ-05.png (3x2 문양 시트)를 6개의 정사각형 문양 이미지로 자동 분할
+    function sliceLockSymbols(img) {
+      try {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const colCenters = [0.184, 0.500, 0.816];
+        const rowCenters = [0.272, 0.736];
+        const cropSize = Math.min(iw * 0.228, ih * 0.375);
+        const outSize = 240;
+        const result = [];
+
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const off = document.createElement('canvas');
+            off.width = outSize;
+            off.height = outSize;
+            const octx = off.getContext('2d');
+            const sx = iw * colCenters[c] - cropSize / 2;
+            const sy = ih * rowCenters[r] - cropSize / 2;
+            octx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, outSize, outSize);
+            result.push(off.toDataURL('image/png'));
+          }
+        }
+        return result;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateAssetStatusUI() {
+      const loadedKeys = Object.keys(state.assets).filter(k => !!state.assets[k]);
+      const count = loadedKeys.length;
+      if (count > 0) {
+        assetCountBadge.textContent = String(count);
+        assetCountBadge.classList.remove('hidden');
+        if (titleAssetStatus) titleAssetStatus.textContent = `✓ 에셋 ${count}종이 게임에 연동되었습니다.`;
+      } else {
+        assetCountBadge.classList.add('hidden');
+        if (titleAssetStatus) titleAssetStatus.textContent = '';
+      }
+      syncLanternModalVisual();
+    }
+
+    function registerLoadedImage(key, img) {
+      if (!key) return;
+      let processed = img;
+      if (key === 'handLeft' || key === 'handRight' || key === 'crowd1945') {
+        processed = createCutoutCanvas(img, 'white');
+      } else if (key === 'handRightLantern' || key === 'shard01' || key === 'shard02' || key === 'shard03') {
+        processed = createCutoutCanvas(img, 'dark');
+      } else if (key === 'lockSymbols') {
+        processed = sliceLockSymbols(img);
+      }
+      state.assets[key] = processed;
+      if (key === 'bg01') {
+        state.bgImage = img;
+        state.bgLoaded = true;
+      }
+      if (key === 'lockFrame') {
+        lockCard.classList.add('has-lock-bg');
+        lockCard.style.backgroundImage = `url("${img.src}")`;
+      }
+      if (key === 'lockSymbols') {
+        updateDialUI();
+      }
+      if (key === 'lantern') {
+        lanternImg.src = img.src;
+      }
+      if (key === 'clothCover') {
+        clothCoverImg.src = img.src;
+      }
+      if (key === 'uiAlbumBg') {
+        albumCard.classList.add('has-album-bg');
+        albumCard.style.backgroundImage = `url("${img.src}")`;
+      }
+      updateAssetStatusUI();
+      if (modalAlbum.style.display !== 'none') {
+        renderAlbumPhoto();
+        updateShardSlotButtons();
+      }
+      if (modalPhotoZoom.style.display !== 'none') {
+        renderZoomPhoto();
+      }
+    }
+
+    function tryAutoLoadAsset(key, urls) {
+      let idx = 0;
+      function attempt() {
+        if (idx >= urls.length) return;
+        const img = new Image();
+        img.onload = () => registerLoadedImage(key, img);
+        img.onerror = () => {
+          idx++;
+          attempt();
+        };
+        img.src = urls[idx];
+      }
+      attempt();
+    }
+
+    function autoLoadLocalAssets() {
+      tryAutoLoadAsset('bg01', ['./assets/ep1/bg_01.png']);
+      tryAutoLoadAsset('bg02', ['./assets/common/bg_02.jpg']);
+      tryAutoLoadAsset('handLeft', ['./assets/ep1/chr_01.jpg']);
+      tryAutoLoadAsset('handRight', ['./assets/ep1/chr_02.jpg']);
+      tryAutoLoadAsset('handRightLantern', ['./assets/common/chr_03.png']);
+      tryAutoLoadAsset('butterfly', ['./assets/common/chr_04.png']);
+      tryAutoLoadAsset('crowd1945', ['./assets/ep1/chr_05.png']);
+      tryAutoLoadAsset('clock', ['./assets/ep1/obj_01.jpg']);
+      tryAutoLoadAsset('sewing', ['./assets/ep1/obj_02.jpg']);
+      tryAutoLoadAsset('frame', ['./assets/ep1/obj_03.png']);
+      tryAutoLoadAsset('lockFrame', ['./assets/ep1/obj_04.jpg']);
+      tryAutoLoadAsset('lockSymbols', ['./assets/ep1/obj_05.png']);
+      tryAutoLoadAsset('boxAlbum', ['./assets/ep1/obj_06.jpg']);
+      tryAutoLoadAsset('clothCover', ['./assets/ep1/obj_07.png']);
+      tryAutoLoadAsset('lantern', ['./assets/ep1/obj_09.png']);
+      tryAutoLoadAsset('shard01', ['./assets/ep1/obj_10.jpg']);
+      tryAutoLoadAsset('shard02', ['./assets/ep1/obj_11.jpg']);
+      tryAutoLoadAsset('shard03', ['./assets/ep1/obj_12.png']);
+      tryAutoLoadAsset('pho01', ['./assets/common/pho_01.png']);
+      tryAutoLoadAsset('pho02', ['./assets/common/pho_02.jpg']);
+      tryAutoLoadAsset('pho03', ['./assets/common/pho_03.jpg']);
+      tryAutoLoadAsset('pho04', ['./assets/common/pho_04.jpg']);
+      tryAutoLoadAsset('pho05', ['./assets/common/pho_05.jpg']);
+      tryAutoLoadAsset('uiAlbumBg', ['./assets/common/ui_05.jpg']);
+    }
+
+    bgFileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      files.forEach((file) => {
+        const key = mapAssetKeyByFilename(file.name) || (files.length === 1 ? 'bg01' : null);
+        if (!key) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => registerLoadedImage(key, img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      e.target.value = '';
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. 파티클 초기화
+    // -------------------------------------------------------------------------
+    function initParticles() {
+      state.dustMotes = [];
+      for (let i = 0; i < 42; i++) {
+        state.dustMotes.push({
+          x: 340 + Math.random() * 600,
+          y: 120 + Math.random() * 480,
+          r: 1.2 + Math.random() * 2.4,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -0.15 - Math.random() * 0.25,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      // 둥근 창문 너머로 조용히 내리는 겨울 눈송이
+      state.windowSnow = [];
+      for (let i = 0; i < 36; i++) {
+        state.windowSnow.push({
+          x: 540 + Math.random() * 195,
+          y: 175 + Math.random() * 195,
+          r: 1.0 + Math.random() * 2.1,
+          vx: -0.18 + Math.random() * 0.36,
+          vy: 0.35 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function addRipple(x, y) {
+      state.ripples.push({ x, y, r: 8, maxR: 54, alpha: 0.9 });
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. 씬 흐름 제어 (OP.mp4 -> 0p-title.png 디졸브 -> 일렁이는 다락방 진입 -> S01 ~ S10)
+    // -------------------------------------------------------------------------
+    const opVideoLayer = document.getElementById('op-video-layer');
+    const opVideo = document.getElementById('op-video');
+    const opTitleLayer = document.getElementById('op-title-layer');
+    const btnOpUnmute = document.getElementById('btn-op-unmute');
+    const btnOpSkip = document.getElementById('btn-op-skip');
+    const titleFxCanvas = document.getElementById('title-fx-canvas');
+    const titleFxCtx = titleFxCanvas ? titleFxCanvas.getContext('2d') : null;
+    const rippleTurb = document.getElementById('ripple-turb');
+    const rippleDisp = document.getElementById('ripple-disp');
+
+    let opDissolved = false;
+    let titleTransitionStarted = false;
+    let titleFxRaf = null;
+    const titleMotes = Array.from({ length: 30 }, () => ({
+      x: Math.random() * LOGICAL_W,
+      y: Math.random() * LOGICAL_H,
+      r: 1.0 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: -0.18 - Math.random() * 0.34,
+      phase: Math.random() * Math.PI * 2
+    }));
+    const titleRipples = [];
+
+    function startTitleFxLoop() {
+      if (titleFxRaf || !titleFxCtx) return;
+      const step = (ts) => {
+        if (titleScreen.style.display === 'none') {
+          titleFxRaf = null;
+          return;
+        }
+        const t = ts * 0.001;
+        titleFxCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // 타이틀 화면에 떠다니는 은은한 금빛 먼지
+        if (opDissolved) {
+          titleMotes.forEach((m) => {
+            m.x += m.vx + Math.sin(t * 1.1 + m.phase) * 0.14;
+            m.y += m.vy;
+            if (m.y < -10) { m.y = LOGICAL_H + 10; m.x = Math.random() * LOGICAL_W; }
+            const a = (0.18 + 0.28 * Math.sin(t * 2.4 + m.phase)) * (titleTransitionStarted ? 0.5 : 1);
+            titleFxCtx.fillStyle = `rgba(255, 232, 168, ${Math.max(0.02, a).toFixed(2)})`;
+            titleFxCtx.beginPath();
+            titleFxCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            titleFxCtx.fill();
+          });
+        }
+
+        // 터치 지점에서 바깥으로 일렁이며 퍼지는 기억의 파동 링
+        for (let i = titleRipples.length - 1; i >= 0; i--) {
+          const rp = titleRipples[i];
+          if (rp.delay > 0) { rp.delay -= 16; continue; }
+          rp.progress = Math.min(1, rp.progress + 0.0145);
+          const ease = 1 - Math.pow(1 - rp.progress, 2.2);
+          const radius = rp.startR + ease * rp.maxR;
+          const alpha = Math.sin(rp.progress * Math.PI) * rp.peakAlpha;
+
+          titleFxCtx.save();
+          const grad = titleFxCtx.createRadialGradient(rp.x, rp.y, Math.max(2, radius - 34), rp.x, rp.y, radius + 24);
+          grad.addColorStop(0, 'rgba(255, 224, 138, 0)');
+          grad.addColorStop(0.55, `rgba(255, 238, 178, ${(alpha * 0.55).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 210, 120, 0)');
+          titleFxCtx.fillStyle = grad;
+          titleFxCtx.beginPath();
+          titleFxCtx.arc(rp.x, rp.y, radius + 24, 0, Math.PI * 2);
+          titleFxCtx.fill();
+
+          titleFxCtx.strokeStyle = `rgba(255, 244, 206, ${alpha.toFixed(3)})`;
+          titleFxCtx.lineWidth = Math.max(1.2, 4.2 * (1 - rp.progress));
+          titleFxCtx.beginPath();
+          titleFxCtx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
+          titleFxCtx.stroke();
+          titleFxCtx.restore();
+
+          if (rp.progress >= 1) titleRipples.splice(i, 1);
+        }
+
+        titleFxRaf = requestAnimationFrame(step);
+      };
+      titleFxRaf = requestAnimationFrame(step);
+    }
+
+    function dissolveOpToTitle() {
+      if (opDissolved) return;
+      opDissolved = true;
+      opTitleLayer.classList.add('visible');
+      opVideoLayer.classList.add('dissolve-out');
+      startTitleFxLoop();
+
+      // OP 오디오가 켜져 있으면 디졸브에 맞춰 부드럽게 페이드아웃
+      if (opVideo && !opVideo.paused && !opVideo.muted) {
+        const startVol = opVideo.volume;
+        const t0 = performance.now();
+        const fadeStep = (now) => {
+          const p = Math.min(1, (now - t0) / 1150);
+          try { opVideo.volume = Math.max(0, startVol * (1 - p)); } catch (_) {}
+          if (p < 1 && !opVideo.paused) requestAnimationFrame(fadeStep);
+          else { try { opVideo.pause(); } catch (_) {} }
+        };
+        requestAnimationFrame(fadeStep);
+      } else {
+        setTimeout(() => { try { opVideo.pause(); } catch (_) {} }, 1350);
+      }
+
+      setTimeout(() => {
+        opVideoLayer.style.display = 'none';
+      }, 1450);
+
+      if (window.BgmManager) {
+        BgmManager.resumeAfterVideo('BGM-01', 1600);
+      }
+    }
+
+    function initOpeningSequence() {
+      opDissolved = false;
+      titleTransitionStarted = false;
+      if (!opVideo) {
+        dissolveOpToTitle();
+        return;
+      }
+
+      opVideo.volume = 1;
+      opVideo.muted = false;
+      btnOpUnmute.classList.add('hidden');
+      if (window.BgmManager) BgmManager.pauseForVideo(200);
+
+      const p = opVideo.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          // 브라우저 자동재생 정책으로 소리 포함 재생이 차단되면 음소거 자동재생 + 소리 켜기 버튼 표시
+          opVideo.muted = true;
+          btnOpUnmute.classList.remove('hidden');
+          const p2 = opVideo.play();
+          if (p2 && typeof p2.catch === 'function') {
+            p2.catch(() => dissolveOpToTitle());
+          }
+        });
+      }
+    }
+
+    if (opVideo) {
+      opVideo.addEventListener('timeupdate', () => {
+        if (!opDissolved && opVideo.duration && isFinite(opVideo.duration)) {
+          if (opVideo.duration - opVideo.currentTime <= 1.15) {
+            dissolveOpToTitle();
+          }
+        }
+      });
+      opVideo.addEventListener('ended', dissolveOpToTitle);
+      opVideo.addEventListener('error', dissolveOpToTitle);
+    }
+
+    if (btnOpSkip) {
+      btnOpSkip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.unlock();
+        sfx.playTap();
+        dissolveOpToTitle();
+      });
+    }
+
+    if (btnOpUnmute) {
+      btnOpUnmute.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.unlock();
+        opVideo.muted = false;
+        opVideo.volume = 1;
+        btnOpUnmute.classList.add('hidden');
+      });
+    }
+
+    function startPrologue(e) {
+      if (!opDissolved || titleTransitionStarted) return;
+      titleTransitionStarted = true;
+
+      sfx.unlock();
+      sfx.playChime(0);
+      sfx.playWind(2.2);
+      if (window.BgmManager) BgmManager.play('BGM-01');
+
+      // 터치 지점 계산 (1280x720 논리 좌표)
+      let tx = LOGICAL_W * 0.5;
+      let ty = LOGICAL_H * 0.5;
+      if (e && typeof e.clientX === 'number') {
+        const rect = titleScreen.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          tx = ((e.clientX - rect.left) / rect.width) * LOGICAL_W;
+          ty = ((e.clientY - rect.top) / rect.height) * LOGICAL_H;
+        }
+      }
+
+      // 터치한 위치에서 일렁이며 퍼지는 4중 기억 파동 생성
+      [
+        { delay: 0,   maxR: 780, peakAlpha: 0.90 },
+        { delay: 110, maxR: 680, peakAlpha: 0.72 },
+        { delay: 230, maxR: 560, peakAlpha: 0.52 },
+        { delay: 360, maxR: 440, peakAlpha: 0.36 }
+      ].forEach((cfg) => {
+        titleRipples.push({
+          x: tx, y: ty,
+          startR: 18,
+          maxR: cfg.maxR,
+          peakAlpha: cfg.peakAlpha,
+          delay: cfg.delay,
+          progress: 0
+        });
+      });
+
+      // 아래 실제 다락방(S01) 장면을 미리 깨워 일렁임 너머로 자연스럽게 드러나게 함
+      state.scene = 'S01';
+      titleScreen.style.pointerEvents = 'none';
+      titleScreen.style.background = 'transparent';
+      opTitleLayer.style.pointerEvents = 'none';
+      opTitleLayer.style.transition = 'none';
+      opTitleLayer.style.filter = 'url(#memory-ripple-filter)';
+      canvas.style.filter = 'url(#memory-ripple-filter)';
+
+      const startTime = performance.now();
+      const duration = 1350;
+
+      function animateShimmer(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        // 수면 위를 건드린 듯 일렁였다가 잔잔해지는 곡선
+        const waveEnvelope = Math.sin(t * Math.PI);
+        const dispScale = waveEnvelope * waveEnvelope * 48;
+        const freqX = 0.011 + Math.sin(t * Math.PI * 3.0) * 0.0055 + t * 0.006;
+        const freqY = 0.019 + Math.cos(t * Math.PI * 2.5) * 0.0065 + t * 0.012;
+
+        if (rippleTurb) rippleTurb.setAttribute('baseFrequency', `${freqX.toFixed(4)} ${freqY.toFixed(4)}`);
+        if (rippleDisp) rippleDisp.setAttribute('scale', dispScale.toFixed(1));
+
+        // 0p-title 레이어가 물결치며 살짝 커지고 투명하게 녹아듦
+        const fadeT = Math.max(0, Math.min(1, (t - 0.06) / 0.72));
+        const easeFade = fadeT * fadeT * (3 - 2 * fadeT);
+        opTitleLayer.style.opacity = String(1 - easeFade);
+        opTitleLayer.style.transform = `scale(${(1 + easeFade * 0.085).toFixed(4)})`;
+
+        if (t < 1) {
+          requestAnimationFrame(animateShimmer);
+        } else {
+          if (rippleDisp) rippleDisp.setAttribute('scale', '0');
+          canvas.style.filter = '';
+          opTitleLayer.style.filter = '';
+          hideOverlay(titleScreen);
+          setHUDVisible(true);
+          showDialogue('루', '"여기에 이런 곳이 있었네?"', 3500);
+        }
+      }
+
+      requestAnimationFrame(animateShimmer);
+    }
+
+    // 다락방 사물 확대 조사 팝업 (벽시계 I:🌙 / 재봉틀 II:🦋 / 벽면 액자 III:☀️ / 상자 위 사진첩 OBJ-06)
+    function drawCoverImage(c, img, w, h) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      c.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    function openInspectModal(type) {
+      sfx.playTap();
+      const w = inspectCanvas.width;
+      const h = inspectCanvas.height;
+      inspectCtx.clearRect(0, 0, w, h);
+      state.pendingAlbumAfterInspect = false;
+      btnCloseInspect.textContent = '방으로 돌아가기';
+
+      if (type === 'clock') {
+        inspectSub.textContent = 'OBJECT INSPECT · 벽시계';
+        inspectTitle.textContent = '멈춰 버린 오래된 벽시계';
+        inspectDesc.textContent = '';
+        inspectDesc.style.display = 'none';
+        if (state.assets.clock) {
+          drawCoverImage(inspectCtx, state.assets.clock, w, h);
+        } else {
+          // 폴백 벽시계 일러스트
+          inspectCtx.save();
+          inspectCtx.scale(w / 480, h / 270);
+          const fw = 480, fh = 270;
+          inspectCtx.fillStyle = '#2b2016';
+          inspectCtx.fillRect(0, 0, fw, fh);
+          inspectCtx.fillStyle = '#5c4128';
+          inspectCtx.beginPath();
+          inspectCtx.arc(fw / 2, fh / 2, 108, 0, Math.PI * 2);
+          inspectCtx.fill();
+          inspectCtx.fillStyle = '#efe1c4';
+          inspectCtx.beginPath();
+          inspectCtx.arc(fw / 2, fh / 2, 90, 0, Math.PI * 2);
+          inspectCtx.fill();
+          inspectCtx.strokeStyle = '#3c2818';
+          inspectCtx.lineWidth = 4;
+          inspectCtx.beginPath();
+          inspectCtx.moveTo(fw / 2, fh / 2);
+          inspectCtx.lineTo(fw / 2 - 36, fh / 2 - 22);
+          inspectCtx.moveTo(fw / 2, fh / 2);
+          inspectCtx.lineTo(fw / 2 + 52, fh / 2 - 28);
+          inspectCtx.stroke();
+          inspectCtx.fillStyle = '#3b2615';
+          inspectCtx.fillRect(fw / 2 - 58, fh / 2 + 32, 116, 34);
+          inspectCtx.fillStyle = '#ffd573';
+          inspectCtx.font = 'bold 22px serif';
+          inspectCtx.textAlign = 'center';
+          inspectCtx.textBaseline = 'middle';
+          inspectCtx.fillText('I : 🌙', fw / 2, fh / 2 + 50);
+          inspectCtx.restore();
+        }
+      } else if (type === 'sewing') {
+        inspectSub.textContent = 'OBJECT INSPECT · 재봉틀';
+        inspectTitle.textContent = '오래된 검은 철제 재봉틀';
+        inspectDesc.textContent = '';
+        inspectDesc.style.display = 'none';
+        if (state.assets.sewing) {
+          drawCoverImage(inspectCtx, state.assets.sewing, w, h);
+        } else {
+          inspectCtx.save();
+          inspectCtx.scale(w / 480, h / 270);
+          inspectCtx.fillStyle = '#261e17';
+          inspectCtx.fillRect(0, 0, 480, 270);
+          inspectCtx.fillStyle = '#383430';
+          inspectCtx.fillRect(80, 175, 320, 42);
+          inspectCtx.fillRect(280, 75, 76, 105);
+          inspectCtx.fillRect(110, 75, 220, 40);
+          inspectCtx.fillStyle = '#b9934c';
+          inspectCtx.fillRect(265, 115, 104, 42);
+          inspectCtx.fillStyle = '#2d1c0c';
+          inspectCtx.font = 'bold 22px serif';
+          inspectCtx.textAlign = 'center';
+          inspectCtx.textBaseline = 'middle';
+          inspectCtx.fillText('II : 🦋', 317, 137);
+          inspectCtx.restore();
+        }
+      } else if (type === 'frames') {
+        inspectSub.textContent = 'OBJECT INSPECT · 벽면 액자';
+        inspectTitle.textContent = '사진이 사라진 빈 액자';
+        inspectDesc.textContent = '';
+        inspectDesc.style.display = 'none';
+        if (state.assets.frame) {
+          drawCoverImage(inspectCtx, state.assets.frame, w, h);
+        } else {
+          inspectCtx.save();
+          inspectCtx.scale(w / 480, h / 270);
+          inspectCtx.fillStyle = '#2b241d';
+          inspectCtx.fillRect(0, 0, 480, 270);
+          inspectCtx.strokeStyle = '#6f5133';
+          inspectCtx.lineWidth = 22;
+          inspectCtx.strokeRect(75, 35, 330, 200);
+          inspectCtx.fillStyle = '#4a433b';
+          inspectCtx.fillRect(86, 46, 308, 178);
+          inspectCtx.fillStyle = '#3b2615';
+          inspectCtx.fillRect(170, 24, 140, 34);
+          inspectCtx.fillStyle = '#ffd573';
+          inspectCtx.font = 'bold 22px serif';
+          inspectCtx.textAlign = 'center';
+          inspectCtx.textBaseline = 'middle';
+          inspectCtx.fillText('III : ☀️', 240, 41);
+          inspectCtx.restore();
+        }
+      } else if (type === 'boxAlbum') {
+        inspectSub.textContent = 'S02 → S03 · 오래된 사진첩 발견';
+        inspectTitle.textContent = '상자 안에서 찾은 낡은 사진첩';
+        inspectDesc.textContent = '자물쇠가 풀린 상자에서 먼지 쌓인 붉은 가죽 사진첩이 모습을 드러냈다.';
+        inspectDesc.style.display = 'block';
+        state.pendingAlbumAfterInspect = true;
+        btnCloseInspect.textContent = '사진첩 펼쳐 보기';
+        if (state.assets.boxAlbum) {
+          drawCoverImage(inspectCtx, state.assets.boxAlbum, w, h);
+        } else {
+          inspectCtx.save();
+          inspectCtx.scale(w / 480, h / 270);
+          inspectCtx.fillStyle = '#251c14';
+          inspectCtx.fillRect(0, 0, 480, 270);
+          inspectCtx.fillStyle = '#5c4028';
+          inspectCtx.fillRect(60, 120, 360, 120);
+          inspectCtx.fillStyle = '#7d2a2f';
+          inspectCtx.beginPath();
+          inspectCtx.moveTo(155, 85);
+          inspectCtx.lineTo(325, 72);
+          inspectCtx.lineTo(345, 145);
+          inspectCtx.lineTo(175, 160);
+          inspectCtx.closePath();
+          inspectCtx.fill();
+          inspectCtx.restore();
+        }
+      }
+
+      showOverlay(modalInspect, 'flex');
+    }
+
+    function openLockModal() {
+      sfx.playWoodCreak();
+      lockFeedback.textContent = '';
+      updateDialUI();
+      showOverlay(modalLock, 'flex');
+    }
+
+    function updateDialUI() {
+      const symbolImgs = state.assets.lockSymbols;
+      document.querySelectorAll('.dial-btn').forEach((btn) => {
+        const idx = Number(btn.dataset.dial);
+        const val = state.dialValues[idx];
+        const symEl = btn.querySelector('.dial-symbol');
+        const imgEl = btn.querySelector('.dial-symbol-img');
+
+        if (symbolImgs && symbolImgs[val] && imgEl) {
+          imgEl.src = symbolImgs[val];
+          imgEl.classList.remove('hidden');
+          if (symEl) symEl.classList.add('hidden');
+        } else {
+          if (imgEl) imgEl.classList.add('hidden');
+          if (symEl) {
+            symEl.classList.remove('hidden');
+            symEl.textContent = DIAL_SYMBOLS[val];
+          }
+        }
+      });
+    }
+
+    function renderAlbumPhoto() {
+      drawPhotoToCanvas(albumPhotoCtx, albumPhotoCanvas.width, albumPhotoCanvas.height);
+    }
+
+    function renderZoomPhoto() {
+      drawPhotoToCanvas(zoomPhotoCtx, zoomPhotoCanvas.width, zoomPhotoCanvas.height);
+    }
+
+    function openAlbumModal(pageIndex = null) {
+      sfx.playPaper();
+      albumBadge.classList.add('hidden');
+      if (typeof pageIndex === 'number') {
+        state.albumPage = Math.max(0, Math.min(ALBUM_PAGES.length - 1, pageIndex));
+      }
+      renderAlbumModal();
+      showOverlay(modalAlbum, 'flex');
+    }
+
+    function updateShardSlotButtons() {
+      const shardKeys = ['shard01', 'shard02', 'shard03'];
+      document.querySelectorAll('.frag-slot').forEach((btn) => {
+        const idx = Number(btn.dataset.slot);
+        const placed = !!state.placedShards[idx];
+        const shardAsset = state.assets[shardKeys[idx]];
+
+        if (placed) {
+          btn.className = 'frag-slot w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-solid border-amber-200 bg-amber-400/35 text-amber-50 flex flex-col items-center justify-center text-[11px] sm:text-xs font-bold shadow-lg overflow-hidden transition';
+          if (shardAsset) {
+            const src = typeof shardAsset.toDataURL === 'function' ? shardAsset.toDataURL('image/png') : shardAsset.src;
+            btn.innerHTML = `<img src="${src}" alt="기억 조각 ${idx + 1}" class="w-full h-full object-contain p-1 pointer-events-none select-none" />`;
+          } else {
+            btn.innerHTML = `<span class="text-xl sm:text-2xl mb-0.5">🌟</span><span>복원됨</span>`;
+          }
+        } else {
+          btn.className = 'frag-slot w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-dashed border-amber-300 bg-amber-950/60 text-amber-200 flex flex-col items-center justify-center text-[11px] sm:text-xs font-semibold active:scale-95 transition';
+          btn.innerHTML = `<span class="text-xl sm:text-2xl mb-0.5">✨</span><span>조각 ${idx + 1}</span>`;
+        }
+      });
+    }
+
+    function renderAlbumModal() {
+      const isRestoreMode = (state.scene === 'S07' && getCollectedShardCount() === 3 && !state.doorOpened);
+      const isDoorMode = (state.scene === 'S08' || state.doorOpened);
+      const isS04Mode = (state.scene === 'S04');
+
+      if (isDoorMode) {
+        albumSubtitle.textContent = 'S08 · 기억의 문';
+        albumTitle.textContent = '빛나는 사진 속 세계';
+      } else if (isRestoreMode) {
+        albumSubtitle.textContent = 'S07 · 기억의 조각';
+        albumTitle.textContent = '사라진 기억 맞추기';
+      } else {
+        albumSubtitle.textContent = 'OLD PHOTO ALBUM';
+        albumTitle.textContent = '오래된 사진첩';
+      }
+
+      albumSlotsOverlay.classList.toggle('hidden', !isRestoreMode);
+      if (isRestoreMode) {
+        updateShardSlotButtons();
+      }
+
+      albumPortalOverlay.classList.toggle('hidden', !isDoorMode);
+
+      const hideNav = isRestoreMode || isDoorMode || isS04Mode;
+      albumNav.classList.toggle('hidden', hideNav);
+      btnCloseAlbum.classList.toggle('hidden', isS04Mode);
+
+      albumPageNum.textContent = `${state.albumPage + 1} / ${ALBUM_PAGES.length}`;
+      btnPrevPage.disabled = state.albumPage <= 0;
+      btnNextPage.disabled = state.albumPage >= ALBUM_PAGES.length - 1;
+
+      renderAlbumPhoto();
+
+      if (state.s03AutoZoomTimer) {
+        clearTimeout(state.s03AutoZoomTimer);
+        state.s03AutoZoomTimer = null;
+      }
+      // S03에서 마지막 4번째 페이지(소녀 가족사진)에 도달하면 잠시 후 자동으로 확대하며 S04 연출 시작
+      if (state.scene === 'S03' && state.albumPage === ALBUM_PAGES.length - 1 && modalPhotoZoom.style.display === 'none') {
+        showDialogue('루', '"어……? 이 마지막 사진, 자세히 들여다볼까?"', 2400);
+        state.s03AutoZoomTimer = setTimeout(() => {
+          state.s03AutoZoomTimer = null;
+          if (state.scene === 'S03' && state.albumPage === ALBUM_PAGES.length - 1 && modalAlbum.style.display !== 'none' && modalPhotoZoom.style.display === 'none') {
+            openPhotoZoom();
+          }
+        }, 1200);
+      }
+    }
+
+    function drawPhotoToCanvas(c, w, h) {
+      c.clearRect(0, 0, w, h);
+
+      const isDoor = (state.scene === 'S08' || state.doorOpened);
+      const isGirlPage = (state.albumPage === ALBUM_PAGES.length - 1);
+      // S04 진행 중이거나 S04 이후(S05~S07)에 4번째 페이지를 볼 때는 PHO-05(얼굴 소멸본) 상태 유지
+      const isS04Dissolving = (state.scene === 'S04' && state.s04Step >= 1 && isGirlPage);
+      const isPostS04Empty = (state.scene !== 'S03' && state.scene !== 'S04' && state.s04Step >= 1 && isGirlPage);
+      const isS04Fade = isS04Dissolving || isPostS04Empty;
+
+      if (isDoor) {
+        if (state.assets.bg02) {
+          drawCoverImage(c, state.assets.bg02, w, h);
+        } else {
+          const sky = c.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, '#6ba6d9');
+          sky.addColorStop(0.55, '#f6d186');
+          sky.addColorStop(1, '#d89b55');
+          c.fillStyle = sky;
+          c.fillRect(0, 0, w, h);
+          c.fillStyle = '#5c4128';
+          c.fillRect(0, h * 0.52, w * 0.25, h * 0.48);
+          c.fillRect(w * 0.75, h * 0.48, w * 0.25, h * 0.52);
+          c.fillStyle = '#ffe58f';
+          c.fillRect(34, h * 0.62, 32, 36);
+          c.fillRect(w - 74, h * 0.58, 34, 38);
+        }
+        // 팝업 종이 테두리 레이어 연출
+        c.strokeStyle = 'rgba(255, 240, 200, 0.85)';
+        c.lineWidth = 8;
+        c.strokeRect(10, 10, w - 20, h - 20);
+        c.strokeStyle = 'rgba(255, 215, 130, 0.55)';
+        c.lineWidth = 4;
+        c.strokeRect(24, 24, w - 48, h - 48);
+        return;
+      }
+
+      // 커스텀 사진첩 이미지가 로드되어 있으면 우선 표시
+      const assetMap = ['pho01', 'pho02', 'pho03', 'pho04'];
+      const basePhoto = state.assets[assetMap[state.albumPage]];
+
+      if (basePhoto) {
+        drawCoverImage(c, basePhoto, w, h);
+
+        if (isS04Fade) {
+          const alpha = isPostS04Empty ? 1 : Math.max(0, Math.min(1, state.s04DissolveAlpha));
+          if (state.assets.pho05) {
+            // PHO-04 → PHO-05 부드러운 크로스페이드 디졸브
+            c.save();
+            c.globalAlpha = alpha;
+            drawCoverImage(c, state.assets.pho05, w, h);
+            c.restore();
+          } else {
+            // PHO-05가 없을 때도 얼굴이 빈 종이처럼 지워지는 연출
+            const scaleR = w / 480;
+            const faceWipes = [
+              { x: w * 0.5,  y: h * 0.34, r: 64 * scaleR },
+              { x: w * 0.22, y: h * 0.44, r: 58 * scaleR },
+              { x: w * 0.74, y: h * 0.38, r: 60 * scaleR }
+            ];
+            c.save();
+            c.globalAlpha = alpha;
+            faceWipes.forEach((fw) => {
+              const g = c.createRadialGradient(fw.x, fw.y, 6 * scaleR, fw.x, fw.y, fw.r);
+              g.addColorStop(0, 'rgba(246, 238, 222, 0.98)');
+              g.addColorStop(0.55, 'rgba(242, 232, 212, 0.85)');
+              g.addColorStop(1, 'rgba(242, 232, 212, 0)');
+              c.fillStyle = g;
+              c.beginPath();
+              c.arc(fw.x, fw.y, fw.r, 0, Math.PI * 2);
+              c.fill();
+            });
+            c.fillStyle = 'rgba(244, 236, 218, 0.32)';
+            c.fillRect(0, 0, w, h);
+            c.restore();
+          }
+
+          // 지워지는 얼굴 주변에서 위로 피어오르는 따뜻한 빛 입자 (S04 진행 중)
+          if (isS04Dissolving) {
+            const sx = w / 480;
+            const sy = h / 340;
+            state.s04LightSpecks.forEach((sp) => {
+              c.save();
+              c.fillStyle = `rgba(255, 240, 185, ${(sp.alpha * alpha).toFixed(2)})`;
+              c.beginPath();
+              c.arc(sp.x * sx, sp.y * sy, sp.r * sx, 0, Math.PI * 2);
+              c.fill();
+              c.restore();
+            });
+          }
+        }
+        return;
+      }
+
+      // 폴백 빈티지 흑백/세피아 사진 일러스트
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#cfc2aa');
+      bg.addColorStop(1, '#8c7a62');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      const pageType = ALBUM_PAGES[state.albumPage].type;
+      c.save();
+      c.scale(w / 480, h / 340);
+      const fw = 480, fh = 340;
+      c.fillStyle = '#473c30';
+      if (pageType === 'street') {
+        c.fillRect(0, fh * 0.62, fw, fh * 0.38);
+        for (let i = 0; i < 9; i++) {
+          const px = 55 + i * 46;
+          c.beginPath(); c.arc(px, fh * 0.62, 13, 0, Math.PI * 2); c.fill();
+          c.fillRect(px - 10, fh * 0.65, 20, 48);
+          c.strokeStyle = '#3b3024'; c.lineWidth = 2.5;
+          c.beginPath(); c.moveTo(px + 8, fh * 0.62); c.lineTo(px + 18, fh * 0.42); c.stroke();
+          c.fillStyle = '#f2ead8';
+          c.fillRect(px + 18, fh * 0.42, 24, 16);
+          c.fillStyle = '#473c30';
+        }
+      } else if (pageType === 'station') {
+        c.fillRect(0, fh * 0.68, fw, fh * 0.32);
+        c.fillRect(60, fh * 0.38, 220, 100);
+        c.fillStyle = '#2d241c';
+        c.fillRect(90, fh * 0.25, 34, 48);
+        c.fillStyle = 'rgba(245, 238, 222, 0.65)';
+        c.beginPath(); c.arc(125, fh * 0.2, 28, 0, Math.PI * 2); c.arc(165, fh * 0.16, 34, 0, Math.PI * 2); c.fill();
+      } else if (pageType === 'school') {
+        c.fillRect(0, fh * 0.7, fw, fh * 0.3);
+        c.fillRect(85, fh * 0.44, 240, 88);
+        c.fillRect(350, fh * 0.22, 28, 160);
+        c.fillStyle = '#d9ccb2';
+        for (let i = 0; i < 5; i++) {
+          c.fillRect(105 + i * 42, fh * 0.52, 24, 34);
+        }
+      } else {
+        // 소녀가 있는 가족사진
+        c.fillStyle = '#5c4e3e';
+        c.fillRect(0, fh * 0.68, fw, fh * 0.32);
+        [140, 340].forEach((gx) => {
+          c.fillStyle = '#4b3f32';
+          c.beginPath(); c.arc(gx, fh * 0.43, 28, 0, Math.PI * 2); c.fill();
+          c.fillRect(gx - 30, fh * 0.51, 60, 110);
+        });
+        c.fillStyle = '#3a2f24';
+        c.beginPath(); c.arc(fw / 2, fh * 0.46, 34, 0, Math.PI * 2); c.fill();
+        c.fillStyle = isS04Fade ? '#f2e8d2' : '#e5d6bc';
+        c.beginPath(); c.arc(fw / 2, fh * 0.48, 26, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#3a2f24';
+        c.fillRect(fw / 2 - 28, fh * 0.56, 56, 105);
+
+        if (!isS04Fade) {
+          c.fillStyle = '#2d231a';
+          c.beginPath();
+          c.arc(fw / 2 - 9, fh * 0.47, 3, 0, Math.PI * 2);
+          c.arc(fw / 2 + 9, fh * 0.47, 3, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = '#2d231a';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(fw / 2, fh * 0.51, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+          c.stroke();
+        }
+      }
+
+      if (isS04Fade) {
+        const wipe = c.createRadialGradient(fw / 2, fh * 0.48, 12, fw / 2, fh * 0.48, 210);
+        wipe.addColorStop(0, 'rgba(246, 238, 220, 0.96)');
+        wipe.addColorStop(0.55, 'rgba(242, 232, 210, 0.72)');
+        wipe.addColorStop(1, 'rgba(242, 232, 210, 0.25)');
+        c.fillStyle = wipe;
+        c.fillRect(0, 0, fw, fh);
+      }
+
+      const vig = c.createRadialGradient(fw / 2, fh / 2, fw * 0.25, fw / 2, fh / 2, fw * 0.65);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(30,20,12,0.52)');
+      c.fillStyle = vig;
+      c.fillRect(0, 0, fw, fh);
+      c.restore();
+    }
+
+    // 사진 크게 확대 모달 열기 / 닫기 (PHO-01 ~ PHO-05 공통)
+    function openPhotoZoom() {
+      sfx.playPaper();
+      btnClosePhotoZoom.classList.toggle('hidden', state.scene === 'S04');
+      renderZoomPhoto();
+      showOverlay(modalPhotoZoom, 'flex');
+
+      // S03에서 4번째 사진(PHO-04)을 크게 확대하면 즉시 S04 얼굴 소멸 연출 시작
+      if (state.scene === 'S03' && state.albumPage === ALBUM_PAGES.length - 1) {
+        triggerS04Mystery();
+      }
+    }
+
+    function closePhotoZoom() {
+      if (state.scene === 'S04') return;
+      sfx.playTap();
+      hideOverlay(modalPhotoZoom);
+    }
+
+    // S04: 사라지는 얼굴들 & 루의 손 반투명화 시네마틱 (크게 확대된 상태에서 바로 진행)
+    function startS04DissolveAnimation() {
+      if (state.s04DissolveRaf) cancelAnimationFrame(state.s04DissolveRaf);
+      state.s04DissolveAlpha = 0;
+      state.s04LightSpecks = Array.from({ length: 34 }, () => ({
+        x: 90 + Math.random() * 300,
+        y: 80 + Math.random() * 190,
+        r: 1.5 + Math.random() * 2.8,
+        vy: 0.4 + Math.random() * 0.9,
+        alpha: 0.4 + Math.random() * 0.6
+      }));
+
+      const startTime = performance.now();
+      const duration = 2000;
+
+      function step(now) {
+        if (state.scene !== 'S04' || modalPhotoZoom.style.display === 'none') {
+          state.s04DissolveRaf = null;
+          return;
+        }
+        const t = Math.min(1, (now - startTime) / duration);
+        state.s04DissolveAlpha = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+        state.s04LightSpecks.forEach((sp) => {
+          sp.y -= sp.vy;
+          if (sp.y < 20) sp.y = 260;
+        });
+
+        renderZoomPhoto();
+        renderAlbumPhoto();
+        if (t < 1 || modalPhotoZoom.style.display !== 'none') {
+          state.s04DissolveRaf = requestAnimationFrame(step);
+        }
+      }
+
+      state.s04DissolveRaf = requestAnimationFrame(step);
+    }
+
+    function triggerS04Mystery() {
+      if (state.scene !== 'S03') return;
+      state.scene = 'S04';
+      state.s04Step = 0;
+      state.s04DissolveAlpha = 0;
+      sfx.playEerieDrone(4.8);
+
+      btnClosePhotoZoom.classList.add('hidden');
+      zoomPhotoFrame.classList.add('tremor-active');
+      setHUDVisible(false);
+      renderAlbumModal();
+      renderZoomPhoto();
+
+      const t1 = setTimeout(() => {
+        zoomPhotoFrame.classList.remove('tremor-active');
+        state.s04Step = 1;
+        sfx.playPaper();
+        startS04DissolveAnimation();
+        showDialogue('루', '"어……? 사진 속 얼굴들이 사라지고 있어……!"', 2900);
+      }, 650);
+
+      const t2 = setTimeout(() => {
+        if (state.s04DissolveRaf) {
+          cancelAnimationFrame(state.s04DissolveRaf);
+          state.s04DissolveRaf = null;
+        }
+        hideOverlay(modalPhotoZoom);
+        hideOverlay(modalAlbum);
+        state.handsLift = 1;
+        state.handAlpha = 0.34;
+        showDialogue('루', '"내 손이 왜 이러지? 나도…… 사라지는 거야?"', 3200);
+      }, 3600);
+
+      const t3 = setTimeout(() => {
+        state.handsLift = 0;
+        enterS05Butterfly();
+      }, 6900);
+
+      state.s04Timers = [t1, t2, t3];
+    }
+
+    // S05: 종이 나비의 등장
+    function enterS05Butterfly() {
+      state.scene = 'S05';
+      state.butterfly.active = true;
+      state.butterfly.x = 220;
+      state.butterfly.y = 430;
+      state.butterfly.targetX = HOTSPOTS.cloth.x;
+      state.butterfly.targetY = HOTSPOTS.cloth.y - 75;
+
+      setHUDVisible(true);
+      btnAlbum.classList.remove('hidden');
+      sfx.playChime(0);
+      showDialogue('루', '"너…… 나를 안내하는 거야?"', 3800);
+    }
+
+    // S06: 잠든 등불
+    function syncLanternModalVisual() {
+      const hasImg = !!state.assets.lantern;
+      lanternImg.classList.toggle('hidden', !hasImg);
+      lanternSvg.classList.toggle('hidden', hasImg);
+
+      const hasCloth = !!state.assets.clothCover;
+      clothCoverImg.classList.toggle('hidden', !hasCloth);
+      clothCoverFallback.classList.toggle('hidden', hasCloth);
+      if (hasCloth) {
+        clothCover.classList.remove('from-[#cbb591]', 'via-[#b49a73]', 'to-[#8f7551]');
+        clothCover.classList.add('from-[#2a2118]', 'via-[#1e1711]', 'to-[#15100c]');
+      }
+
+      if (hasImg) {
+        if (state.lanternModalStep >= 2) {
+          lanternImg.style.filter = 'brightness(1.12) drop-shadow(0 0 22px rgba(255, 190, 75, 0.9))';
+          lanternImg.style.transform = 'translateY(-6px) scale(1.04)';
+        } else {
+          lanternImg.style.filter = 'brightness(0.38) saturate(0.45) contrast(1.1)';
+          lanternImg.style.transform = 'translateY(0px) scale(1)';
+        }
+      }
+    }
+
+    function openLanternModal() {
+      sfx.playTap();
+      state.lanternModalStep = 0;
+      clothCover.style.opacity = '1';
+      clothCover.style.transform = 'translateX(0)';
+      clothCover.style.pointerEvents = 'auto';
+      lanternAura.setAttribute('opacity', '0');
+      lanternFlame.setAttribute('opacity', '0');
+      lanternModalTitle.textContent = '천으로 덮인 물건';
+      lanternModalDesc.textContent = '종이 나비가 천 위에 살포시 내려앉았다.';
+      btnLanternAction.textContent = '천 걷어내기';
+      syncLanternModalVisual();
+      showOverlay(modalLantern, 'flex');
+    }
+
+    function advanceLanternModal() {
+      if (state.lanternModalStep === 0) {
+        state.lanternModalStep = 1;
+        sfx.playPaper();
+        clothCover.style.opacity = '0';
+        clothCover.style.transform = 'translateX(120px) rotate(8deg)';
+        clothCover.style.pointerEvents = 'none';
+        lanternModalTitle.textContent = '잠든 오래된 등불';
+        lanternModalDesc.textContent = '유리 표면에 섬세한 문양이 새겨져 있다.';
+        btnLanternAction.textContent = '등불 손잡이 들어 올리기';
+        syncLanternModalVisual();
+      } else if (state.lanternModalStep === 1) {
+        state.lanternModalStep = 2;
+        sfx.playLanternIgnite();
+        lanternAura.setAttribute('opacity', '1');
+        lanternFlame.setAttribute('opacity', '1');
+        lanternModalTitle.textContent = '따뜻하게 깨어난 등불';
+        lanternModalDesc.textContent = '등불 안에서 따뜻한 호박색 빛이 피어오른다.';
+        btnLanternAction.textContent = '등불 들고 돌아가기';
+        syncLanternModalVisual();
+        showDialogue('루', '"이상해…… 따뜻해."', 3000);
+      } else {
+        hideOverlay(modalLantern);
+        enterS07ShardHunt();
+      }
+    }
+
+    // S07: 첫 번째 기억의 조각 (등불 탐색)
+    function enterS07ShardHunt() {
+      state.scene = 'S07';
+      state.hasLantern = true;
+      state.lanternOn = true;
+      state.butterfly.targetX = 640;
+      state.butterfly.targetY = 180;
+
+      btnLantern.classList.remove('hidden');
+      fragmentCounter.classList.remove('hidden');
+      lanternLabel.textContent = '등불 ON';
+      updateShardCounterUI();
+    }
+
+    function getCollectedShardCount() {
+      return MEMORY_SHARDS.filter(s => s.collected).length;
+    }
+
+    function updateShardCounterUI() {
+      const count = getCollectedShardCount();
+      fragCountEl.textContent = String(count);
+      if (count === 3 && state.scene === 'S07') {
+        s07CompleteCta.classList.remove('hidden');
+        albumBadge.classList.remove('hidden');
+        state.butterfly.targetX = HOTSPOTS.box.x + 20;
+        state.butterfly.targetY = HOTSPOTS.box.y - 60;
+      }
+    }
+
+    // S08: 기억의 문
+    function enterS08MemoryDoor() {
+      state.scene = 'S08';
+      state.doorOpened = true;
+      s07CompleteCta.classList.add('hidden');
+      sfx.playUnlock();
+      renderAlbumModal();
+      showDialogue('루', '"저 안에…… 누군가 있는 것 같아. 저기 가면 내가 왜 사라지는지 알 수 있을까?"', 4500);
+    }
+
+    // S09: 다락방의 소멸 (시네마틱)
+    function startS09Dissolve() {
+      hideOverlay(modalAlbum);
+      setHUDVisible(false);
+      state.scene = 'S09';
+      state.vortexProgress = 0;
+      state.vortexShards = [];
+      sfx.playVortexSwell(4.2);
+
+      const colors = ['#d9c29c', '#b38b59', '#7d5a37', '#f5e8cc', '#ffcf70', '#5e4026'];
+      for (let i = 0; i < 95; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 160 + Math.random() * 640;
+        state.vortexShards.push({
+          angle,
+          dist,
+          speed: 1.5 + Math.random() * 3.2,
+          size: 10 + Math.random() * 26,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2,
+          color: colors[i % colors.length]
+        });
+      }
+
+      setTimeout(() => {
+        showDialogue('루', '"안 돼……!"', 2000);
+      }, 2200);
+
+      setTimeout(() => {
+        fadeOverlay.style.backgroundColor = '#ffffff';
+        fadeOverlay.style.opacity = '1';
+      }, 3900);
+
+      setTimeout(() => {
+        enterS10Liberation();
+      }, 5400);
+    }
+
+    // S10: 1945년 8월 15일 광복 (CHAPTER 01 진입)
+    function enterS10Liberation() {
+      state.scene = 'S10';
+      state.rightHandSolid = true;
+      state.handAlpha = 0.28;
+      state.shakeIntensity = 0;
+      state.butterfly.active = true;
+      state.butterfly.x = 640;
+      state.butterfly.y = 320;
+      state.butterfly.targetX = 820;
+      state.butterfly.targetY = 175;
+
+      sfx.playWind(2.6);
+      sfx.playLiberationChord();
+
+      fadeOverlay.style.opacity = '0';
+      setTimeout(() => {
+        fadeOverlay.style.backgroundColor = '#000';
+      }, 1100);
+
+      setTimeout(() => {
+        showDialogue('루', '"여기는…… 어디지?"', 3000);
+      }, 1200);
+
+      setTimeout(() => {
+        chapterOverlay.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          chapterOverlay.classList.remove('opacity-0');
+          chapterOverlay.classList.add('opacity-100');
+        });
+      }, 3600);
+
+      setTimeout(() => {
+        showDialogue('미지의 목소리', '"그 사진을…… 찾아줘."', 4200);
+      }, 6400);
+
+      setTimeout(() => {
+        try { localStorage.setItem('memoryRoom_prol_cleared', 'true'); } catch (e) {}
+        showOverlay(endingControls, 'flex');
+      }, 8600);
+    }
+
+    function restartPrologue() {
+      sfx.playTap();
+      if (state.s03AutoZoomTimer) {
+        clearTimeout(state.s03AutoZoomTimer);
+        state.s03AutoZoomTimer = null;
+      }
+      state.s04Timers.forEach(t => clearTimeout(t));
+      state.s04Timers = [];
+      if (state.s04DissolveRaf) {
+        cancelAnimationFrame(state.s04DissolveRaf);
+        state.s04DissolveRaf = null;
+      }
+      state.s04DissolveAlpha = 0;
+
+      state.scene = 'S01';
+      state.camX = 0;
+      state.targetCamX = 0;
+      state.handAlpha = 1.0;
+      state.rightHandSolid = false;
+      state.hasLantern = false;
+      state.lanternOn = false;
+      state.handsLift = 0;
+      state.boxUnlocked = false;
+      state.albumUnlocked = false;
+      state.albumPage = 0;
+      state.dialValues = [0, 2, 4];
+      state.s04Step = 0;
+      state.lanternModalStep = 0;
+      state.placedShards = [false, false, false];
+      state.doorOpened = false;
+      state.butterfly.active = false;
+      state.vortexProgress = 0;
+      state.shakeIntensity = 0;
+      MEMORY_SHARDS.forEach(s => { s.charge = 0; s.collected = false; });
+
+      hideOverlay(endingControls);
+      hideOverlay(modalLock);
+      hideOverlay(modalInspect);
+      hideOverlay(modalAlbum);
+      hideOverlay(modalPhotoZoom);
+      hideOverlay(modalLantern);
+      chapterOverlay.classList.add('hidden', 'opacity-0');
+      chapterOverlay.classList.remove('opacity-100');
+      s07CompleteCta.classList.add('hidden');
+      albumBadge.classList.add('hidden');
+      btnAlbum.classList.add('hidden');
+      btnLantern.classList.add('hidden');
+      fragmentCounter.classList.add('hidden');
+
+      setHUDVisible(true);
+      showDialogue('루', '"여기에 이런 곳이 있었네?"', 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. 캔버스 렌더링 (다락방, 1945 거리, 나비, 루의 손, 등불, 소용돌이)
+    // -------------------------------------------------------------------------
+    function drawFallbackAttic() {
+      const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+      grad.addColorStop(0, '#3a291b');
+      grad.addColorStop(0.55, '#5b432d');
+      grad.addColorStop(1, '#2d1f14');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-60, 0, LOGICAL_W + 120, LOGICAL_H);
+
+      // 지붕 서까래
+      ctx.fillStyle = '#24180f';
+      ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(390, 0); ctx.lineTo(-60, 280); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(LOGICAL_W + 60, 0); ctx.lineTo(890, 0); ctx.lineTo(LOGICAL_W + 60, 280); ctx.closePath(); ctx.fill();
+
+      // 중앙 둥근 창문 (겨울밤 달빛)
+      const winGrad = ctx.createRadialGradient(640, 270, 10, 640, 270, 105);
+      winGrad.addColorStop(0, '#d8ebff');
+      winGrad.addColorStop(0.55, '#5b7ea6');
+      winGrad.addColorStop(1, '#1e3048');
+      ctx.fillStyle = winGrad;
+      ctx.beginPath(); ctx.arc(640, 270, 96, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5c4738';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      // 벽시계
+      ctx.fillStyle = '#4e3621';
+      ctx.beginPath(); ctx.arc(448, 275, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e7d7b8';
+      ctx.beginPath(); ctx.arc(448, 275, 31, 0, Math.PI * 2); ctx.fill();
+
+      // 왼쪽 나무 상자
+      ctx.fillStyle = '#6c4b2d';
+      ctx.fillRect(65, 390, 210, 155);
+      ctx.fillStyle = '#53371e';
+      ctx.fillRect(55, 540, 235, 130);
+      ctx.fillStyle = '#c89e56';
+      ctx.fillRect(156, 445, 28, 34);
+
+      // 재봉틀
+      ctx.fillStyle = '#2e2824';
+      ctx.fillRect(300, 428, 175, 18);
+      ctx.fillRect(345, 372, 105, 24);
+      ctx.fillRect(425, 372, 26, 60);
+
+      // 오른쪽 벽면 액자들
+      ctx.strokeStyle = '#6d4d2f';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(775, 250, 52, 66);
+      ctx.strokeRect(840, 228, 86, 68);
+      ctx.strokeRect(934, 275, 48, 66);
+
+      // 오른쪽 천 덮인 물건
+      ctx.fillStyle = '#c5ac83';
+      ctx.beginPath();
+      ctx.moveTo(875, 390);
+      ctx.lineTo(1165, 395);
+      ctx.lineTo(1185, 620);
+      ctx.lineTo(845, 615);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawAtticScene() {
+      ctx.save();
+      ctx.translate(-state.camX, 0);
+
+      if (state.bgLoaded && state.bgImage) {
+        const iw = state.bgImage.naturalWidth || state.bgImage.width;
+        const ih = state.bgImage.naturalHeight || state.bgImage.height;
+        const padW = LOGICAL_W + 84;
+        const scale = Math.max(padW / iw, LOGICAL_H / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        ctx.drawImage(state.bgImage, (LOGICAL_W - dw) / 2, (LOGICAL_H - dh) / 2, dw, dh);
+      } else {
+        drawFallbackAttic();
+      }
+
+      // 둥근 창문 안쪽 겨울밤 눈송이 연출
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(636, 272, 88, 0, Math.PI * 2);
+      ctx.clip();
+      state.windowSnow.forEach((f) => {
+        f.phase += 0.03;
+        f.x += f.vx + Math.sin(f.phase) * 0.16;
+        f.y += f.vy;
+        if (f.y > 368) {
+          f.y = 176;
+          f.x = 544 + Math.random() * 184;
+        }
+        if (f.x < 540) f.x = 732;
+        if (f.x > 732) f.x = 540;
+        const a = 0.45 + 0.4 * Math.sin(f.phase);
+        ctx.fillStyle = `rgba(232, 244, 255, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // 창가 겨울밤 푸른 달빛 줄기
+      const beam = ctx.createLinearGradient(636, 190, 520, 680);
+      beam.addColorStop(0, 'rgba(186, 218, 255, 0.17)');
+      beam.addColorStop(1, 'rgba(150, 192, 240, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(558, 260);
+      ctx.lineTo(716, 260);
+      ctx.lineTo(890, 720);
+      ctx.lineTo(310, 720);
+      ctx.closePath();
+      ctx.fill();
+
+      // 달빛 속 부유 입자
+      state.dustMotes.forEach((m) => {
+        m.x += m.vx;
+        m.y += m.vy;
+        m.phase += 0.025;
+        if (m.y < 100) {
+          m.y = 630;
+          m.x = 340 + Math.random() * 600;
+        }
+        const a = 0.22 + 0.30 * Math.sin(m.phase);
+        ctx.fillStyle = `rgba(214, 234, 255, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 상호작용 반짝임 힌트
+      drawHotspotSparkles();
+
+      // S07 등불 스포트라이트 & 기억 조각 탐색
+      if (state.scene === 'S07' && state.lanternOn) {
+        drawLanternSearchOverlay();
+      }
+
+      // 종이 나비
+      drawPaperButterfly();
+
+      ctx.restore();
+    }
+
+    function drawSparkle(x, y, size = 12, color = 'rgba(255, 236, 175, 0.9)') {
+      const pulse = 0.65 + 0.35 * Math.sin(state.time * 4.2 + x * 0.02);
+      const s = size * pulse;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.quadraticCurveTo(2, -2, s, 0);
+      ctx.quadraticCurveTo(2, 2, 0, s);
+      ctx.quadraticCurveTo(-2, 2, -s, 0);
+      ctx.quadraticCurveTo(-2, -2, 0, -s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHotspotSparkles() {
+      if (state.scene === 'S01' || state.scene === 'S02') {
+        drawSparkle(HOTSPOTS.box.x, HOTSPOTS.box.y - 10, 15);
+        drawSparkle(HOTSPOTS.clock.x, HOTSPOTS.clock.y + 12, 11);
+        drawSparkle(HOTSPOTS.sewing.x + 15, HOTSPOTS.sewing.y - 10, 11);
+        drawSparkle(HOTSPOTS.frames.x, HOTSPOTS.frames.y + 8, 11);
+      } else if (state.scene === 'S05') {
+        drawSparkle(HOTSPOTS.cloth.x, HOTSPOTS.cloth.y - 30, 17);
+      }
+    }
+
+    function drawLanternSearchOverlay() {
+      const lx = state.pointerX + state.camX;
+      const ly = state.pointerY;
+
+      // 살짝 어두운 장막 + 손가락 등불 원형 빛
+      ctx.save();
+      const mask = ctx.createRadialGradient(lx, ly, 40, lx, ly, 235);
+      mask.addColorStop(0, 'rgba(255, 200, 105, 0.16)');
+      mask.addColorStop(0.55, 'rgba(255, 165, 60, 0.06)');
+      mask.addColorStop(1, 'rgba(10, 6, 4, 0.56)');
+      ctx.fillStyle = mask;
+      ctx.fillRect(-60, 0, LOGICAL_W + 120, LOGICAL_H);
+
+      // 숨겨진 3개 기억 조각 탐지 및 충전
+      const shardAssetKeys = ['shard01', 'shard02', 'shard03'];
+      MEMORY_SHARDS.forEach((shard) => {
+        if (shard.collected) return;
+        const dist = Math.hypot(lx - shard.x, ly - shard.y);
+        if (dist < 140) {
+          const proximity = Math.max(0, 1 - dist / 140);
+          if (state.isTouchingCanvas) {
+            shard.charge = Math.min(1, shard.charge + 0.025);
+          } else {
+            shard.charge = Math.max(0, shard.charge - 0.01);
+          }
+
+          // 드러나는 조각 빛
+          const g = ctx.createRadialGradient(shard.x, shard.y, 4, shard.x, shard.y, 54);
+          g.addColorStop(0, `rgba(255, 245, 200, ${(0.95 * proximity).toFixed(2)})`);
+          g.addColorStop(1, 'rgba(255, 190, 70, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(shard.x, shard.y, 54, 0, Math.PI * 2); ctx.fill();
+
+          // OBJ-10~12 기억 조각 이미지가 있으면 빛과 함께 서서히 실체화
+          const shardImg = state.assets[shardAssetKeys[shard.id]];
+          if (shardImg) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, 0.35 + proximity * 0.65);
+            const sz = 68 + shard.charge * 18;
+            ctx.drawImage(shardImg, shard.x - sz / 2, shard.y - sz / 2, sz, sz);
+            ctx.restore();
+          }
+
+          drawSparkle(shard.x, shard.y, 18, 'rgba(255, 245, 205, 0.95)');
+
+          // 충전 원형 게이지
+          if (shard.charge > 0.02) {
+            ctx.strokeStyle = '#ffdf85';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.arc(shard.x, shard.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shard.charge);
+            ctx.stroke();
+          }
+
+          if (shard.charge >= 1) {
+            shard.collected = true;
+            const c = getCollectedShardCount();
+            sfx.playChime(c - 1);
+            addRipple(shard.x - state.camX, shard.y);
+            updateShardCounterUI();
+            showDialogue('루', `"${shard.name}을 찾았어! (${c}/3)"`, 2600);
+          }
+        } else {
+          shard.charge = Math.max(0, shard.charge - 0.015);
+        }
+      });
+
+      ctx.restore();
+    }
+
+    function drawPaperButterfly() {
+      const b = state.butterfly;
+      if (!b.active) return;
+
+      b.x += (b.targetX - b.x) * 0.03;
+      b.y += (b.targetY - b.y) * 0.03;
+      b.wingPhase += 0.15;
+
+      const bob = Math.sin(b.wingPhase * 0.5) * 9;
+      const flap = Math.abs(Math.cos(b.wingPhase));
+      const wingW = 14 + flap * 16;
+
+      ctx.save();
+      ctx.translate(b.x, b.y + bob);
+
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 44);
+      glow.addColorStop(0, 'rgba(255, 236, 179, 0.85)');
+      glow.addColorStop(1, 'rgba(255, 210, 120, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+
+      if (state.assets.butterfly) {
+        const scaleX = 0.52 + flap * 0.48;
+        ctx.scale(scaleX, 1);
+        ctx.drawImage(state.assets.butterfly, -36, -28, 72, 56);
+      } else {
+        // 폴백 종이접기 나비
+        ctx.fillStyle = '#fff6e0';
+        ctx.strokeStyle = '#d4b47d';
+        ctx.lineWidth = 1.5;
+        // 왼쪽 날개
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-wingW, -16);
+        ctx.lineTo(-wingW * 0.8, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // 오른쪽 날개
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(wingW, -16);
+        ctx.lineTo(wingW * 0.8, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawS09Vortex() {
+      state.vortexProgress = Math.min(1, state.vortexProgress + 0.0042);
+      state.shakeIntensity = state.vortexProgress * 14;
+
+      const cx = LOGICAL_W / 2;
+      const cy = LOGICAL_H / 2;
+
+      ctx.save();
+      const bgGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 680);
+      bgGlow.addColorStop(0, `rgba(255, 240, 195, ${(0.35 + state.vortexProgress * 0.65).toFixed(2)})`);
+      bgGlow.addColorStop(0.5, `rgba(255, 185, 85, ${(0.25 + state.vortexProgress * 0.5).toFixed(2)})`);
+      bgGlow.addColorStop(1, 'rgba(20, 12, 8, 0.72)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      state.vortexShards.forEach((s) => {
+        s.angle += 0.03 + state.vortexProgress * 0.14;
+        s.dist = Math.max(0, s.dist - s.speed * (1 + state.vortexProgress * 4.5));
+        s.rot += s.vrot;
+        if (s.dist < 18) {
+          s.dist = 540 + Math.random() * 240;
+        }
+        const x = cx + Math.cos(s.angle) * s.dist;
+        const y = cy + Math.sin(s.angle) * s.dist;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(-s.size / 2, -s.size * 0.35, s.size, s.size * 0.7);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    function drawS10LiberationScene() {
+      ctx.save();
+      if (state.assets.bg02) {
+        drawCoverImage(ctx, state.assets.bg02, LOGICAL_W, LOGICAL_H);
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        sky.addColorStop(0, '#6ba4d9');
+        sky.addColorStop(0.5, '#f6d491');
+        sky.addColorStop(1, '#d89b56');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        ctx.fillStyle = '#c4965e';
+        ctx.fillRect(0, 440, LOGICAL_W, 280);
+        ctx.fillStyle = '#4e3724';
+        ctx.fillRect(0, 200, 260, 400);
+        ctx.fillRect(1020, 190, 260, 410);
+      }
+
+      // 따뜻한 햇살 숨결 오버레이
+      const sunPulse = 0.16 + 0.08 * Math.sin(state.time * 1.4);
+      const sun = ctx.createRadialGradient(LOGICAL_W * 0.5, LOGICAL_H * 0.32, 20, LOGICAL_W * 0.5, LOGICAL_H * 0.32, 520);
+      sun.addColorStop(0, `rgba(255, 248, 215, ${sunPulse.toFixed(2)})`);
+      sun.addColorStop(1, 'rgba(255, 220, 145, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // CHR-05: 1945년 좌우 태극기 환호 군중 레이어 (잔잔한 환호 움직임)
+      if (state.assets.crowd1945) {
+        const cheerBob = Math.sin(state.time * 3.6) * 4;
+        ctx.save();
+        ctx.translate(0, cheerBob + 8);
+        drawCoverImage(ctx, state.assets.crowd1945, LOGICAL_W, LOGICAL_H);
+        ctx.restore();
+      }
+
+      drawPaperButterfly();
+      ctx.restore();
+    }
+
+    function drawLuHands() {
+      if (state.scene === 'TITLE' || state.scene === 'S09') return;
+      // 빈 손(왼손/오른손)은 표시하지 않고, 등불을 켠 상태의 등불 잡은 손만 오른쪽 수직면에 걸쳐 표시
+      if (!state.hasLantern || (!state.lanternOn && state.scene !== 'S10')) return;
+
+      const breathY = Math.sin(state.time * 2.4) * 2.5;
+
+      ctx.save();
+      ctx.globalAlpha = state.rightHandSolid ? 0.96 : Math.max(0.88, state.handAlpha);
+
+      const handImg = state.assets.handRightLantern;
+      if (handImg) {
+        const nw = handImg.naturalWidth || handImg.width;
+        const nh = handImg.naturalHeight || handImg.height;
+        const aspect = nw && nh ? nw / nh : 0.78;
+
+        let drawH = LOGICAL_H * 0.24;
+        let drawW = drawH * aspect;
+        if (drawW > LOGICAL_W * 0.16) {
+          drawW = LOGICAL_W * 0.16;
+          drawH = drawW / aspect;
+        }
+        const drawX = LOGICAL_W - drawW + drawW * 0.04;
+        const drawY = LOGICAL_H - drawH - LOGICAL_H * 0.04 + breathY;
+
+        const glowX = drawX + drawW * 0.44;
+        const glowY = drawY + drawH * 0.56;
+        const glow = ctx.createRadialGradient(glowX, glowY, 8, glowX, glowY, drawW * 0.58);
+        glow.addColorStop(0, 'rgba(255, 222, 125, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 165, 40, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(glowX, glowY, drawW * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.drawImage(handImg, drawX, drawY, drawW, drawH);
+      } else {
+        const drawH = LOGICAL_H * 0.24;
+        const drawW = drawH * 0.75;
+        const drawX = LOGICAL_W - drawW + drawW * 0.04;
+        const drawY = LOGICAL_H - drawH - LOGICAL_H * 0.04 + breathY;
+        const lx = drawX + drawW * 0.42;
+        const ly = drawY + drawH * 0.52;
+
+        const glow = ctx.createRadialGradient(lx, ly, 6, lx, ly, drawW * 0.58);
+        glow.addColorStop(0, 'rgba(255, 225, 130, 0.55)');
+        glow.addColorStop(1, 'rgba(255, 165, 40, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly, drawW * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.assets.lantern) {
+          ctx.drawImage(state.assets.lantern, drawX + drawW * 0.08, drawY + drawH * 0.12, drawW * 0.68, drawH * 0.82);
+        } else {
+          ctx.fillStyle = '#5c4028';
+          ctx.fillRect(lx - 20, ly - 32, 40, 56);
+          ctx.fillStyle = '#ffd978';
+          ctx.fillRect(lx - 13, ly - 22, 26, 36);
+        }
+        // 오른쪽 수직면에서 뻗어 나오는 소매/손
+        ctx.fillStyle = '#e7c6a8';
+        ctx.beginPath();
+        ctx.ellipse(drawX + drawW * 0.62, drawY + drawH * 0.24, 22, 13, -0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e6d3b1';
+        ctx.fillRect(drawX + drawW * 0.72, drawY + drawH * 0.15, drawW * 0.35, drawH * 0.19);
+      }
+      ctx.restore();
+    }
+
+    function drawRipples() {
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const rp = state.ripples[i];
+        rp.r += 2.6;
+        rp.alpha -= 0.04;
+        if (rp.alpha <= 0) {
+          state.ripples.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 226, 145, ${rp.alpha.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderLoop() {
+      state.time += 0.016;
+      state.camX += (state.targetCamX - state.camX) * 0.14;
+
+      ctx.save();
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      if (state.shakeIntensity > 0.2) {
+        const sx = (Math.random() - 0.5) * state.shakeIntensity;
+        const sy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(sx, sy);
+      }
+
+      if (state.scene === 'S10') {
+        drawS10LiberationScene();
+      } else {
+        drawAtticScene();
+        if (state.scene === 'S09') {
+          drawS09Vortex();
+        }
+      }
+
+      drawLuHands();
+      drawRipples();
+      ctx.restore();
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. 통합 Pointer Events (터치 / 마우스 좌표 보정 + 탭 & 드래그 판별)
+    // -------------------------------------------------------------------------
+    function clientToLogical(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+      const y = ((clientY - rect.top) / rect.height) * LOGICAL_H;
+      return { x, y };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      sfx.unlock();
+      if (isAnyModalOpen() || state.scene === 'S04' || state.scene === 'S09') return;
+
+      canvas.setPointerCapture(e.pointerId);
+      state.activePointerId = e.pointerId;
+      state.downClientX = e.clientX;
+      state.downClientY = e.clientY;
+      state.lastClientX = e.clientX;
+      state.lastClientY = e.clientY;
+      state.isDragging = false;
+      state.isTouchingCanvas = true;
+
+      const pt = clientToLogical(e.clientX, e.clientY);
+      state.pointerX = pt.x;
+      state.pointerY = pt.y;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pt = clientToLogical(e.clientX, e.clientY);
+      state.pointerX = pt.x;
+      state.pointerY = pt.y;
+
+      if (state.activePointerId !== e.pointerId) return;
+      if (isAnyModalOpen()) return;
+
+      const totalDist = Math.hypot(e.clientX - state.downClientX, e.clientY - state.downClientY);
+      if (totalDist > TAP_THRESHOLD_CSS_PX) {
+        state.isDragging = true;
+      }
+
+      // S07 등불 탐색 중에는 손가락으로 비추기 우선, 그 외 씬에서는 좌우 드래그 둘러보기
+      if (state.isDragging && state.scene !== 'S07') {
+        const dx = e.clientX - state.lastClientX;
+        state.targetCamX = Math.max(-36, Math.min(36, state.targetCamX - dx * 0.25));
+      }
+
+      state.lastClientX = e.clientX;
+      state.lastClientY = e.clientY;
+    });
+
+    function finishPointer(e, isCancel = false) {
+      if (state.activePointerId !== e.pointerId) return;
+      state.activePointerId = null;
+      state.isTouchingCanvas = false;
+
+      if (!isCancel && !state.isDragging && !isAnyModalOpen()) {
+        const pt = clientToLogical(e.clientX, e.clientY);
+        addRipple(pt.x, pt.y);
+        handleCanvasTap(pt.x + state.camX, pt.y);
+      }
+      state.isDragging = false;
+    }
+
+    canvas.addEventListener('pointerup', (e) => finishPointer(e, false));
+    canvas.addEventListener('pointercancel', (e) => finishPointer(e, true));
+
+    function handleCanvasTap(worldX, worldY) {
+      if (state.scene === 'S04' || state.scene === 'S09' || state.scene === 'S10') return;
+
+      if (state.scene === 'S07' && !state.lanternOn) {
+        sfx.playTap();
+        showDialogue('루', '"너무 어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해."', 3000);
+        return;
+      }
+
+      // S05: 천으로 덮인 물건(또는 안내하는 종이 나비) 터치 → S06 잠든 등불
+      if (state.scene === 'S05') {
+        const hitCloth = Math.hypot(worldX - HOTSPOTS.cloth.x, worldY - HOTSPOTS.cloth.y) <= HOTSPOTS.cloth.r;
+        const hitButterfly = state.butterfly.active && Math.hypot(worldX - state.butterfly.x, worldY - state.butterfly.y) <= 95;
+        if (hitCloth || hitButterfly) {
+          openLanternModal();
+          return;
+        }
+        // S05에서 다른 곳을 눌렀을 때 방향 안내
+        sfx.playTap();
+        showDialogue('루', '"종이 나비가 어딘가에 내려앉아 나를 기다리고 있어…"', 2800);
+        return;
+      }
+
+      // S01 / S02 / S03: 다락방 탐색 및 단서 조사
+      if (state.scene === 'S01' || state.scene === 'S02' || state.scene === 'S03') {
+        if (Math.hypot(worldX - HOTSPOTS.box.x, worldY - HOTSPOTS.box.y) <= HOTSPOTS.box.r) {
+          if (!state.boxUnlocked) {
+            state.scene = 'S02';
+            openLockModal();
+          } else {
+            openAlbumModal();
+          }
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.clock.x, worldY - HOTSPOTS.clock.y) <= HOTSPOTS.clock.r) {
+          openInspectModal('clock');
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.sewing.x, worldY - HOTSPOTS.sewing.y) <= HOTSPOTS.sewing.r) {
+          openInspectModal('sewing');
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.frames.x, worldY - HOTSPOTS.frames.y) <= HOTSPOTS.frames.r) {
+          openInspectModal('frames');
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.window.x, worldY - HOTSPOTS.window.y) <= HOTSPOTS.window.r) {
+          sfx.playTap();
+          showDialogue('루', '"둥근 창문 너머로 하얀 눈이 조용히 내리는 겨울밤이야. 달빛이 참 고요해."', 3400);
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.books.x, worldY - HOTSPOTS.books.y) <= HOTSPOTS.books.r) {
+          sfx.playPaper();
+          showDialogue('루', '"오래된 책들이 잔뜩 쌓여 있어. 아주 먼 옛날 책인가 봐."', 2800);
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.hatch.x, worldY - HOTSPOTS.hatch.y) <= HOTSPOTS.hatch.r) {
+          sfx.playWoodCreak();
+          showDialogue('루', '"내가 올라온 다락방 문이야. 아직 내려가고 싶지 않아."', 2800);
+          return;
+        }
+
+        if (Math.hypot(worldX - HOTSPOTS.cloth.x, worldY - HOTSPOTS.cloth.y) <= HOTSPOTS.cloth.r) {
+          sfx.playTap();
+          if (!state.boxUnlocked) {
+            showDialogue('루', '"오래된 천으로 덮여 있어. 방 안을 조금 더 둘러보자."', 3000);
+          } else {
+            showDialogue('루', '"오래된 천으로 덮여 있어. 아직 살펴보지 못한 게 남아 있는 것 같아."', 3200);
+          }
+          return;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. UI 버튼 및 모달 이벤트 바인딩
+    // -------------------------------------------------------------------------
+    if (opTitleLayer) {
+      opTitleLayer.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#op-home-link')) return;
+        startPrologue(e);
+      });
+    }
+    const opHomeLink = document.getElementById('op-home-link');
+    if (opHomeLink) {
+      opHomeLink.addEventListener('pointerdown', (e) => e.stopPropagation());
+    }
+
+    function closeInspectModal() {
+      sfx.playTap();
+      hideOverlay(modalInspect);
+      if (state.pendingAlbumAfterInspect) {
+        state.pendingAlbumAfterInspect = false;
+        state.scene = 'S03';
+        state.albumUnlocked = true;
+        btnAlbum.classList.remove('hidden');
+        openAlbumModal(0);
+      }
+    }
+
+    document.getElementById('btn-close-inspect').addEventListener('click', closeInspectModal);
+    document.getElementById('btn-close-inspect-x').addEventListener('click', closeInspectModal);
+
+    // 자물쇠 다이얼 회전
+    document.querySelectorAll('.dial-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        const idx = Number(btn.dataset.dial);
+        state.dialValues[idx] = (state.dialValues[idx] + 1) % DIAL_SYMBOLS.length;
+        updateDialUI();
+        lockFeedback.textContent = '';
+      });
+    });
+
+    document.getElementById('btn-close-lock').addEventListener('click', () => {
+      sfx.playTap();
+      hideOverlay(modalLock);
+    });
+
+    document.getElementById('btn-lock-check').addEventListener('click', () => {
+      const solved = DIAL_SOLUTION.every((val, i) => state.dialValues[i] === val);
+      if (solved) {
+        state.boxUnlocked = true;
+        sfx.playUnlock();
+        hideOverlay(modalLock);
+        openInspectModal('boxAlbum');
+      } else {
+        sfx.playWoodCreak();
+        lockFeedback.textContent = '자물쇠가 열리지 않는다. 문양이 맞지 않는 것 같다.';
+      }
+    });
+
+    // HUD 버튼
+    btnAlbum.addEventListener('click', () => {
+      if (state.scene === 'S04' || state.scene === 'S09') return;
+      openAlbumModal();
+    });
+
+    btnLantern.addEventListener('click', () => {
+      if (!state.hasLantern) return;
+      sfx.playTap();
+      state.lanternOn = !state.lanternOn;
+      lanternLabel.textContent = state.lanternOn ? '등불 ON' : '등불 OFF';
+    });
+
+    document.getElementById('btn-open-restore').addEventListener('click', () => {
+      openAlbumModal(ALBUM_PAGES.length - 1);
+    });
+
+    // 사진첩 모달 버튼 및 스와이프
+    btnCloseAlbum.addEventListener('click', () => {
+      if (state.scene === 'S04') return;
+      if (state.s03AutoZoomTimer) {
+        clearTimeout(state.s03AutoZoomTimer);
+        state.s03AutoZoomTimer = null;
+      }
+      sfx.playTap();
+      hideOverlay(modalAlbum);
+    });
+
+    btnPrevPage.addEventListener('click', () => {
+      if (state.albumPage > 0) {
+        sfx.playPaper();
+        state.albumPage--;
+        renderAlbumModal();
+      }
+    });
+
+    btnNextPage.addEventListener('click', () => {
+      if (state.albumPage < ALBUM_PAGES.length - 1) {
+        sfx.playPaper();
+        state.albumPage++;
+        renderAlbumModal();
+      }
+    });
+
+    // 사진첩 스와이프 페이지 넘김 및 사진 터치 크게 확대 (PHO-01 ~ PHO-05)
+    let albumSwipeStartX = null;
+    let albumJustSwiped = false;
+    albumCard.addEventListener('pointerdown', (e) => {
+      albumSwipeStartX = e.clientX;
+      albumJustSwiped = false;
+    });
+    albumCard.addEventListener('pointerup', (e) => {
+      if (albumSwipeStartX === null) return;
+      const dx = e.clientX - albumSwipeStartX;
+      albumSwipeStartX = null;
+      if (state.scene === 'S04' || state.scene === 'S08' || state.doorOpened) return;
+      if (dx < -45 && state.albumPage < ALBUM_PAGES.length - 1) {
+        albumJustSwiped = true;
+        sfx.playPaper();
+        state.albumPage++;
+        renderAlbumModal();
+      } else if (dx > 45 && state.albumPage > 0) {
+        albumJustSwiped = true;
+        sfx.playPaper();
+        state.albumPage--;
+        renderAlbumModal();
+      }
+    });
+
+    albumPhotoFrame.addEventListener('click', () => {
+      if (albumJustSwiped) {
+        albumJustSwiped = false;
+        return;
+      }
+      const isRestoreMode = (state.scene === 'S07' && getCollectedShardCount() === 3 && !state.doorOpened);
+      if (isRestoreMode || state.scene === 'S08' || state.doorOpened || state.scene === 'S04') return;
+      openPhotoZoom();
+    });
+
+    btnClosePhotoZoom.addEventListener('click', closePhotoZoom);
+    modalPhotoZoom.addEventListener('click', (e) => {
+      if (e.target === modalPhotoZoom || e.target === zoomPhotoFrame || e.target === zoomPhotoCanvas) {
+        closePhotoZoom();
+      }
+    });
+
+    // S07 기억 조각 슬롯 배치
+    document.querySelectorAll('.frag-slot').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.slot);
+        if (state.placedShards[idx]) return;
+        state.placedShards[idx] = true;
+        sfx.playChime(idx);
+        updateShardSlotButtons();
+        if (state.placedShards.every(Boolean)) {
+          setTimeout(() => enterS08MemoryDoor(), 450);
+        }
+      });
+    });
+
+    // S08 기억의 문 진입
+    document.getElementById('btn-enter-memory').addEventListener('click', startS09Dissolve);
+
+    // S06 등불 모달 인터랙션 (버튼 클릭 + 스테이지 터치/스와이프 모두 안정적으로 동작)
+    btnLanternAction.addEventListener('click', advanceLanternModal);
+
+    let lanternPointerId = null;
+    lanternStage.addEventListener('pointerdown', (e) => {
+      lanternPointerId = e.pointerId;
+      try { lanternStage.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    lanternStage.addEventListener('pointerup', (e) => {
+      if (lanternPointerId !== e.pointerId) return;
+      lanternPointerId = null;
+      try { lanternStage.releasePointerCapture(e.pointerId); } catch (_) {}
+      advanceLanternModal();
+    });
+    lanternStage.addEventListener('pointercancel', (e) => {
+      if (lanternPointerId === e.pointerId) lanternPointerId = null;
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', restartPrologue);
+
+    // -------------------------------------------------------------------------
+    // 12. 초기화 및 애니메이션 루프 시작
+    // -------------------------------------------------------------------------
+    window.onload = function () {
+      initParticles();
+      autoLoadLocalAssets();
+      renderLoop();
+      initOpeningSequence();
+    };
+  </script>
+  <script src="./assets/common/bgm_manager.js"></script>
+</body>
+</html>

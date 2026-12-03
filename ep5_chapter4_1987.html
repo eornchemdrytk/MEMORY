@@ -1,0 +1,2945 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>기억의 방 — CHAPTER 04. 우리가 지켜낸 약속</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: #f6efe2;
+      --paper-dark: #e6d7bd;
+      --ink: #2c241b;
+      --amber: #f5b942;
+      --amber-glow: rgba(245, 185, 66, 0.55);
+      --mint-box: #88b8a8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14110e;
+      font-family: 'Gowun Batang', 'Noto Serif KR', serif;
+      color: var(--ink);
+    }
+
+    .font-hand {
+      font-family: 'Nanum Pen Script', cursive;
+    }
+
+    .font-serif-kr {
+      font-family: 'Noto Serif KR', serif;
+    }
+
+    /* 종이 질감 배경 */
+    .paper-card {
+      background: linear-gradient(135deg, #fbf6ec 0%, #f1e5ce 100%);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 0 28px rgba(139, 108, 66, 0.18);
+      border: 1px solid rgba(139, 108, 66, 0.35);
+    }
+
+    .hud-btn {
+      background: rgba(26, 20, 15, 0.74);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(245, 206, 128, 0.38);
+      color: #fbf3e4;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hud-btn.active-lantern {
+      background: rgba(217, 138, 28, 0.88);
+      border-color: #ffe39e;
+      box-shadow: 0 0 18px rgba(245, 185, 66, 0.75);
+      color: #fffdf7;
+    }
+
+    /* 3D 카드 플립 (단서 5 국민투표 카드) */
+    .flip-scene {
+      perspective: 1200px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 스크롤 허용 영역 */
+    .allow-scroll {
+      touch-action: pan-y;
+      overflow-y: auto;
+    }
+
+    /* 흔들림 오답 애니메이션 */
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20% {
+        transform: translateX(-7px);
+      }
+
+      40% {
+        transform: translateX(7px);
+      }
+
+      60% {
+        transform: translateX(-5px);
+      }
+
+      80% {
+        transform: translateX(5px);
+      }
+    }
+
+    .animate-shake {
+      animation: shake 0.36s ease;
+    }
+
+    @keyframes pulseGlow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 12px rgba(245, 185, 66, 0.45);
+      }
+
+      50% {
+        box-shadow: 0 0 26px rgba(245, 185, 66, 0.95);
+      }
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 2s infinite;
+    }
+
+    /* 퍼즐 1 흐릿한 조각 */
+    .faded-piece {
+      filter: blur(5px) opacity(0.32);
+      transition: filter 0.35s ease;
+    }
+  </style>
+</head>
+
+<body class="relative w-full h-full flex items-center justify-center">
+
+  <!-- 메인 게임 캔버스 -->
+  <canvas id="game-canvas" class="block w-full h-full"></canvas>
+
+  <!-- 숨겨진 다중 에셋 파일 입력 -->
+  <input id="asset-file-input" type="file" multiple accept="image/*" class="hidden" />
+
+  <!-- HUD 레이어 -->
+  <div id="hud-layer" class="pointer-events-none fixed inset-0 z-20 hidden flex-col justify-between p-3 sm:p-4">
+    <!-- 상단 바 -->
+    <div class="flex items-start justify-between gap-2">
+      <!-- 좌상단: 앨범 & 현재 구역 -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="btn-album"
+          class="hud-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg">
+          <span>📖</span><span>앨범</span>
+          <span id="album-badge" class="hidden w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+        <div id="zone-pill"
+          class="hidden sm:flex items-center px-3 py-1.5 rounded-xl bg-black/45 border border-amber-200/20 text-amber-100/90 text-xs backdrop-blur-sm">
+          1987년 6월 · 명동 골목
+        </div>
+      </div>
+
+      <!-- 우상단: 등불, 단서 카운터, 에셋 로더 -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <div id="clue-counter"
+          class="hud-btn rounded-xl px-2.5 py-2 text-xs sm:text-sm flex items-center gap-1 cursor-default">
+          <span>📷</span><span id="clue-count-text">0/5</span>
+        </div>
+        <button id="btn-lantern"
+          class="hud-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg">
+          <span>🏮</span><span>등불</span>
+        </button>
+        <button id="btn-load-assets-hud"
+          class="hud-btn rounded-xl px-2.5 py-2 text-xs flex items-center gap-1 shadow-lg" title="이미지 에셋 일괄 불러오기">
+          <span>🖼️</span><span class="hidden md:inline">에셋 불러오기</span>
+        </button>
+        <a href="./index.html" class="hud-btn rounded-xl px-2.5 py-2 text-xs flex items-center gap-1 shadow-lg"
+          title="기억의 방 메인 목록으로">
+          <span>🏠</span><span class="hidden md:inline">목록</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 하단 바: 돌아가기 + 대사창 -->
+    <div class="flex flex-col gap-2 items-center w-full">
+      <div class="w-full flex justify-between items-end">
+        <button id="btn-back-zone"
+          class="pointer-events-auto hidden hud-btn rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg">
+          <span>←</span><span>돌아가기</span>
+        </button>
+        <div id="handkerchief-badge"
+          class="hidden hud-btn rounded-xl px-3 py-1.5 text-xs text-amber-100 flex items-center gap-1.5">
+          <span>🏳️</span><span>하얀 손수건 보유</span>
+        </div>
+      </div>
+
+      <!-- 하단 대화창 -->
+      <div id="dialogue-box"
+        class="pointer-events-auto hidden w-full max-w-2xl rounded-2xl bg-[#1a140f]/88 border border-amber-300/35 px-4 py-3 sm:px-6 sm:py-4 text-[#fbf3e4] shadow-2xl backdrop-blur-md cursor-pointer">
+        <div class="flex items-center justify-between mb-1">
+          <span id="dialogue-speaker" class="text-xs sm:text-sm font-bold text-amber-300 tracking-wide">루</span>
+          <span class="text-[11px] text-amber-200/60">탭하여 계속 ▾</span>
+        </div>
+        <p id="dialogue-text" class="text-sm sm:text-base leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast-box"
+    class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[90] opacity-0 transition-opacity duration-300">
+    <div id="toast-msg"
+      class="rounded-full bg-[#1e1710]/90 border border-amber-300/50 text-amber-100 px-4 py-2 text-xs sm:text-sm shadow-xl whitespace-nowrap">
+    </div>
+  </div>
+
+  <!-- =========================================================
+       타이틀 화면
+  ========================================================== -->
+  <div id="title-screen"
+    class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#1c1612]/95 via-[#2a2118]/92 to-[#14100c]/98">
+    <div class="max-w-lg w-full paper-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <div class="text-xs tracking-[0.28em] text-amber-800/80 font-bold mb-2">THE ROOM OF MEMORIES · CHAPTER 04</div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-[#2b2015] font-serif-kr mb-2">우리가 지켜낸 약속</h1>
+      <p class="text-xs sm:text-sm text-amber-900/80 mb-5">4·19 혁명 · 5·18 광주 민주화 운동 · 1987년 6월 민주 항쟁과 제6회 국민투표</p>
+
+      <div
+        class="rounded-2xl bg-amber-950/5 border border-amber-900/15 p-3.5 text-left text-xs sm:text-sm text-[#4a3b2a] space-y-1.5 mb-6">
+        <p>✨ <strong>100% 순수 터치 탐색:</strong> 빈 화면 좌우 드래그로 둘러보고, <strong>[🏮 등불]</strong>을 켠 채 숨겨진 단서 위를 문질러 기억을 깨워 보세요.
+        </p>
+        <p>📖 <strong>난이도 상 퍼즐:</strong> 텍스트 힌트 없이 <strong>[📖 앨범]</strong> 속 실제 역사 사진의 날짜·글자·수치를 직접 관찰해 풀어 보세요.</p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-start-game"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold text-base shadow-lg transition active:scale-95">
+          🏮 기억 속으로 들어가기
+        </button>
+        <button id="btn-load-assets-title"
+          class="w-full py-2.5 rounded-2xl bg-[#efe3cc] hover:bg-[#e7d6b7] border border-amber-900/25 text-[#3e2f1e] font-semibold text-xs sm:text-sm transition active:scale-95">
+          🖼️ 에셋 이미지 일괄 불러오기 (다중 선택)
+        </button>
+        <p id="asset-load-status" class="text-[11px] text-amber-900/70 min-h-[16px]">이미지를 불러오지 않아도 수채화 일러스트로 바로 플레이할 수
+          있습니다.</p>
+        <a href="./index.html"
+          class="mt-1 text-xs text-amber-900/75 hover:text-amber-950 underline underline-offset-4 transition">
+          ← 전체 챕터 목록으로 돌아가기
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       실제 아카이브 사진 확대 모달 (단서 1~5)
+  ========================================================== -->
+  <div id="archive-modal"
+    class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6">
+    <div class="paper-card rounded-2xl max-w-2xl w-full p-4 sm:p-5 relative flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <span id="archive-date" class="text-xs font-bold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">1960.
+            4. 19.</span>
+          <h3 id="archive-title" class="text-base sm:text-lg font-bold text-[#2b2015] mt-1">사진 제목</h3>
+        </div>
+        <button id="btn-close-archive"
+          class="rounded-full w-9 h-9 bg-amber-950/10 hover:bg-amber-950/20 flex items-center justify-center text-lg font-bold text-[#3a2b1c]">✕</button>
+      </div>
+
+      <!-- 인화지 프레임 영역 -->
+      <div id="archive-frame-wrap"
+        class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#ebe1cd] border-4 border-[#f8f3e8] shadow-inner flex items-center justify-center">
+        <!-- 일반 사진 캔버스/이미지 -->
+        <canvas id="archive-canvas" class="w-full h-full object-contain"></canvas>
+        <img id="archive-frame-overlay" alt=""
+          class="hidden pointer-events-none absolute inset-0 w-full h-full object-fill z-[5]" />
+
+        <!-- 단서 1 현수막 클릭 핫스팟 (ARC-C4-01.jpg '民主主義 死守하자' 실제 현수막 위치) -->
+        <button id="btn-clue1-banner"
+          class="hidden absolute z-[6] top-[36%] left-[65%] w-[32%] h-[16%] border-2 border-amber-400/80 bg-amber-300/15 rounded-lg hover:bg-amber-300/25 transition"
+          title="현수막 확대 읽기">
+          <span class="sr-only">현수막 읽기</span>
+        </button>
+
+        <!-- 단서 5: 3D 플립 카드 컨테이너 -->
+        <div id="clue5-flip-wrap" class="hidden absolute inset-0 p-2 flip-scene cursor-pointer">
+          <div id="clue5-flip-card" class="flip-card">
+            <div class="flip-face rounded-lg overflow-hidden shadow-lg bg-[#f4efe4]">
+              <canvas id="clue5-front-canvas" class="w-full h-full"></canvas>
+            </div>
+            <div class="flip-face flip-back rounded-lg overflow-hidden shadow-lg bg-[#f4efe4]">
+              <canvas id="clue5-back-canvas" class="w-full h-full"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 컨트롤 (단서 5 플립/현장사진 전환 등) -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p id="archive-caption" class="text-xs sm:text-sm text-[#4a3a28] flex-1 leading-snug"></p>
+        <div id="clue5-controls" class="hidden flex items-center gap-1.5">
+          <button id="btn-flip-clue5"
+            class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-semibold shadow active:scale-95">🔄 카드
+            뒤집기 (수치 확인)</button>
+          <button id="btn-toggle-classroom-photo"
+            class="px-3 py-1.5 rounded-xl bg-[#e4d4b7] text-[#3a2a1a] text-xs font-semibold border border-amber-900/20 active:scale-95">📷
+            교실 투표소 현장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       [📖 앨범] 모달 (퍼즐 도중에도 항상 최상위 열람 가능)
+  ========================================================== -->
+  <div id="album-modal"
+    class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
+    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-amber-900/20">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-[#2b2015]">📖 기억의 앨범 — CHAPTER 04</h2>
+          <p class="text-xs text-amber-900/75">수집한 실제 역사 사진을 터치해 크게 확대하고 퍼즐 단서를 확인하세요.</p>
+        </div>
+        <button id="btn-close-album"
+          class="rounded-full w-9 h-9 bg-amber-950/10 hover:bg-amber-950/20 flex items-center justify-center text-lg font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-4 allow-scroll pr-1">
+        <!-- 왼쪽 페이지: 숨겨진 사진 A -->
+        <div
+          class="md:col-span-5 flex flex-col items-center justify-start bg-[#efe3cc]/70 rounded-2xl p-3 border border-amber-900/15">
+          <span class="text-xs font-bold text-amber-900/80 mb-2">숨겨진 사진 A · 명동성당 앞 광장</span>
+          <div
+            class="w-full aspect-[16/10] rounded-xl overflow-hidden border-4 border-[#fbf7ee] shadow-md bg-[#d8ccb8]">
+            <canvas id="album-pho-canvas" class="w-full h-full"></canvas>
+          </div>
+          <p id="album-pho-status" class="text-xs text-center text-[#5c4833] mt-2.5 leading-relaxed">
+            아직 얼굴과 색채가 바래 있습니다. 세 시대의 기억을 모아 복원해 주세요.
+          </p>
+        </div>
+
+        <!-- 오른쪽 페이지: 역사 카드 5종 -->
+        <div class="md:col-span-7 flex flex-col gap-2.5" id="album-cards-list">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <div id="album-footer-next" class="hidden mt-4 pt-3 border-t border-amber-900/20 flex justify-end">
+        <button id="btn-go-outro"
+          class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-700 to-amber-600 text-white font-bold text-sm shadow-lg active:scale-95">
+          다음 기억으로 (1998년 겨울) →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       퍼즐 ① (C4-S04): 흩어진 민주화 선언문 & 연대순 낙관 (난이도 상)
+  ========================================================== -->
+  <div id="puzzle1-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/82 backdrop-blur-sm p-2 sm:p-4">
+    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[94vh] flex flex-col p-3.5 sm:p-5">
+      <!-- 상단 바 -->
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
+        <div>
+          <span class="text-[11px] font-bold text-amber-800 tracking-wider">PUZZLE 01 · 난이도 상</span>
+          <h3 id="p1-title" class="text-base sm:text-lg font-bold text-[#2b2015]">흩어진 민주화 선언문 복원</h3>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-p1-lantern"
+            class="px-3 py-1.5 rounded-xl bg-[#2a2118] text-amber-100 text-xs font-semibold border border-amber-400/40 flex items-center gap-1 active:scale-95">
+            <span>🏮</span><span>등불 해독</span>
+          </button>
+          <button id="btn-p1-album"
+            class="px-3 py-1.5 rounded-xl bg-[#e7d7ba] text-[#3a2b1c] text-xs font-semibold border border-amber-900/25 active:scale-95">
+            📖 앨범
+          </button>
+          <button id="btn-close-p1"
+            class="rounded-full w-8 h-8 bg-amber-950/10 flex items-center justify-center font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- 1단계: 한지 6칸 선언문 -->
+      <div id="p1-stage1" class="mt-3 flex flex-col gap-3 allow-scroll">
+        <div id="p1-stage1-board" class="rounded-2xl bg-[#faf3e3] border-2 border-amber-900/25 p-3 sm:p-5 shadow-inner">
+          <div class="text-sm sm:text-base leading-[2.5] sm:leading-[2.8] text-[#2a1f14] font-serif-kr text-center">
+            <button data-slot="0"
+              class="p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">①</button>
+            <span>의</span>
+            <button data-slot="1"
+              class="p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">②</button>
+            <span>과</span>
+            <button data-slot="2"
+              class="p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">③</button>
+            <span>의</span>
+            <button data-slot="3"
+              class="p1-slot inline-flex items-center justify-center min-w-[82px] sm:min-w-[96px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">④</button>
+            <span>을 기억하며</span>
+            <br class="hidden sm:block" />
+            <button data-slot="4"
+              class="p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">⑤</button>
+            <button data-slot="5"
+              class="p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition">⑥</button>
+            <span>를 쟁취하자!</span>
+          </div>
+        </div>
+
+        <!-- 하단 트레이: 10개 붓글씨 조각 -->
+        <div class="rounded-2xl bg-[#e7d7ba]/70 border border-amber-900/20 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-[#4b3925]">붓글씨 조각 트레이</span>
+            <span id="p1-selected-info" class="text-xs text-amber-900 font-semibold">조각을 선택하세요</span>
+          </div>
+          <div id="p1-tray" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2단계: 연대순 목각 도장(낙관) 검증 -->
+      <div id="p1-stage2" class="hidden mt-3 flex-col gap-4 items-center">
+        <div id="p1-stage2-board" class="w-full rounded-2xl bg-[#faf3e3] border-2 border-amber-800/35 p-4 text-center">
+          <p class="text-sm sm:text-base font-serif-kr text-[#2b2015] leading-relaxed mb-4">
+            “<strong>1960.4.19.</strong>의 <strong>민주주의정신</strong>과 <strong>1980.5.18.</strong>의 <strong>희생</strong>을 기억하며<br />
+            <strong>국민의 손으로</strong> <strong>대통령직선제</strong>를 쟁취하자!”
+          </p>
+          <div class="flex items-center justify-center gap-3 sm:gap-5 flex-wrap">
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-xs font-bold text-amber-900">① 첫 번째 낙관</span>
+              <button id="stamp-slot-0"
+                class="w-20 h-20 rounded-xl border-2 border-dashed border-red-800/50 bg-red-50/40 flex flex-col items-center justify-center relative overflow-hidden active:scale-95">
+                <span class="text-xs text-red-900/50">0.8초 홀드</span>
+                <div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-0"></div>
+              </button>
+            </div>
+            <span class="text-xl text-amber-800/60">→</span>
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-xs font-bold text-amber-900">② 두 번째 낙관</span>
+              <button id="stamp-slot-1"
+                class="w-20 h-20 rounded-xl border-2 border-dashed border-red-800/50 bg-red-50/40 flex flex-col items-center justify-center relative overflow-hidden active:scale-95">
+                <span class="text-xs text-red-900/50">0.8초 홀드</span>
+                <div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-0"></div>
+              </button>
+            </div>
+            <span class="text-xl text-amber-800/60">→</span>
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-xs font-bold text-amber-900">③ 세 번째 낙관</span>
+              <button id="stamp-slot-2"
+                class="w-20 h-20 rounded-xl border-2 border-dashed border-red-800/50 bg-red-50/40 flex flex-col items-center justify-center relative overflow-hidden active:scale-95">
+                <span class="text-xs text-red-900/50">0.8초 홀드</span>
+                <div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-0"></div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full rounded-2xl bg-[#e7d7ba]/80 p-3 border border-amber-900/20">
+          <p class="text-xs text-center text-[#4a3926] mb-2.5">수집한 시대의 목각 도장을 골라 연대순으로 위 칸을 <strong>0.8초간 꾹
+              눌러(홀드)</strong> 찍으세요.</p>
+          <div class="grid grid-cols-3 gap-2.5 max-w-md mx-auto">
+            <button data-stamp="cap"
+              class="p1-stamp-btn rounded-xl p-2.5 bg-[#faf4e8] border-2 border-amber-900/20 flex flex-col items-center gap-1 transition">
+              <span class="text-2xl">🎓</span>
+              <span class="text-xs font-bold">검은 학생 교모</span>
+            </button>
+            <button data-stamp="bowl"
+              class="p1-stamp-btn rounded-xl p-2.5 bg-[#faf4e8] border-2 border-amber-900/20 flex flex-col items-center gap-1 transition">
+              <span class="text-2xl">🍙</span>
+              <span class="text-xs font-bold">양은 양푼 주먹밥</span>
+            </button>
+            <button data-stamp="cloth"
+              class="p1-stamp-btn rounded-xl p-2.5 bg-[#faf4e8] border-2 border-amber-900/20 flex flex-col items-center gap-1 transition">
+              <span class="text-2xl">🏳️</span>
+              <span class="text-xs font-bold">하얀 손수건</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 퍼즐 ① 등불 해독 모드 시 표시되는 등불 광원 + 오른쪽 가장자리 등불 든 손 -->
+    <div id="p1-lantern-glow" class="pointer-events-none fixed inset-0 z-[52] hidden"
+      style="background: radial-gradient(circle 150px at 50% 50%, rgba(255, 224, 140, 0.34), rgba(245, 178, 66, 0.12) 55%, rgba(245, 178, 66, 0) 100%);">
+    </div>
+    <img id="p1-lantern-hand" alt="등불을 든 손"
+      class="pointer-events-none fixed right-0 bottom-[3vh] z-[53] h-[24vh] max-w-[16vw] object-contain opacity-0 translate-x-[65%] transition-all duration-300 drop-shadow-[0_0_18px_rgba(255,205,95,0.65)]" />
+  </div>
+
+  <!-- =========================================================
+       퍼즐 ② (C4-S06): 기억의 연결 → 이중 봉인 해제 → 직접 기표 (난이도 상)
+  ========================================================== -->
+  <div id="puzzle2-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4">
+    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[94vh] flex flex-col p-3.5 sm:p-5">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
+        <div>
+          <span class="text-[11px] font-bold text-amber-800 tracking-wider">PUZZLE 02 · 난이도 상</span>
+          <h3 id="p2-title" class="text-base sm:text-lg font-bold text-[#2b2015]">1단계: 세 시대의 기억 연결 (한붓그리기)</h3>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-p2-album"
+            class="px-3 py-1.5 rounded-xl bg-[#e7d7ba] text-[#3a2b1c] text-xs font-semibold border border-amber-900/25 active:scale-95">
+            📖 앨범
+          </button>
+          <button id="btn-close-p2"
+            class="rounded-full w-8 h-8 bg-amber-950/10 flex items-center justify-center font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- 1단계: 7노드 교차 금지·안개 우회 한붓그리기 -->
+      <div id="p2-stage1" class="mt-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs text-[#4d3b27]">
+          <span>노드를 <strong>길게 누르면</strong> 목소리 잔상을 들을 수 있습니다. 안개와 선 교차를 피해 한 번에 이어 주세요.</span>
+          <span id="p2-connect-count" class="font-bold text-amber-800 shrink-0 ml-2">0 / 7</span>
+        </div>
+        <div
+          class="relative w-full aspect-[16/9] max-h-[60vh] rounded-2xl overflow-hidden border-2 border-amber-900/30 bg-[#1c2329]">
+          <canvas id="p2-connect-canvas" class="w-full h-full block"></canvas>
+          <div id="p2-echo-bubble"
+            class="pointer-events-none hidden absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/80 border border-amber-300/50 text-amber-100 px-4 py-1.5 text-xs sm:text-sm whitespace-nowrap shadow-lg">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2단계: 민트색 투표함 이중 봉인 해제 -->
+      <!-- 2단계: 민트색 투표함 이중 봉인 해제 (OBJ-C4-03_puz.png 황동 다이얼 보드) -->
+      <div id="p2-stage2" class="hidden mt-3 flex-col items-center allow-scroll">
+        <div class="relative w-full aspect-[1724/912] rounded-2xl overflow-hidden shadow-xl select-none bg-[#f6ecd7]">
+          <img id="p2-stage2-bg" src="./assets/ep5/obj_c4_03_puz.png" alt="이중 봉인 해제 보드"
+            class="absolute inset-0 w-full h-full object-fill pointer-events-none" />
+
+          <!-- 상단 안내 문구 -->
+          <div class="absolute left-[5%] top-[4.5%] w-[90%] h-[14.5%] flex items-center justify-center text-center px-2">
+            <p class="text-[clamp(10px,1.35vw,14px)] leading-snug text-[#4a3926] font-semibold">
+              세 시대의 연도 고리와 투표함 봉인 다이얼을 맞춘 뒤 봉인을 해제하세요.
+            </p>
+          </div>
+
+          <!-- 좌측 패널 제목 -->
+          <div class="absolute left-[5%] top-[26.2%] w-[42%] h-[7%] flex items-center justify-center">
+            <span class="text-[clamp(10px,1.2vw,13px)] font-bold tracking-wider text-[#d9f2e8] drop-shadow">세 시대의 연도 고리 (19__)</span>
+          </div>
+
+          <!-- 좌측 3중 연도 고리: 안쪽 / 중간 / 바깥 -->
+          <!-- Row 0: 안쪽 고리 (🎓) -->
+          <div class="absolute left-[8.5%] top-[34.4%] w-[19.5%] h-[10.2%] flex items-center justify-center">
+            <span class="text-[clamp(10px,1.25vw,13.5px)] font-bold text-[#f7e7c4] drop-shadow">안쪽 고리 (🎓)</span>
+          </div>
+          <button data-ring="0" data-dir="-1"
+            class="p2-ring-btn absolute left-[29.0%] top-[34.6%] w-[3.8%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">◀</button>
+          <div class="absolute left-[32.8%] top-[34.4%] w-[6.4%] h-[10.2%] flex items-center justify-center pointer-events-none">
+            <span id="ring-val-0" class="text-[clamp(13px,1.9vw,21px)] font-extrabold text-[#2b1e12] tracking-wider">50</span>
+          </div>
+          <button data-ring="0" data-dir="1"
+            class="p2-ring-btn absolute left-[39.3%] top-[34.6%] w-[4.0%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">▶</button>
+
+          <!-- Row 1: 중간 고리 (🍙) -->
+          <div class="absolute left-[8.5%] top-[47.2%] w-[19.5%] h-[10.2%] flex items-center justify-center">
+            <span class="text-[clamp(10px,1.25vw,13.5px)] font-bold text-[#f7e7c4] drop-shadow">중간 고리 (🍙)</span>
+          </div>
+          <button data-ring="1" data-dir="-1"
+            class="p2-ring-btn absolute left-[29.0%] top-[47.4%] w-[3.8%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">◀</button>
+          <div class="absolute left-[32.8%] top-[47.2%] w-[6.4%] h-[10.2%] flex items-center justify-center pointer-events-none">
+            <span id="ring-val-1" class="text-[clamp(13px,1.9vw,21px)] font-extrabold text-[#2b1e12] tracking-wider">70</span>
+          </div>
+          <button data-ring="1" data-dir="1"
+            class="p2-ring-btn absolute left-[39.3%] top-[47.4%] w-[4.0%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">▶</button>
+
+          <!-- Row 2: 바깥 고리 (🏳️) -->
+          <div class="absolute left-[8.5%] top-[60.0%] w-[19.5%] h-[10.2%] flex items-center justify-center">
+            <span class="text-[clamp(10px,1.25vw,13.5px)] font-bold text-[#f7e7c4] drop-shadow">바깥 고리 (🏳️)</span>
+          </div>
+          <button data-ring="2" data-dir="-1"
+            class="p2-ring-btn absolute left-[29.0%] top-[60.2%] w-[3.8%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">◀</button>
+          <div class="absolute left-[32.8%] top-[60.0%] w-[6.4%] h-[10.2%] flex items-center justify-center pointer-events-none">
+            <span id="ring-val-2" class="text-[clamp(13px,1.9vw,21px)] font-extrabold text-[#2b1e12] tracking-wider">85</span>
+          </div>
+          <button data-ring="2" data-dir="1"
+            class="p2-ring-btn absolute left-[39.3%] top-[60.2%] w-[4.0%] h-[9.8%] flex items-center justify-center rounded text-[clamp(10px,1.2vw,14px)] font-bold text-[#fff4d4] hover:bg-amber-300/25 active:scale-90 transition">▶</button>
+
+          <!-- 우측 패널 제목 -->
+          <div class="absolute left-[55%] top-[26.2%] w-[38%] h-[7.5%] flex items-center justify-center">
+            <span class="text-[clamp(10px,1.25vw,14px)] font-bold tracking-wider text-[#1a332c]">민트색 투표함 봉인 다이얼</span>
+          </div>
+
+          <!-- 우측 다이얼 0: 달력 (날짜) -->
+          <div class="absolute left-[53.4%] top-[41.8%] w-[12.5%] h-[7.2%] flex items-center justify-center pointer-events-none">
+            <span class="text-[clamp(13px,1.8vw,20px)]" title="날짜">📅</span>
+          </div>
+          <button data-dial="0" data-dir="-1"
+            class="p2-dial-btn absolute left-[54.4%] top-[49.0%] w-[10.5%] h-[5.8%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▲</button>
+          <div class="absolute left-[54.0%] top-[55.2%] w-[11.3%] h-[9.2%] flex items-center justify-center pointer-events-none">
+            <span id="dial-val-0" class="text-[clamp(11px,1.45vw,16px)] font-extrabold text-[#2b1e12]">06.29</span>
+          </div>
+          <button data-dial="0" data-dir="1"
+            class="p2-dial-btn absolute left-[54.4%] top-[64.6%] w-[10.5%] h-[5.6%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▼</button>
+
+          <!-- 우측 다이얼 1: 헌법책 (헌법 개정) -->
+          <div class="absolute left-[68.0%] top-[41.8%] w-[12.5%] h-[7.2%] flex items-center justify-center pointer-events-none">
+            <span class="text-[clamp(13px,1.8vw,20px)]" title="헌법 개정">📜</span>
+          </div>
+          <button data-dial="1" data-dir="-1"
+            class="p2-dial-btn absolute left-[69.0%] top-[49.0%] w-[10.5%] h-[5.8%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▲</button>
+          <div class="absolute left-[68.6%] top-[55.2%] w-[11.3%] h-[9.2%] flex items-center justify-center pointer-events-none">
+            <span id="dial-val-1" class="text-[clamp(11px,1.45vw,16px)] font-extrabold text-[#2b1e12]">제6차</span>
+          </div>
+          <button data-dial="1" data-dir="1"
+            class="p2-dial-btn absolute left-[69.0%] top-[64.6%] w-[10.5%] h-[5.6%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▼</button>
+
+          <!-- 우측 다이얼 2: 투표함 % (찬성률) -->
+          <div class="absolute left-[82.6%] top-[41.8%] w-[12.5%] h-[7.2%] flex items-center justify-center pointer-events-none">
+            <span class="text-[clamp(12px,1.6vw,18px)] font-bold text-[#3d2b18]" title="찬성률">🗳️%</span>
+          </div>
+          <button data-dial="2" data-dir="-1"
+            class="p2-dial-btn absolute left-[83.6%] top-[49.0%] w-[10.5%] h-[5.8%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▲</button>
+          <div class="absolute left-[83.2%] top-[55.2%] w-[11.3%] h-[9.2%] flex items-center justify-center pointer-events-none">
+            <span id="dial-val-2" class="text-[clamp(11px,1.45vw,16px)] font-extrabold text-[#2b1e12]">78.2%</span>
+          </div>
+          <button data-dial="2" data-dir="1"
+            class="p2-dial-btn absolute left-[83.6%] top-[64.6%] w-[10.5%] h-[5.6%] flex items-center justify-center rounded text-[clamp(9px,1.1vw,12px)] font-bold text-[#5c4328] hover:bg-amber-700/15 active:scale-90 transition">▼</button>
+
+          <!-- 하단 황동 레버 봉인 해제 버튼 -->
+          <button id="btn-p2-unlock"
+            class="absolute left-[26%] top-[78.8%] w-[48%] h-[12.6%] flex items-center justify-center rounded-xl text-[clamp(11px,1.45vw,16px)] font-extrabold text-[#fff8e6] drop-shadow-[0_1px_2px_rgba(60,25,0,0.85)] hover:brightness-110 active:scale-95 transition">
+            🔓 황동 레버 내려 봉인 해제하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 3단계: 직접 기표 및 투표함 투입 -->
+      <div id="p2-stage3" class="hidden mt-3 flex-col gap-3 items-center">
+        <p id="p2-booth-guide" class="text-xs sm:text-sm text-center font-semibold text-amber-900">
+          ① 오른쪽 붉은 기표 도장을 탭하여 투표용지 칸에 찍어 주세요.
+        </p>
+        <div
+          class="relative w-full aspect-[4/3] max-h-[58vh] rounded-2xl overflow-hidden border-2 border-amber-900/30 bg-[#e8dfd0]">
+          <canvas id="p2-booth-canvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       C4-S07 클라이맥스: 숨겨진 사진 A 복원 & 돌 수반 루 반사
+  ========================================================== -->
+  <div id="restore-modal"
+    class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="max-w-3xl w-full flex flex-col items-center gap-4 text-center">
+      <div id="restore-header">
+        <span class="text-xs tracking-[0.25em] text-amber-300 font-bold">RESTORING HIDDEN PHOTO A</span>
+        <h2 id="restore-title" class="text-xl sm:text-2xl font-bold text-amber-50 mt-1">우리가 지켜낸 약속</h2>
+      </div>
+
+      <!-- 복원 캔버스 (사진 복원 → 돌 수반 수면 반사) -->
+      <div
+        class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border-4 border-amber-200/50 shadow-2xl bg-[#1a1510]">
+        <canvas id="restore-canvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- 5개 기억 빛 조각 버튼 -->
+      <div id="restore-shards-bar" class="flex flex-wrap items-center justify-center gap-2">
+        <!-- JS 렌더링 -->
+      </div>
+
+      <p id="restore-subtitle" class="text-sm sm:text-base text-amber-100/95 min-h-[44px] leading-relaxed max-w-xl"></p>
+
+      <button id="btn-restore-next"
+        class="hidden px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg active:scale-95">
+        계속하기 →
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       C4-S08 아웃트로: 1998년 겨울 예고 (CH 05 전환)
+  ========================================================== -->
+  <div id="outro-modal"
+    class="fixed inset-0 z-[80] hidden flex-col items-center justify-center bg-[#0d131a] text-center p-6 overflow-hidden">
+    <canvas id="outro-snow-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+    <div class="relative z-10 max-w-lg flex flex-col items-center gap-4">
+      <span class="text-xs tracking-[0.35em] text-sky-200/80">NEXT MEMORY · CHAPTER 05</span>
+      <h2 class="text-2xl sm:text-4xl font-bold text-white font-serif-kr">1998년 1월, 함께 건넌 겨울</h2>
+      <p class="text-sm sm:text-base text-sky-100/80 leading-relaxed">
+        “나라가 가장 춥고 힘들었던 겨울……<br />우리가 서로를 어떻게 지켰는지, 한 번만 더 보러 가 줄래?”
+      </p>
+      <div class="mt-4 flex flex-wrap gap-3 justify-center">
+        <a id="btn-next-chapter" href="./ep6_chapter5_1998.html"
+          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:brightness-110 text-slate-950 text-sm font-bold shadow-lg active:scale-95 transition">
+          CHAPTER 05로 이어가기 →
+        </a>
+        <button id="btn-outro-album"
+          class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-semibold active:scale-95">
+          📖 앨범 다시 보기
+        </button>
+        <button id="btn-outro-restart"
+          class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold active:scale-95">
+          ↺ 챕터 4 다시 하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       1. Web Audio API 합성 효과음 엔진 (외부 음원 없이 즉시 동작)
+    ============================================================================ */
+    const SFX = (() => {
+      let ctx = null;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+      function tone(freq, dur = 0.22, type = 'sine', gainVal = 0.14, delay = 0) {
+        const c = ensure();
+        if (!c) return;
+        const t = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+      return {
+        tap: () => tone(520, 0.09, 'triangle', 0.09),
+        paper: () => tone(310, 0.12, 'sine', 0.07),
+        lanternOn: () => { tone(440, 0.28, 'sine', 0.1); tone(660, 0.35, 'sine', 0.08, 0.07); },
+        chime: (step = 0) => {
+          const scale = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99];
+          tone(scale[step % scale.length], 0.32, 'sine', 0.14);
+          tone(scale[step % scale.length] * 1.5, 0.26, 'triangle', 0.06, 0.04);
+        },
+        wrong: () => { tone(165, 0.2, 'sawtooth', 0.1); tone(130, 0.25, 'sawtooth', 0.08, 0.08); },
+        stamp: () => { tone(140, 0.16, 'triangle', 0.2); tone(95, 0.22, 'sine', 0.18, 0.03); },
+        dial: () => tone(680, 0.06, 'square', 0.05),
+        unlock: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.45, 'sine', 0.13, i * 0.09)); },
+        restore: () => { [261.63, 329.63, 392, 523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.9, 'sine', 0.11, i * 0.1)); }
+      };
+    })();
+
+    /* ============================================================================
+       2. 다중 에셋 일괄 로더 & 자동 전처리 (4x2 크로마키 분할 / 우측 75% 크롭)
+    ============================================================================ */
+    const Assets = {
+      images: {},
+      nodeSprites: [], // 8개 (4x2 분할)
+      loadedCount: 0,
+
+      matchKey(filename) {
+        const n = filename.toLowerCase();
+        if (n.includes('bg-c4-03_classroom') || n.includes('classroom')) return 'BG-C4-03_CLASSROOM';
+        if (n.includes('bg-c4-01')) return 'BG-C4-01';
+        if (n.includes('bg-c4-02')) return 'BG-C4-02';
+        if (n.includes('bg-c4-03')) return 'BG-C4-03';
+        if (n.includes('pho-h1_clear') || n.includes('1000061620') || n.includes('a3225b0c')) return 'PHO-H1_CLEAR';
+        if (n.includes('pho-h1_faded')) return 'PHO-H1_FADED';
+        if (n.includes('obj-c4-01_frame')) return 'OBJ-C4-01_FRAME';
+        if (n.includes('obj-c4-01_stamps')) return 'OBJ-C4-01_STAMPS';
+        if (n.includes('obj-c4-02_nodes')) return 'OBJ-C4-02_NODES';
+        if (n.includes('obj-c4-03_booth')) return 'OBJ-C4-03_BOOTH';
+        if (n.includes('obj-c4-03_card')) return 'OBJ-C4-03_CARD';
+        if (n.includes('obj-c4-03_case')) return 'OBJ-C4-03_CASE';
+        if (n.includes('obj-c4-03_puz')) return 'OBJ-C4-03_PUZ';
+        if (n.includes('chr-03')) return 'CHR-03';
+        if (n.includes('chr-04')) return 'CHR-04';
+        if (n.includes('chr-lu-water')) return 'CHR-LU-WATER';
+        if (n.includes('ui-arch-frame')) return 'UI-ARCH-FRAME';
+        if (n.includes('1000061549') || n.includes('arc-c4-01')) return 'ARC-C4-01';
+        if (n.includes('1000061550') || n.includes('arc-c4-02')) return 'ARC-C4-02';
+        if (n.includes('1000061638') || n.includes('arc-c4-03')) return 'ARC-C4-03';
+        if (n.includes('1000061641') || n.includes('arc-c4-04')) return 'ARC-C4-04';
+        if (n.includes('1000061643') || n.includes('arc-c4-05_front')) return 'ARC-C4-05_FRONT';
+        if (n.includes('1000061642') || n.includes('arc-c4-05_back')) return 'ARC-C4-05_BACK';
+        if (n.includes('1000061644') || n.includes('arc-c4-06') || n === 'images.jpg') return 'ARC-C4-06';
+        return null;
+      },
+
+      // 3x1 #00FF00 초록 크로마키 분할 (OBJ-C4-01_STAMPS: cap, bowl, cloth)
+      splitChroma3x1(img) {
+        const keys = ['cap', 'bowl', 'cloth'];
+        const map = {};
+        const cw = Math.floor(img.naturalWidth / 3);
+        const ch = img.naturalHeight;
+        for (let col = 0; col < 3; col++) {
+          const c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          const g = c.getContext('2d');
+          g.drawImage(img, col * cw, 0, cw, ch, 0, 0, cw, ch);
+          const id = g.getImageData(0, 0, cw, ch);
+          const d = id.data;
+          let minX = cw, minY = ch, maxX = -1, maxY = -1;
+          for (let y = 0; y < ch; y++) {
+            for (let x = 0; x < cw; x++) {
+              const i = (y * cw + x) * 4;
+              const red = d[i], grn = d[i + 1], blu = d[i + 2];
+              if (grn > 150 && grn > red * 1.35 && grn > blu * 1.35) {
+                d[i + 3] = 0;
+              } else if (d[i + 3] > 20) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          g.putImageData(id, 0, 0);
+          if (maxX >= minX && maxY >= minY) {
+            const out = document.createElement('canvas');
+            out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+            out.getContext('2d').drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+            map[keys[col]] = out.toDataURL('image/png');
+          } else {
+            map[keys[col]] = c.toDataURL('image/png');
+          }
+        }
+        return map;
+      },
+
+      applyStampSprites() {
+        if (!this.stampSprites) return;
+        document.querySelectorAll('.p1-stamp-btn').forEach(btn => {
+          const k = btn.dataset.stamp;
+          const url = this.stampSprites[k];
+          if (!url) return;
+          const iconEl = btn.querySelector('span:first-child');
+          if (iconEl) {
+            iconEl.innerHTML = `<img src="${url}" alt="${k}" class="w-11 h-11 object-contain drop-shadow" />`;
+          }
+        });
+      },
+
+      syncP1LanternHandSrc() {
+        const handEl = document.getElementById('p1-lantern-hand');
+        if (!handEl) return;
+        const img = this.images['CHR-03'];
+        if (!img) return;
+        try {
+          handEl.src = typeof img.toDataURL === 'function' ? img.toDataURL('image/png') : img.src;
+        } catch {
+          handEl.src = './assets/common/chr_03.png';
+        }
+      },
+
+      // 우측 75% 크롭 (5·18 주먹밥 사진)
+      cropRight75(img) {
+        const c = document.createElement('canvas');
+        const sx = Math.floor(img.naturalWidth * 0.25);
+        const sw = img.naturalWidth - sx;
+        c.width = sw;
+        c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, sx, 0, sw, img.naturalHeight, 0, 0, sw, img.naturalHeight);
+        return c;
+      },
+
+      // 4x2 #00FF00 초록 크로마키 분할 (OBJ-C4-02_NODES)
+      splitChroma4x2(img) {
+        const out = [];
+        const cw = Math.floor(img.naturalWidth / 4);
+        const ch = Math.floor(img.naturalHeight / 2);
+        for (let r = 0; r < 2; r++) {
+          for (let col = 0; col < 4; col++) {
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            const g = c.getContext('2d');
+            g.drawImage(img, col * cw, r * ch, cw, ch, 0, 0, cw, ch);
+            const id = g.getImageData(0, 0, cw, ch);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const red = d[i], grn = d[i + 1], blu = d[i + 2];
+              if (grn > 150 && grn > red * 1.35 && grn > blu * 1.35) {
+                d[i + 3] = 0;
+              }
+            }
+            g.putImageData(id, 0, 0);
+            out.push(c);
+          }
+        }
+        return out;
+      },
+
+      // 흰/어두운/초록 단색 배경 안전 투명화 및 여백 크롭 (CHR-03, CHR-04)
+      removeFlatBg(img) {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        try {
+          const id = g.getImageData(0, 0, w, h);
+          const d = id.data;
+          const r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
+          if (a0 >= 200) {
+            const isWhite = r0 > 235 && g0 > 235 && b0 > 235;
+            const isGreen = g0 > 160 && g0 > r0 * 1.3 && g0 > b0 * 1.3;
+            const isDark = (r0 + g0 + b0) < 110;
+            if (isDark || isWhite) {
+              const visited = new Uint8Array(w * h);
+              const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+              while (stack.length) {
+                const idx = stack.pop();
+                if (visited[idx]) continue;
+                visited[idx] = 1;
+                const p = idx * 4;
+                const dist = Math.abs(d[p] - r0) + Math.abs(d[p + 1] - g0) + Math.abs(d[p + 2] - b0);
+                if (dist < 150) {
+                  d[p + 3] = 0;
+                  const x = idx % w, y = (idx - x) / w;
+                  if (x > 0) stack.push(idx - 1);
+                  if (x < w - 1) stack.push(idx + 1);
+                  if (y > 0) stack.push(idx - w);
+                  if (y < h - 1) stack.push(idx + w);
+                }
+              }
+            } else if (isGreen) {
+              for (let i = 0; i < d.length; i += 4) {
+                if (d[i + 1] > 150 && d[i + 1] > d[i] * 1.3 && d[i + 1] > d[i + 2] * 1.3) d[i + 3] = 0;
+              }
+            }
+            g.putImageData(id, 0, 0);
+          }
+          // 투명 여백 타이트 크롭
+          let minX = w, minY = h, maxX = -1, maxY = -1;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (d[(y * w + x) * 4 + 3] > 18) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (maxX >= minX && maxY >= minY) {
+            const out = document.createElement('canvas');
+            out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+            out.getContext('2d').drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+            return out;
+          }
+          return c;
+        } catch { return img; }
+      },
+
+      applyP1FrameBg(img) {
+        const src = img && img.src;
+        if (!src) return;
+        ['p1-stage1-board', 'p1-stage2-board'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.style.backgroundImage = `url("${src}")`;
+          el.style.backgroundSize = '100% 100%';
+          el.style.backgroundRepeat = 'no-repeat';
+          el.style.border = 'none';
+          el.style.padding = 'clamp(28px, 6vw, 52px) clamp(32px, 11vw, 96px)';
+        });
+      },
+
+      chromaKeyGreenDataUrl(img) {
+        try {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const g = c.getContext('2d');
+          g.drawImage(img, 0, 0);
+          const id = g.getImageData(0, 0, w, h);
+          const d = id.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 1] > 150 && d[i + 1] > d[i] * 1.35 && d[i + 1] > d[i + 2] * 1.35) {
+              d[i + 3] = 0;
+            }
+          }
+          g.putImageData(id, 0, 0);
+          return c.toDataURL('image/png');
+        } catch {
+          return img.src;
+        }
+      },
+
+      registerLoadedImage(key, img) {
+        if (key === 'OBJ-C4-02_NODES') {
+          this.images[key] = img;
+          this.nodeSprites = this.splitChroma4x2(img);
+        } else if (key === 'OBJ-C4-01_STAMPS') {
+          this.images[key] = img;
+          this.stampSprites = this.splitChroma3x1(img);
+          this.applyStampSprites();
+        } else if (key === 'OBJ-C4-01_FRAME') {
+          this.images[key] = img;
+          this.applyP1FrameBg(img);
+        } else if (key === 'OBJ-C4-03_PUZ') {
+          this.images[key] = img;
+          const puzBg = document.getElementById('p2-stage2-bg');
+          if (puzBg) puzBg.src = img.src;
+        } else if (key === 'UI-ARCH-FRAME') {
+          this.images[key] = img;
+          const ov = document.getElementById('archive-frame-overlay');
+          if (ov) {
+            ov.src = this.chromaKeyGreenDataUrl(img);
+            ov.classList.remove('hidden');
+          }
+        } else if (key === 'CHR-03' || key === 'CHR-04' || key === 'OBJ-C4-03_CARD') {
+          this.images[key] = this.removeFlatBg(img);
+          if (key === 'CHR-03') this.syncP1LanternHandSrc();
+        } else {
+          this.images[key] = img;
+        }
+        this.loadedCount = Object.keys(this.images).length;
+      },
+
+      async loadFiles(fileList) {
+        let matched = 0;
+        const tasks = Array.from(fileList).map(file => new Promise(res => {
+          const key = this.matchKey(file.name);
+          if (!key) return res();
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            this.registerLoadedImage(key, img);
+            matched++;
+            res();
+          };
+          img.onerror = () => res();
+          img.src = url;
+        }));
+        await Promise.all(tasks);
+        const msg = matched > 0
+          ? `✅ ${matched}개 에셋 불러오기 완료! (총 ${this.loadedCount}종 적용됨)`
+          : `⚠️ 파일명이 일치하는 에셋을 찾지 못했습니다.`;
+        showToast(msg);
+        const st = document.getElementById('asset-load-status');
+        if (st) st.textContent = msg;
+      },
+
+      tryAutoLoad() {
+        const candidates = [
+          ['BG-C4-01', './assets/ep5/bg_c4_01.png'],
+          ['BG-C4-02', './assets/ep5/bg_c4_02.png'],
+          ['BG-C4-03', './assets/ep5/bg_c4_03_plaza.png'],
+          ['BG-C4-03_CLASSROOM', './assets/ep5/bg_c4_03_classroom.png'],
+          ['ARC-C4-01', './assets/ep5/arc_c4_01.jpg'],
+          ['ARC-C4-02', './assets/ep5/arc_c4_02.jpg'],
+          ['ARC-C4-03', './assets/ep5/arc_c4_03.jpg'],
+          ['ARC-C4-04', './assets/ep5/arc_c4_04.jpg'],
+          ['ARC-C4-06', './assets/ep5/arc_c4_05_front.jpg'],
+          ['PHO-H1_FADED', './assets/ep5/pho_h1_faded.png'],
+          ['PHO-H1_CLEAR', './assets/ep5/pho_h1_clear.png'],
+          ['CHR-LU-WATER', './assets/ep5/chr_lu_water.png'],
+          ['OBJ-C4-01_FRAME', './assets/ep5/obj_c4_01_frame.png'],
+          ['OBJ-C4-01_STAMPS', './assets/ep5/obj_c4_01_stamps.png'],
+          ['OBJ-C4-02_NODES', './assets/ep5/obj_c4_02_nodes.png'],
+          ['OBJ-C4-03_BOOTH', './assets/ep5/obj_c4_03_booth.png'],
+          ['OBJ-C4-03_CARD', './assets/ep5/obj_c4_03_card.png'],
+          ['OBJ-C4-03_CASE', './assets/ep5/obj_c4_03_case.png'],
+          ['OBJ-C4-03_PUZ', './assets/ep5/obj_c4_03_puz.png'],
+          ['CHR-03', './assets/common/chr_03.png'],
+          ['CHR-04', './assets/common/chr_04.png'],
+          ['UI-ARCH-FRAME', './assets/common/ui_arch_frame.jpg']
+        ];
+        candidates.forEach(([key, src]) => {
+          const img = new Image();
+          img.onload = () => {
+            if (!this.images[key]) {
+              this.registerLoadedImage(key, img);
+              const st = document.getElementById('asset-load-status');
+              if (st) st.textContent = `✅ 챕터 4 에셋 ${this.loadedCount}종 자동 연결 완료`;
+            }
+          };
+          img.src = src;
+        });
+      }
+    };
+
+    /* ============================================================================
+       3. 역사 단서 데이터 (초등 3~6학년 눈높이 역사 카드 5종)
+    ============================================================================ */
+    const CLUES_DATA = [
+      {
+        id: 0, key: 'ARC-C4-01', date: '1960. 4. 19.',
+        title: '4·19 혁명 학생 시위 행렬',
+        caption: '현수막을 탭해 한자 문구를 읽어 보세요. (1960년 4월 19일)',
+        when: '1960년 4월 19일',
+        what: '잘못된 선거와 독재에 맞서 학생들과 시민들이 거리로 나와 민주주의를 외쳤습니다.',
+        why: '국민 스스로의 힘으로 잘못을 바로잡은 우리나라 민주주의의 소중한 출발점입니다.'
+      },
+      {
+        id: 1, key: 'ARC-C4-02', date: '1980. 5.',
+        title: '5·18 광주 민주화 운동 주먹밥 나눔',
+        caption: '양은 양푼에 주먹밥을 빚어 나누는 광주 금남로 시민들의 모습입니다.',
+        when: '1980년 5월 (광주 금남로)',
+        what: '부당한 권력에 맞서 광주 시민들이 서로 주먹밥을 나누며 끝까지 민주주의를 지키려 했습니다.',
+        why: '평범한 이웃들의 용기와 연대는 훗날 대한민국 민주화의 큰 밑거름이 되었습니다.'
+      },
+      {
+        id: 2, key: 'ARC-C4-03', date: '1987. 6. 29.',
+        title: '6·29 직선제 개헌 선언 호외',
+        caption: '시민과 경찰이 나란히 서서 「盧대표, 直選制改憲 선언」 호외를 읽고 있습니다.',
+        when: '1987년 6월 29일',
+        what: '6월 내내 이어진 시민들의 평화로운 외침 끝에 국민이 직접 대통령을 뽑는 대통령 직선제 개헌이 선언되었습니다.',
+        why: '국민의 목소리가 모여 나라의 제도를 바꿀 수 있음을 보여 준 역사적인 날입니다.'
+      },
+      {
+        id: 3, key: 'ARC-C4-04', date: '1987. 7. 9.',
+        title: '서울시청 앞 광장 백만 시민 인파',
+        caption: '끝없이 이어진 시민들이 평화롭게 모여 민주주의를 끝까지 지키겠다고 약속했습니다.',
+        when: '1987년 7월 9일',
+        what: '민주주의를 지키다 희생된 청년을 추모하며 수많은 시민이 광장에 모여 마음을 나누었습니다.',
+        why: '서로의 아픔에 공감하며 끝까지 민주주의를 지켜 내려 한 시민들의 연대를 기억하게 합니다.'
+      },
+      {
+        id: 4, key: 'ARC-C4-05_FRONT', date: '1987. 10. 27.',
+        title: '제6회 국민투표 & 교실 임시 투표소',
+        caption: '1987년 가을, 전국 각지의 임시 투표소에서 국민의 뜻이 하나로 모였습니다.',
+        when: '1987년 10월 27일',
+        what: '제6회 국민투표에서 유권자 78.2%가 참여하고 93.1%가 찬성해 대통령 직선제를 담은 제9차 헌법개정안이 확정되었습니다.',
+        why: '오늘날 우리가 직접 기표소에 들어가 대표를 뽑는 투표권이 완성된 날입니다.'
+      }
+    ];
+
+    /* ============================================================================
+       4. 게임 전역 상태 머신
+    ============================================================================ */
+    const state = {
+      started: false,
+      zone: 'ALLEY', // 'ALLEY' | 'STUDY' | 'PLAZA' | 'CLASSROOM'
+      cameraX: 0,    // -1 ~ 1 패럴랙스
+      lanternActive: false,
+      lanternVis: 0,
+      clues: [false, false, false, false, false],
+      rubProgress: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 }, // 0 ~ 1.2초
+      puzzle1Solved: false,
+      puzzle2Solved: false,
+      restored: false,
+      activeModal: null,
+      dialogueQueue: [],
+      pointer: { down: false, x: 0, y: 0, startX: 0, startY: 0, draggingCam: false },
+      time: 0,
+      butterfly: { x: 0.07, y: 0.54, tx: 0.07, ty: 0.54 },
+      particles: []
+    };
+
+    // 바람에 날리는 하얀 손수건/종이 입자 초기화
+    for (let i = 0; i < 22; i++) {
+      state.particles.push({
+        x: Math.random(), y: Math.random(),
+        vx: 0.012 + Math.random() * 0.02, vy: 0.008 + Math.random() * 0.015,
+        size: 4 + Math.random() * 7, rot: Math.random() * 6.28
+      });
+    }
+
+    const ZONE_META = {
+      ALLEY: { name: '1987년 6월 · 명동 골목 & 새날 헌책방', back: null },
+      STUDY: { name: '새날 헌책방 · 안쪽 작은 서재', back: 'ALLEY' },
+      PLAZA: { name: '1987년 6~7월 · 명동성당 앞 광장', back: 'ALLEY' },
+      CLASSROOM: { name: '1987년 10월 · 학교 교실 임시 투표소', back: 'PLAZA' }
+    };
+
+    /* ============================================================================
+       5. 공통 UI 유틸 (토스트, 대사창, 구역 전환)
+    ============================================================================ */
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.style.opacity = '0'; }, 2400);
+    }
+
+    function queueDialogue(lines, onComplete) {
+      state.dialogueQueue = lines.map(l => typeof l === 'string' ? { speaker: '루', text: l } : l);
+      state.onDialogueEnd = onComplete || null;
+      showNextDialogue();
+    }
+
+    function showNextDialogue() {
+      const box = document.getElementById('dialogue-box');
+      if (!state.dialogueQueue.length) {
+        box.classList.add('hidden');
+        if (state.onDialogueEnd) {
+          const cb = state.onDialogueEnd;
+          state.onDialogueEnd = null;
+          cb();
+        }
+        return;
+      }
+      const cur = state.dialogueQueue.shift();
+      document.getElementById('dialogue-speaker').textContent = cur.speaker;
+      document.getElementById('dialogue-text').textContent = cur.text;
+      box.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      const count = state.clues.filter(Boolean).length;
+      document.getElementById('clue-count-text').textContent = `${count}/5`;
+      document.getElementById('zone-pill').textContent = ZONE_META[state.zone].name;
+      const backBtn = document.getElementById('btn-back-zone');
+      if (ZONE_META[state.zone].back) backBtn.classList.remove('hidden');
+      else backBtn.classList.add('hidden');
+
+      const hk = document.getElementById('handkerchief-badge');
+      if (state.puzzle1Solved) hk.classList.remove('hidden');
+      else hk.classList.add('hidden');
+
+      const lBtn = document.getElementById('btn-lantern');
+      lBtn.classList.toggle('active-lantern', state.lanternActive);
+    }
+
+    function setZone(z) {
+      state.zone = z;
+      state.cameraX = 0;
+      SFX.tap();
+      updateHUD();
+      if (z === 'STUDY' && !state.clues[1]) {
+        queueDialogue([{ speaker: '루', text: '헌책방 안쪽 작은 서재야. 왼쪽 책상에 양은 양푼과 낡은 일기장이 놓여 있어.' }]);
+      } else if (z === 'PLAZA' && !state.clues[2]) {
+        queueDialogue([{ speaker: '루', text: '명동성당 앞 광장이야! 거리 신문 가판대에 호외가 쌓여 있고, 가로등에 하얀 손수건이 묶여 있어.' }]);
+      } else if (z === 'CLASSROOM' && !state.clues[4]) {
+        queueDialogue([{ speaker: '루', text: '1987년 가을의 학교 교실 임시 투표소야. 차분한 공기가 흐르고 있어.' }]);
+      }
+    }
+
+    /* ============================================================================
+       6. 메인 캔버스 렌더링 (수채화 프로시저럴 배경 + 핫스팟 + 나비 + 등불 손)
+    ============================================================================ */
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 구역별 인터랙션 핫스팟 정의 (정규화 좌표 0~1, cameraX 패럴랙스 반영 — asset4 배경 실측 기준)
+    function getZoneHotspots() {
+      const z = state.zone;
+      if (z === 'ALLEY') {
+        const hasBg = !!Assets.images['BG-C4-01'];
+        return hasBg ? [
+          { id: 'clue0', type: 'clue', clueIdx: 0, x: 0.07, y: 0.60, r: 0.10, label: '헌책방 게시판' },
+          { id: 'toStudy', type: 'nav', target: 'STUDY', x: 0.23, y: 0.62, r: 0.11, label: '새날 헌책방 문' },
+          { id: 'toPlaza', type: 'nav', target: 'PLAZA', x: 0.54, y: 0.46, r: 0.11, locked: !state.puzzle1Solved, label: '명동성당 광장' }
+        ] : [
+          { id: 'clue0', type: 'clue', clueIdx: 0, x: 0.24, y: 0.50, r: 0.09, label: '헌책방 게시판' },
+          { id: 'toStudy', type: 'nav', target: 'STUDY', x: 0.44, y: 0.56, r: 0.09, label: '새날 헌책방 문' },
+          { id: 'toPlaza', type: 'nav', target: 'PLAZA', x: 0.80, y: 0.48, r: 0.10, locked: !state.puzzle1Solved, label: '명동성당 광장' }
+        ];
+      }
+      if (z === 'STUDY') {
+        const hasBg = !!Assets.images['BG-C4-02'];
+        return hasBg ? [
+          { id: 'clue1', type: 'clue', clueIdx: 1, x: 0.27, y: 0.80, r: 0.12, label: '양은 양푼과 일기장' },
+          { id: 'puzzle1', type: 'puzzle1', x: 0.78, y: 0.75, r: 0.12, label: '선언문 인쇄 틀' }
+        ] : [
+          { id: 'clue1', type: 'clue', clueIdx: 1, x: 0.30, y: 0.58, r: 0.10, label: '양은 양푼과 일기장' },
+          { id: 'puzzle1', type: 'puzzle1', x: 0.70, y: 0.56, r: 0.10, label: '선언문 인쇄 틀' }
+        ];
+      }
+      if (z === 'PLAZA') {
+        const hasBg = !!Assets.images['BG-C4-03'];
+        return hasBg ? [
+          { id: 'clue2', type: 'clue', clueIdx: 2, x: 0.92, y: 0.68, r: 0.10, label: '호외 신문 뭉치' },
+          { id: 'clue3', type: 'clue', clueIdx: 3, x: 0.79, y: 0.56, r: 0.10, label: '하얀 손수건 가로등' },
+          { id: 'toClass', type: 'nav', target: 'CLASSROOM', x: 0.29, y: 0.55, r: 0.10, label: '오래된 학교 현관' }
+        ] : [
+          { id: 'clue2', type: 'clue', clueIdx: 2, x: 0.24, y: 0.62, r: 0.09, label: '호외 신문 뭉치' },
+          { id: 'clue3', type: 'clue', clueIdx: 3, x: 0.52, y: 0.46, r: 0.09, label: '하얀 손수건 가로등' },
+          { id: 'toClass', type: 'nav', target: 'CLASSROOM', x: 0.82, y: 0.56, r: 0.10, label: '오래된 학교 현관' }
+        ];
+      }
+      if (z === 'CLASSROOM') {
+        const hasBg = !!Assets.images['BG-C4-03_CLASSROOM'];
+        const boxX = hasBg ? 0.77 : 0.72;
+        const boxY = hasBg ? 0.70 : 0.64;
+        const boxR = hasBg ? 0.12 : 0.11;
+        if (!state.clues[4]) {
+          // 투표소 입장 시 첫 힌트(단서 5)와 나비 위치를 민트색 투표함으로 안내
+          return [
+            { id: 'clue4', type: 'clue', clueIdx: 4, x: boxX, y: boxY, r: boxR, label: '민트색 나무 투표함' }
+          ];
+        }
+        return [
+          { id: 'puzzle2', type: 'puzzle2', x: boxX, y: boxY, r: boxR, label: '민트색 나무 투표함' }
+        ];
+      }
+      return [];
+    }
+
+    // 다음 목표 지점으로 종이 나비 유도
+    function getButterflyTarget() {
+      const spots = getZoneHotspots();
+      if (state.zone === 'ALLEY') {
+        if (!state.clues[0]) return spots[0];
+        if (!state.puzzle1Solved) return spots[1];
+        return spots[2];
+      }
+      if (state.zone === 'STUDY') {
+        if (!state.clues[1]) return spots[0];
+        if (!state.puzzle1Solved) return spots[1];
+        return { x: 0.12, y: 0.88 };
+      }
+      if (state.zone === 'PLAZA') {
+        if (!state.clues[2]) return spots[0];
+        if (!state.clues[3]) return spots[1];
+        return spots[2];
+      }
+      if (state.zone === 'CLASSROOM') {
+        return spots[0];
+      }
+      return { x: 0.5, y: 0.4 };
+    }
+
+    function drawCoverImage(g, img, w, h, parallaxPx) {
+      const nw = img.naturalWidth || img.width;
+      const nh = img.naturalHeight || img.height;
+      const extraW = w * 1.12;
+      const scale = Math.max(extraW / nw, h / nh);
+      const dw = nw * scale, dh = nh * scale;
+      const dx = (w - dw) / 2 + parallaxPx;
+      const dy = (h - dh) / 2;
+      g.drawImage(img, dx, dy, dw, dh);
+    }
+
+    // 프로시저럴 2D 수채화 배경 렌더러 (에셋 미로드 시에도 고품질 연출)
+    function drawProceduralZone(g, w, h, px) {
+      g.save();
+      g.translate(px, 0);
+      if (state.zone === 'ALLEY') {
+        // 초여름 하늘
+        const sky = g.createLinearGradient(0, 0, 0, h * 0.6);
+        sky.addColorStop(0, '#8db8d6'); sky.addColorStop(1, '#f3dec0');
+        g.fillStyle = sky; g.fillRect(-w * 0.15, 0, w * 1.3, h);
+        // 멀리 명동성당 첨탑
+        g.fillStyle = '#a35648';
+        g.beginPath(); g.moveTo(w * 0.79, h * 0.14); g.lineTo(w * 0.82, h * 0.42); g.lineTo(w * 0.76, h * 0.42); g.closePath(); g.fill();
+        g.fillStyle = '#5a7f56';
+        g.beginPath(); g.arc(w * 0.74, h * 0.44, w * 0.06, 0, Math.PI * 2); g.arc(w * 0.85, h * 0.45, w * 0.07, 0, Math.PI * 2); g.fill();
+        // 골목 바닥
+        const road = g.createLinearGradient(0, h * 0.62, 0, h);
+        road.addColorStop(0, '#c8b69b'); road.addColorStop(1, '#8c775f');
+        g.fillStyle = road; g.fillRect(-w * 0.15, h * 0.62, w * 1.3, h * 0.4);
+        // 좌측 붉은 벽돌 새날 헌책방
+        g.fillStyle = '#8b4e3f'; g.fillRect(w * 0.04, h * 0.16, w * 0.52, h * 0.50);
+        g.fillStyle = '#3d2a1d'; g.fillRect(w * 0.14, h * 0.22, w * 0.36, h * 0.08);
+        g.fillStyle = '#f5e1bc'; g.font = `bold ${Math.max(14, w * 0.02)}px "Gowun Batang"`;
+        g.textAlign = 'center'; g.fillText('새 날  헌 책 방', w * 0.32, h * 0.275);
+        // 나무 게시판 (단서 1)
+        g.fillStyle = '#5c4028'; g.fillRect(w * 0.15, h * 0.38, w * 0.18, h * 0.22);
+        g.fillStyle = '#e7d6b5'; g.fillRect(w * 0.165, h * 0.40, w * 0.15, h * 0.18);
+        g.fillStyle = '#755c42'; g.fillRect(w * 0.18, h * 0.43, w * 0.06, h * 0.07); g.fillRect(w * 0.25, h * 0.45, w * 0.05, h * 0.09);
+        // 헌책방 나무 문
+        g.fillStyle = '#4e3422'; g.fillRect(w * 0.38, h * 0.36, w * 0.13, h * 0.30);
+        g.fillStyle = '#f2c777'; g.globalAlpha = 0.45; g.fillRect(w * 0.40, h * 0.40, w * 0.09, h * 0.14); g.globalAlpha = 1;
+        // 우측 골목 출구 아치
+        g.fillStyle = state.puzzle1Solved ? 'rgba(255, 224, 145, 0.28)' : 'rgba(40,30,20,0.22)';
+        g.beginPath(); g.arc(w * 0.80, h * 0.48, w * 0.09, 0, Math.PI * 2); g.fill();
+      } else if (state.zone === 'STUDY') {
+        // 아늑한 서재 벽
+        const wall = g.createLinearGradient(0, 0, 0, h);
+        wall.addColorStop(0, '#463324'); wall.addColorStop(1, '#261a12');
+        g.fillStyle = wall; g.fillRect(-w * 0.15, 0, w * 1.3, h);
+        // 책장 실루엣
+        g.fillStyle = '#332217'; g.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.38);
+        for (let i = 0; i < 18; i++) {
+          g.fillStyle = ['#7a3b2e', '#3d5a4c', '#8a6c3c', '#49526b'][i % 4];
+          g.fillRect(w * (0.11 + i * 0.044), h * 0.14 + (i % 3) * 10, w * 0.032, h * 0.28 - (i % 3) * 10);
+        }
+        // 나무 책상
+        g.fillStyle = '#6c492d'; g.fillRect(-w * 0.1, h * 0.50, w * 1.2, h * 0.52);
+        // 왼쪽: 양은 양푼 주먹밥 + 일기장 (단서 2)
+        g.fillStyle = '#d4c39c'; g.fillRect(w * 0.18, h * 0.58, w * 0.14, h * 0.14);
+        g.fillStyle = '#c8c2b0';
+        g.beginPath(); g.ellipse(w * 0.33, h * 0.60, w * 0.065, h * 0.045, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#f8f5ed';
+        g.beginPath(); g.arc(w * 0.31, h * 0.58, 12, 0, Math.PI * 2); g.arc(w * 0.34, h * 0.57, 13, 0, Math.PI * 2); g.arc(w * 0.33, h * 0.60, 11, 0, Math.PI * 2); g.fill();
+        // 오른쪽: 선언문 한지 & 인쇄 틀 (퍼즐 1)
+        g.fillStyle = '#f5ebd6'; g.fillRect(w * 0.58, h * 0.52, w * 0.24, h * 0.24);
+        g.strokeStyle = '#8b633c'; g.lineWidth = 4; g.strokeRect(w * 0.58, h * 0.52, w * 0.24, h * 0.24);
+        g.fillStyle = '#3a2b1d'; g.font = `${Math.max(13, w * 0.016)}px "Gowun Batang"`;
+        g.textAlign = 'center'; g.fillText('민주화 선언문 인쇄 틀', w * 0.70, h * 0.65);
+      } else if (state.zone === 'PLAZA') {
+        const sky = g.createLinearGradient(0, 0, 0, h * 0.6);
+        sky.addColorStop(0, '#7eb2d6'); sky.addColorStop(1, '#f7e5c5');
+        g.fillStyle = sky; g.fillRect(-w * 0.15, 0, w * 1.3, h);
+        // 명동성당
+        g.fillStyle = '#9e4d3f';
+        g.fillRect(w * 0.42, h * 0.26, w * 0.16, h * 0.28);
+        g.beginPath(); g.moveTo(w * 0.50, h * 0.06); g.lineTo(w * 0.54, h * 0.28); g.lineTo(w * 0.46, h * 0.28); g.closePath(); g.fill();
+        // 광장 바닥
+        g.fillStyle = '#cbbca6'; g.fillRect(-w * 0.15, h * 0.54, w * 1.3, h * 0.5);
+        // 좌측 신문 가판대 & 호외 뭉치 (단서 3)
+        g.fillStyle = '#5a4635'; g.fillRect(w * 0.15, h * 0.54, w * 0.18, h * 0.20);
+        g.fillStyle = '#f2eadc'; g.fillRect(w * 0.18, h * 0.56, w * 0.12, h * 0.09);
+        g.fillStyle = '#222'; g.font = 'bold 11px serif'; g.textAlign = 'center'; g.fillText('호외 · 直選制', w * 0.24, h * 0.61);
+        // 중앙 가로등 & 하얀 손수건 (단서 4)
+        g.fillStyle = '#3a3c40'; g.fillRect(w * 0.515, h * 0.30, 8, h * 0.32);
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.moveTo(w * 0.52, h * 0.44); g.lineTo(w * 0.57, h * 0.48); g.lineTo(w * 0.54, h * 0.52); g.closePath(); g.fill();
+        // 우측 학교 현관 (교실 투표소로 이동)
+        g.fillStyle = '#8b5e47'; g.fillRect(w * 0.74, h * 0.34, w * 0.17, h * 0.34);
+        g.fillStyle = '#3b2b20'; g.fillRect(w * 0.78, h * 0.48, w * 0.09, h * 0.20);
+        g.fillStyle = '#f6ecd7'; g.fillRect(w * 0.755, h * 0.37, w * 0.14, h * 0.06);
+        g.fillStyle = '#2b2015'; g.font = 'bold 12px "Gowun Batang"'; g.fillText('제6회 국민투표소', w * 0.825, h * 0.41);
+      } else if (state.zone === 'CLASSROOM') {
+        // 1번 사진(1000061644.jpg) 고증: 교실 칠판 + 하얀 천 기표소 3칸 + 민트색 투표함
+        g.fillStyle = '#dfd8ca'; g.fillRect(-w * 0.15, 0, w * 1.3, h * 0.72);
+        g.fillStyle = '#8d8070'; g.fillRect(-w * 0.15, h * 0.72, w * 1.3, h * 0.32);
+        // 뒤쪽 초록 칠판
+        g.fillStyle = '#2d4739'; g.fillRect(w * 0.04, h * 0.24, w * 0.62, h * 0.32);
+        g.strokeStyle = '#6c4f37'; g.lineWidth = 6; g.strokeRect(w * 0.04, h * 0.24, w * 0.62, h * 0.32);
+        // 하얀 천 기표소 3칸
+        [0.10, 0.39, 0.54].forEach((bx, idx) => {
+          g.fillStyle = '#f5f4f0'; g.fillRect(w * bx, h * 0.28, w * 0.13, h * 0.42);
+          g.strokeStyle = '#88998c'; g.lineWidth = 2; g.strokeRect(w * bx, h * 0.28, w * 0.13, h * 0.42);
+          g.fillStyle = '#2b5597'; g.font = `bold ${Math.max(11, w * 0.014)}px "Gowun Batang"`;
+          g.textAlign = 'center'; g.fillText('기표소', w * (bx + 0.065), h * 0.44);
+        });
+        // 칠판 위 투표 안내 포스터 (단서 5)
+        g.fillStyle = '#faf5e8'; g.fillRect(w * 0.31, h * 0.34, w * 0.075, h * 0.15);
+        g.fillStyle = '#c43b3b'; g.fillRect(w * 0.32, h * 0.36, w * 0.055, h * 0.025);
+        // 오른쪽 창문 하얀 커튼
+        g.fillStyle = '#f3f1eb'; g.fillRect(w * 0.74, h * 0.08, w * 0.22, h * 0.48);
+        // 오른쪽 전경 민트색 나무 투표함 (퍼즐 2)
+        g.fillStyle = '#8ebfb0'; g.fillRect(w * 0.63, h * 0.54, w * 0.21, h * 0.25);
+        g.fillStyle = '#a8d4c6'; g.fillRect(w * 0.63, h * 0.50, w * 0.21, h * 0.05);
+        g.fillStyle = '#2c423b'; g.fillRect(w * 0.69, h * 0.518, w * 0.09, 6);
+        g.fillStyle = '#ffffff'; g.fillRect(w * 0.68, h * 0.60, w * 0.11, h * 0.11);
+        g.fillStyle = '#254a7c'; g.font = `bold ${Math.max(11, w * 0.013)}px "Gowun Batang"`;
+        g.textAlign = 'center'; g.fillText('투표함', w * 0.735, h * 0.665);
+      }
+      g.restore();
+    }
+
+    // 전 챕터 공통: 등불 ON 시에만 오른쪽 수직면에 걸쳐 컴팩트하게 배치되는 등불 든 손
+    function drawLanternHand(g, w, h, handImg, lanternVis, time) {
+      if (lanternVis <= 0.01) return;
+      const swayY = Math.sin(time * 2.4) * 2.2;
+      g.save();
+      g.globalAlpha = lanternVis;
+      if (handImg) {
+        const nw = handImg.naturalWidth || handImg.width;
+        const nh = handImg.naturalHeight || handImg.height;
+        const aspect = nw && nh ? nw / nh : 0.78;
+        let drawH = h * 0.24;
+        let drawW = drawH * aspect;
+        if (drawW > w * 0.16) { drawW = w * 0.16; drawH = drawW / aspect; }
+        const slideX = (1 - lanternVis) * (drawW * 0.65);
+        g.drawImage(handImg, w - drawW + drawW * 0.04 + slideX, h - drawH - h * 0.03 + swayY, drawW, drawH);
+      } else {
+        // 프로시저럴 미니 등불 손 (오른쪽 수직면 걸침)
+        const drawH = h * 0.24, drawW = drawH * 0.75;
+        const slideX = (1 - lanternVis) * (drawW * 0.65);
+        const drawX = w - drawW + drawW * 0.04 + slideX;
+        const drawY = h - drawH - h * 0.03 + swayY;
+        const lx = drawX + drawW * 0.42, ly = drawY + drawH * 0.56;
+        const glow = g.createRadialGradient(lx, ly, 4, lx, ly, drawW * 0.55);
+        glow.addColorStop(0, 'rgba(255, 215, 110, 0.85)');
+        glow.addColorStop(1, 'rgba(255, 185, 60, 0)');
+        g.fillStyle = glow; g.beginPath(); g.arc(lx, ly, drawW * 0.55, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#5c4028'; g.fillRect(lx - 12, ly - 18, 24, 34);
+        g.fillStyle = '#ffe28a'; g.fillRect(lx - 8, ly - 12, 16, 22);
+        g.fillStyle = '#e7c6a8';
+        g.beginPath(); g.ellipse(drawX + drawW * 0.62, drawY + drawH * 0.26, 15, 9, -0.15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#6c5a4e'; g.fillRect(drawX + drawW * 0.72, drawY + drawH * 0.17, drawW * 0.36, drawH * 0.18);
+      }
+      g.restore();
+    }
+
+    function renderMainLoop(ts) {
+      const dt = Math.min(0.05, (ts - (state.lastTs || ts)) / 1000);
+      state.lastTs = ts;
+      state.time += dt;
+
+      const w = window.innerWidth, h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const px = -state.cameraX * (w * 0.06);
+
+      // 1. 배경 (에셋 우선, 없으면 프로시저럴 수채화)
+      const bgMap = {
+        ALLEY: Assets.images['BG-C4-01'],
+        STUDY: Assets.images['BG-C4-02'],
+        PLAZA: Assets.images['BG-C4-03'],
+        CLASSROOM: Assets.images['BG-C4-03_CLASSROOM']
+      };
+      if (bgMap[state.zone]) drawCoverImage(ctx, bgMap[state.zone], w, h, px);
+      else drawProceduralZone(ctx, w, h, px);
+
+      // 2. 바람에 날리는 하얀 손수건/빛 입자
+      ctx.save();
+      for (const p of state.particles) {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 0.9;
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.y > 1.05) p.y = -0.05;
+        ctx.save();
+        ctx.translate(p.x * w, p.y * h);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = state.zone === 'STUDY' ? 'rgba(255,220,145,0.42)' : 'rgba(255,255,255,0.52)';
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.72);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 3. 핫스팟 시각 단서 (미세한 금빛 반짝임 + 문지르기 진행 링)
+      const spots = getZoneHotspots();
+      for (const s of spots) {
+        const sx = s.x * w + px, sy = s.y * h;
+        const isClue = s.type === 'clue';
+        const collected = isClue && state.clues[s.clueIdx];
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 3.2 + sx);
+
+        if (!s.locked) {
+          ctx.save();
+          const rad = Math.min(w, h) * (s.r * 0.75);
+          const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, rad);
+          grad.addColorStop(0, collected ? 'rgba(180,240,210,0.35)' : `rgba(255,215,120,${0.25 + pulse * 0.25})`);
+          grad.addColorStop(1, 'rgba(255,215,120,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
+
+          // 등불 문지르기 진행 원형 게이지
+          if (isClue && !collected && state.rubProgress[s.clueIdx] > 0.02) {
+            const pct = Math.min(1, state.rubProgress[s.clueIdx] / 1.2);
+            ctx.strokeStyle = '#ffd977';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 4. 안내자 종이 나비
+      const target = getButterflyTarget();
+      state.butterfly.x += (target.x - state.butterfly.x) * Math.min(1, dt * 2.5);
+      state.butterfly.y += ((target.y - 0.06) - state.butterfly.y) * Math.min(1, dt * 2.5);
+      const bx = state.butterfly.x * w + px;
+      const by = state.butterfly.y * h + Math.sin(state.time * 4.5) * 8;
+      ctx.save();
+      ctx.translate(bx, by);
+      const flap = 0.65 + 0.35 * Math.sin(state.time * 10);
+      if (Assets.images['CHR-04']) {
+        ctx.scale(flap, 1);
+        ctx.drawImage(Assets.images['CHR-04'], -22, -22, 44, 44);
+      } else {
+        ctx.scale(flap, 1);
+        ctx.fillStyle = '#fff9ec';
+        ctx.shadowColor = 'rgba(255,210,120,0.9)'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.ellipse(-9, 0, 11, 7, -0.3, 0, Math.PI * 2); ctx.ellipse(9, 0, 11, 7, 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // 5. 등불 활성화 시 손가락 추적 호박색 광원 & 문지르기 판정
+      const showLantern = state.lanternActive && !state.activeModal && state.started;
+      state.lanternVis += ((showLantern ? 1 : 0) - state.lanternVis) * Math.min(1, dt * 7);
+
+      if (showLantern) {
+        const lx = state.pointer.down ? state.pointer.x : w * 0.5;
+        const ly = state.pointer.down ? state.pointer.y : h * 0.5;
+        const g = ctx.createRadialGradient(lx, ly, 10, lx, ly, Math.min(w, h) * 0.22);
+        g.addColorStop(0, 'rgba(255, 224, 140, 0.42)');
+        g.addColorStop(0.6, 'rgba(245, 178, 66, 0.16)');
+        g.addColorStop(1, 'rgba(245, 178, 66, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // 등불 드래그 문지르기 누적 (1.2초)
+        if (state.pointer.down) {
+          for (const s of spots) {
+            if (s.type === 'clue' && !state.clues[s.clueIdx]) {
+              const sx = s.x * w + px, sy = s.y * h;
+              const dist = Math.hypot(lx - sx, ly - sy);
+              if (dist < Math.min(w, h) * (s.r + 0.04)) {
+                state.rubProgress[s.clueIdx] += dt;
+                if (state.rubProgress[s.clueIdx] >= 1.2) {
+                  unlockClue(s.clueIdx);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 6. 우측 하단 축소 등불 든 손
+      drawLanternHand(ctx, w, h, Assets.images['CHR-03'], state.lanternVis, state.time);
+
+      requestAnimationFrame(renderMainLoop);
+    }
+    requestAnimationFrame(renderMainLoop);
+
+    /* ============================================================================
+       7. 순수 터치 포인터 입력 (좌우 스와이프 패럴랙스 + 탭 이동 + 등불 문지르기)
+    ============================================================================ */
+    canvas.addEventListener('pointerdown', e => {
+      if (!state.started || state.activeModal) return;
+      state.pointer.down = true;
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+      state.pointer.startX = e.clientX;
+      state.pointer.startY = e.clientY;
+      state.pointer.draggingCam = false;
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!state.pointer.down || state.activeModal) return;
+      const dx = e.clientX - state.pointer.x;
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+
+      if (!state.lanternActive) {
+        if (Math.abs(e.clientX - state.pointer.startX) > 10) state.pointer.draggingCam = true;
+        state.cameraX = Math.max(-1, Math.min(1, state.cameraX - dx / (window.innerWidth * 0.45)));
+      }
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      if (!state.pointer.down) return;
+      const moved = Math.hypot(e.clientX - state.pointer.startX, e.clientY - state.pointer.startY);
+      state.pointer.down = false;
+      if (moved < 18 && !state.activeModal) handleCanvasTap(e.clientX, e.clientY);
+    });
+
+    function handleCanvasTap(cx, cy) {
+      const w = window.innerWidth, h = window.innerHeight;
+      const px = -state.cameraX * (w * 0.06);
+      const spots = getZoneHotspots();
+
+      for (const s of spots) {
+        const sx = s.x * w + px, sy = s.y * h;
+        if (Math.hypot(cx - sx, cy - sy) < Math.min(w, h) * (s.r + 0.03)) {
+          if (s.type === 'clue') {
+            if (state.clues[s.clueIdx]) {
+              openArchiveModal(s.clueIdx);
+            } else {
+              showToast('어두워서 잘 보이지 않습니다. 따뜻한 빛이 필요합니다.');
+              SFX.tap();
+            }
+            return;
+          }
+          if (s.type === 'nav') {
+            if (s.locked) {
+              showToast('헌책방 서재의 선언문 인쇄 틀을 먼저 복원해 주세요.');
+              SFX.wrong();
+              return;
+            }
+            setZone(s.target);
+            return;
+          }
+          if (s.type === 'puzzle1') {
+            if (state.puzzle1Solved) {
+              showToast('이미 선언문을 완성해 하얀 손수건을 얻었습니다.');
+            } else {
+              openPuzzle1();
+            }
+            return;
+          }
+          if (s.type === 'puzzle2') {
+            const count = state.clues.filter(Boolean).length;
+            if (count < 5) {
+              showToast(`아직 모으지 않은 역사 단서가 있어요! (${count}/5)`);
+              SFX.wrong();
+              return;
+            }
+            if (state.puzzle2Solved) {
+              openRestoreModal();
+            } else {
+              openPuzzle2();
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    /* ============================================================================
+       8. 단서 해금 & 실제 아카이브 사진 확대 모달 (단서 1 현수막 / 단서 5 3D 플립)
+    ============================================================================ */
+    function unlockClue(idx) {
+      if (state.clues[idx] || !state.lanternActive) return;
+      state.clues[idx] = true;
+      state.lanternActive = false;
+      SFX.unlock();
+      updateHUD();
+      document.getElementById('album-badge').classList.remove('hidden');
+      openArchiveModal(idx);
+    }
+
+    let clue5ShowingClassroom = false;
+
+    function drawProceduralArchivePhoto(c, idx, variant = 'front') {
+      const g = c.getContext('2d');
+      const w = c.width = 640, h = c.height = 480;
+      g.fillStyle = '#e7dfd0'; g.fillRect(0, 0, w, h);
+
+      if (idx === 0) {
+        // 4·19 학생 시위 행렬
+        g.fillStyle = '#333'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#d8d3c8'; g.fillRect(24, 24, w - 48, h - 48);
+        g.fillStyle = '#222';
+        for (let i = 0; i < 12; i++) {
+          g.beginPath(); g.arc(80 + i * 44, 310 + (i % 2) * 14, 18, 0, Math.PI * 2); g.fill();
+          g.fillRect(62 + i * 44, 328, 36, 110);
+        }
+        g.fillStyle = '#f8f5ec'; g.fillRect(120, 95, 400, 90);
+        g.strokeStyle = '#222'; g.lineWidth = 4; g.strokeRect(120, 95, 400, 90);
+        g.fillStyle = '#111'; g.font = 'bold 42px "Noto Serif KR"'; g.textAlign = 'center';
+        g.fillText('民主主義 死守하자', w / 2, 154);
+      } else if (idx === 1) {
+        // 5·18 주먹밥 나눔
+        g.fillStyle = '#4a4339'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#dcd3c2'; g.fillRect(24, 24, w - 48, h - 48);
+        g.fillStyle = '#a9a292'; g.beginPath(); g.ellipse(w / 2, 310, 160, 75, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#f8f6f0';
+        for (let i = 0; i < 9; i++) {
+          g.beginPath(); g.arc(230 + (i % 5) * 44, 275 + Math.floor(i / 5) * 34, 22, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = '#2b241c'; g.font = 'bold 26px "Gowun Batang"'; g.textAlign = 'center';
+        g.fillText('1980년 5월 · 광주 금남로 주먹밥 나눔', w / 2, 120);
+      } else if (idx === 2) {
+        // 6·29 직선제 호외
+        g.fillStyle = '#2c2c2c'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#ece6d8'; g.fillRect(90, 45, 460, 390);
+        g.fillStyle = '#111'; g.fillRect(110, 70, 420, 62);
+        g.fillStyle = '#fff'; g.font = 'bold 34px "Noto Serif KR"'; g.textAlign = 'center';
+        g.fillText('盧대표, 直選制改憲 선언', w / 2, 112);
+        g.fillStyle = '#333'; g.font = '20px "Gowun Batang"';
+        g.fillText('1987년 6월 29일 호외 — 시민과 경찰이 함께 읽다', w / 2, 195);
+      } else if (idx === 3) {
+        // 7·9 시청 앞 백만 시민 인파
+        g.fillStyle = '#262626'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#dad7cf'; g.fillRect(20, 20, w - 40, h - 40);
+        for (let i = 0; i < 420; i++) {
+          g.fillStyle = i % 3 === 0 ? '#1f1f1f' : '#f7f7f5';
+          g.beginPath(); g.arc(36 + Math.random() * (w - 72), 60 + Math.random() * (h - 100), 5, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = 'rgba(20,20,20,0.78)'; g.fillRect(110, 200, 420, 76);
+        g.fillStyle = '#fff'; g.font = 'bold 26px "Gowun Batang"'; g.textAlign = 'center';
+        g.fillText('1987. 7. 9. 서울시청 앞 백만 시민', w / 2, 246);
+      } else if (idx === 4) {
+        if (variant === 'front') {
+          g.fillStyle = '#f6f2e9'; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#111'; g.beginPath(); g.roundRect(160, 44, 320, 46, 23); g.fill();
+          g.fillStyle = '#fff'; g.font = 'bold 20px "Gowun Batang"'; g.textAlign = 'center';
+          g.fillText('1987. 10. 27. 대통령 직선제 개헌안 확정', w / 2, 74);
+          g.fillStyle = '#111'; g.font = 'bold 52px "Noto Serif KR"';
+          g.fillText('제6회 국민투표', w / 2, 162);
+          g.fillStyle = '#7bb09f'; g.fillRect(170, 220, 300, 190);
+          g.fillStyle = '#fff'; g.fillRect(245, 275, 150, 80);
+          g.fillStyle = '#22457a'; g.font = 'bold 30px "Gowun Batang"'; g.fillText('투표함', w / 2, 326);
+        } else if (variant === 'back') {
+          g.fillStyle = '#f6f2e9'; g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#222'; g.lineWidth = 3; g.strokeRect(210, 45, 220, 56);
+          g.fillStyle = '#111'; g.font = 'bold 28px "Noto Serif KR"'; g.textAlign = 'center';
+          g.fillText('제6회 국민투표', w / 2, 83);
+          g.font = '22px "Gowun Batang"';
+          g.fillText('1987년 10월 27일 실시', w / 2, 155);
+          g.fillText('총 유권자 2,561만 9,648명 중', w / 2, 200);
+          g.fillText('투표율 78.2% 참여', w / 2, 245);
+          g.fillStyle = '#fef08a'; g.fillRect(90, 278, 460, 42); g.fillRect(120, 330, 400, 42);
+          g.fillStyle = '#111'; g.font = 'bold 24px "Gowun Batang"';
+          g.fillText('그중 93.1% 찬성으로', w / 2, 307);
+          g.fillText('대통령 직선제 제9차 헌법개정안 확정', w / 2, 359);
+        } else {
+          // 교실 투표소 현장 (1번 사진)
+          g.fillStyle = '#d7d1c3'; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#2f483b'; g.fillRect(30, 80, 380, 220);
+          g.fillStyle = '#f4f4f0'; g.fillRect(60, 110, 140, 280); g.fillRect(240, 110, 140, 280);
+          g.fillStyle = '#275296'; g.font = 'bold 28px "Gowun Batang"'; g.textAlign = 'center';
+          g.fillText('기표소', 130, 230); g.fillText('기표소', 310, 230);
+          g.fillStyle = '#89bba9'; g.fillRect(420, 260, 180, 180);
+          g.fillStyle = '#222'; g.font = 'bold 18px "Gowun Batang"'; g.fillText('1987년 교실 임시 투표소 현장', w / 2, 46);
+        }
+      }
+    }
+
+    function drawImageOrProcedural(c, imgKey, clueIdx, variant = 'front') {
+      const img = Assets.images[imgKey];
+      if (img) {
+        const g = c.getContext('2d');
+        c.width = 800; c.height = 600;
+        g.fillStyle = '#ebe1cd'; g.fillRect(0, 0, 800, 600);
+        const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+        const sc = Math.min(780 / nw, 580 / nh);
+        g.drawImage(img, (800 - nw * sc) / 2, (600 - nh * sc) / 2, nw * sc, nh * sc);
+      } else {
+        drawProceduralArchivePhoto(c, clueIdx, variant);
+      }
+    }
+
+    function openArchiveModal(idx) {
+      const data = CLUES_DATA[idx];
+      state.previousModal = state.activeModal;
+      state.activeModal = 'ARCHIVE';
+
+      document.getElementById('archive-date').textContent = data.date;
+      document.getElementById('archive-title').textContent = data.title;
+      document.getElementById('archive-caption').textContent = data.caption;
+
+      const mainC = document.getElementById('archive-canvas');
+      const frameOv = document.getElementById('archive-frame-overlay');
+      const bannerBtn = document.getElementById('btn-clue1-banner');
+      const flipWrap = document.getElementById('clue5-flip-wrap');
+      const clue5Ctrl = document.getElementById('clue5-controls');
+      const flipCard = document.getElementById('clue5-flip-card');
+
+      bannerBtn.classList.add('hidden');
+      flipWrap.classList.add('hidden');
+      clue5Ctrl.classList.add('hidden');
+      mainC.classList.remove('hidden');
+      if (frameOv && Assets.images['UI-ARCH-FRAME']) frameOv.classList.toggle('hidden', idx === 4);
+      flipCard.classList.remove('is-flipped');
+      clue5ShowingClassroom = false;
+
+      if (idx === 0) {
+        drawImageOrProcedural(mainC, 'ARC-C4-01', 0);
+        bannerBtn.classList.remove('hidden');
+      } else if (idx === 4) {
+        mainC.classList.add('hidden');
+        flipWrap.classList.remove('hidden');
+        clue5Ctrl.classList.remove('hidden');
+        drawImageOrProcedural(document.getElementById('clue5-front-canvas'), 'ARC-C4-05_FRONT', 4, 'front');
+        drawImageOrProcedural(document.getElementById('clue5-back-canvas'), 'ARC-C4-05_BACK', 4, 'back');
+      } else {
+        drawImageOrProcedural(mainC, data.key, idx);
+      }
+
+      const m = document.getElementById('archive-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    document.getElementById('btn-clue1-banner').addEventListener('click', () => {
+      SFX.chime(2);
+      showToast('루: "「民主主義 死守하자」— 민주주의를 끝까지 지켜내자고 적혀 있어!"');
+    });
+
+    document.getElementById('clue5-flip-wrap').addEventListener('click', () => {
+      SFX.paper();
+      document.getElementById('clue5-flip-card').classList.toggle('is-flipped');
+    });
+    document.getElementById('btn-flip-clue5').addEventListener('click', () => {
+      if (clue5ShowingClassroom) {
+        clue5ShowingClassroom = false;
+        document.getElementById('archive-canvas').classList.add('hidden');
+        document.getElementById('clue5-flip-wrap').classList.remove('hidden');
+      }
+      SFX.paper();
+      document.getElementById('clue5-flip-card').classList.toggle('is-flipped');
+    });
+    document.getElementById('btn-toggle-classroom-photo').addEventListener('click', () => {
+      SFX.paper();
+      clue5ShowingClassroom = !clue5ShowingClassroom;
+      const mainC = document.getElementById('archive-canvas');
+      const frameOv = document.getElementById('archive-frame-overlay');
+      const flipWrap = document.getElementById('clue5-flip-wrap');
+      if (clue5ShowingClassroom) {
+        flipWrap.classList.add('hidden');
+        mainC.classList.remove('hidden');
+        if (frameOv && Assets.images['UI-ARCH-FRAME']) frameOv.classList.remove('hidden');
+        drawImageOrProcedural(mainC, 'ARC-C4-06', 4, 'classroom');
+      } else {
+        mainC.classList.add('hidden');
+        flipWrap.classList.remove('hidden');
+        if (frameOv) frameOv.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btn-close-archive').addEventListener('click', () => {
+      SFX.tap();
+      const m = document.getElementById('archive-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      state.activeModal = state.previousModal || null;
+      state.previousModal = null;
+    });
+
+    /* ============================================================================
+       9. [📖 앨범] 모달 (퍼즐 중에도 언제든 대조 가능)
+    ============================================================================ */
+    function drawPhoH1(c, restored) {
+      const img = restored ? Assets.images['PHO-H1_CLEAR'] : Assets.images['PHO-H1_FADED'];
+      const g = c.getContext('2d');
+      c.width = 640; c.height = 400;
+      if (img) {
+        g.drawImage(img, 0, 0, 640, 400);
+        return;
+      }
+      // 프로시저럴 6번 이미지(명동성당 앞 태극기와 손수건 흔드는 시민들)
+      const sky = g.createLinearGradient(0, 0, 0, 260);
+      sky.addColorStop(0, restored ? '#8fc3e6' : '#c9c2b6');
+      sky.addColorStop(1, restored ? '#f9ebd2' : '#e0d8cb');
+      g.fillStyle = sky; g.fillRect(0, 0, 640, 400);
+      // 명동성당
+      g.fillStyle = restored ? '#a85343' : '#9c9286';
+      g.fillRect(275, 105, 90, 150);
+      g.beginPath(); g.moveTo(320, 24); g.lineTo(350, 110); g.lineTo(290, 110); g.closePath(); g.fill();
+      // 나무
+      g.fillStyle = restored ? '#5d924d' : '#a8a397';
+      g.beginPath(); g.arc(170, 165, 80, 0, Math.PI * 2); g.arc(470, 165, 80, 0, Math.PI * 2); g.fill();
+      // 시민들 + 태극기 + 손수건
+      const xs = [110, 200, 290, 370, 460, 540];
+      xs.forEach((x, i) => {
+        g.fillStyle = restored ? ['#f7f1e3', '#fff', '#e7dec8', '#fff', '#f3e8d2', '#fff'][i] : '#cfc7ba';
+        g.fillRect(x - 24, 285, 48, 115);
+        g.fillStyle = restored ? '#f5cfa8' : '#e5ddd0';
+        g.beginPath(); g.arc(x, 262, 20, 0, Math.PI * 2); g.fill();
+        if (restored) {
+          g.fillStyle = '#3a2b1c';
+          g.beginPath(); g.arc(x - 6, 260, 2.2, 0, Math.PI * 2); g.arc(x + 6, 260, 2.2, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#8b3e30'; g.lineWidth = 2; g.beginPath(); g.arc(x, 264, 7, 0.2, Math.PI - 0.2); g.stroke();
+        }
+      });
+      // 태극기
+      g.fillStyle = '#fff'; g.fillRect(145, 165, 66, 44);
+      if (restored) {
+        g.fillStyle = '#c83434'; g.beginPath(); g.arc(178, 187, 10, Math.PI, 0); g.fill();
+        g.fillStyle = '#255299'; g.beginPath(); g.arc(178, 187, 10, 0, Math.PI); g.fill();
+      }
+    }
+
+    function openAlbumModal(showNextBtn = false) {
+      state.previousModalForAlbum = state.activeModal;
+      state.activeModal = 'ALBUM';
+      document.getElementById('album-badge').classList.add('hidden');
+
+      drawPhoH1(document.getElementById('album-pho-canvas'), state.restored);
+      document.getElementById('album-pho-status').textContent = state.restored
+        ? '✨ 명동성당 앞에서 태극기와 하얀 손수건을 흔드는 시민들의 환한 웃음이 완전히 복원되었습니다!'
+        : '아직 얼굴과 색채가 바래 있습니다. 세 시대의 기억을 모아 복원해 주세요.';
+
+      const list = document.getElementById('album-cards-list');
+      list.innerHTML = '';
+      CLUES_DATA.forEach((c, idx) => {
+        const unlocked = state.clues[idx];
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3 border transition ${unlocked ? 'bg-[#fbf6ea] border-amber-800/25 cursor-pointer hover:bg-[#f5ebd4]' : 'bg-[#e6dac3]/50 border-amber-900/10 opacity-65'}`;
+        if (unlocked) {
+          card.innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-amber-800">${c.date}</span>
+          <span class="text-[11px] text-amber-900/70 font-semibold">🔍 사진 크게 보기</span>
+        </div>
+        <h4 class="text-sm font-bold text-[#2b2015] mb-1">${c.title}</h4>
+        <p class="text-xs text-[#4a3a28] leading-relaxed"><strong>무슨 일이:</strong> ${c.what}<br/><strong>왜 중요할까:</strong> ${c.why}</p>
+      `;
+          card.addEventListener('click', () => openArchiveModal(idx));
+        } else {
+          card.innerHTML = `<div class="text-xs text-[#6e5c47] py-2">🔒 아직 발견하지 못한 역사 단서 #${idx + 1}</div>`;
+        }
+        list.appendChild(card);
+      });
+
+      const foot = document.getElementById('album-footer-next');
+      if (showNextBtn || state.restored) foot.classList.remove('hidden');
+      else foot.classList.add('hidden');
+
+      const m = document.getElementById('album-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    document.getElementById('btn-close-album').addEventListener('click', () => {
+      SFX.tap();
+      const m = document.getElementById('album-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      state.activeModal = state.previousModalForAlbum || null;
+      state.previousModalForAlbum = null;
+    });
+
+    /* ============================================================================
+       10. 퍼즐 ① (C4-S04): 흩어진 민주화 선언문 & 연대순 낙관 (난이도 상)
+    ============================================================================ */
+    const P1_ANSWERS = ['1960.4.19.', '민주주의정신', '1980.5.18.', '희생', '국민의 손으로', '대통령직선제'];
+    const P1_DISTRACTORS = ['1948.8.15.', '1970.7.7.', '간접선거', '침묵의 거리'];
+
+    const p1 = {
+      lanternMode: false,
+      selectedId: null,
+      pieces: [],
+      placed: [null, null, null, null, null, null],
+      selectedStamp: null,
+      stampsDone: [null, null, null]
+    };
+
+    function syncP1LanternVisual() {
+      const handEl = document.getElementById('p1-lantern-hand');
+      const glowEl = document.getElementById('p1-lantern-glow');
+      if (!handEl || !glowEl) return;
+      const show = p1.lanternMode && state.activeModal === 'PUZZLE1';
+      if (show && !handEl.src) Assets.syncP1LanternHandSrc();
+      glowEl.classList.toggle('hidden', !show);
+      handEl.classList.toggle('opacity-0', !show);
+      handEl.classList.toggle('translate-x-[65%]', !show);
+      handEl.classList.toggle('opacity-100', show);
+      handEl.classList.toggle('translate-x-[4%]', show);
+    }
+
+    document.getElementById('puzzle1-modal').addEventListener('pointermove', e => {
+      if (!p1.lanternMode) return;
+      const glowEl = document.getElementById('p1-lantern-glow');
+      if (glowEl) {
+        glowEl.style.background = `radial-gradient(circle 150px at ${e.clientX}px ${e.clientY}px, rgba(255, 224, 140, 0.36), rgba(245, 178, 66, 0.14) 55%, rgba(245, 178, 66, 0) 100%)`;
+      }
+    });
+
+    function initPuzzle1() {
+      const all = [
+        ...P1_ANSWERS.map((t, i) => ({ id: i, text: t, correctSlot: i })),
+        ...P1_DISTRACTORS.map((t, i) => ({ id: 6 + i, text: t, correctSlot: -1 }))
+      ];
+      // 셔플
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [all[i], all[j]] = [all[j], all[i]];
+      }
+      p1.pieces = all.map((p, idx) => ({
+        ...p,
+        rot: [90, 180, 270][idx % 3],
+        faded: idx < 4, // 4개는 먹물이 바래 등불 해독 필요
+        used: false
+      }));
+      p1.placed = [null, null, null, null, null, null];
+      p1.selectedId = null;
+      p1.lanternMode = false;
+      p1.selectedStamp = null;
+      p1.stampsDone = [null, null, null];
+    }
+
+    function openPuzzle1() {
+      if (!p1.pieces.length) initPuzzle1();
+      state.activeModal = 'PUZZLE1';
+      document.getElementById('p1-stage1').classList.remove('hidden');
+      document.getElementById('p1-stage2').classList.add('hidden');
+      document.getElementById('p1-title').textContent = '1단계: 흩어진 민주화 선언문 복원';
+      renderPuzzle1();
+      syncP1LanternVisual();
+      const m = document.getElementById('puzzle1-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderPuzzle1() {
+      const lBtn = document.getElementById('btn-p1-lantern');
+      lBtn.classList.toggle('active-lantern', p1.lanternMode);
+      syncP1LanternVisual();
+
+      // 슬롯 렌더
+      document.querySelectorAll('.p1-slot').forEach(btn => {
+        const idx = Number(btn.dataset.slot);
+        if (p1.placed[idx] !== null) {
+          btn.textContent = P1_ANSWERS[idx];
+          btn.className = 'p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2.5 rounded-lg border-2 border-amber-700 bg-amber-200/70 align-middle text-xs sm:text-sm font-bold text-[#2b2015] shadow-sm';
+        } else {
+          btn.textContent = ['①', '②', '③', '④', '⑤', '⑥'][idx];
+          btn.className = 'p1-slot inline-flex items-center justify-center min-w-[106px] sm:min-w-[126px] h-9 sm:h-10 mx-1 px-2 rounded-lg border-2 border-dashed border-amber-800/45 bg-amber-100/40 align-middle text-xs sm:text-sm font-bold text-amber-900/50 transition';
+        }
+      });
+
+      // 트레이 렌더
+      const tray = document.getElementById('p1-tray');
+      tray.innerHTML = '';
+      p1.pieces.forEach(pc => {
+        if (pc.used) return;
+        const el = document.createElement('button');
+        const isSel = p1.selectedId === pc.id;
+        el.className = `relative h-14 rounded-xl border-2 px-2 flex items-center justify-center bg-[#fbf6ea] transition ${isSel ? 'border-amber-600 ring-2 ring-amber-400 shadow-md' : 'border-amber-900/25'}`;
+        const span = document.createElement('span');
+        span.textContent = pc.text;
+        span.className = `text-xs sm:text-sm font-bold text-[#2b2015] inline-block transition-transform duration-200 ${pc.faded ? 'faded-piece' : ''}`;
+        span.style.transform = `rotate(${pc.rot}deg)`;
+        el.appendChild(span);
+
+        // 등불 해독 모드에서 문지르기(pointermove / click)
+        const reveal = () => {
+          if (p1.lanternMode && pc.faded) {
+            pc.faded = false;
+            SFX.chime(4);
+            renderPuzzle1();
+          }
+        };
+        el.addEventListener('pointermove', e => { if (e.buttons > 0 || e.pointerType === 'touch') reveal(); });
+        el.addEventListener('click', () => {
+          if (p1.lanternMode) { reveal(); return; }
+          if (pc.faded) { SFX.wrong(); return; }
+          if (p1.selectedId === pc.id) {
+            // 이미 선택된 조각을 다시 탭하면 90° 회전
+            pc.rot = (pc.rot + 90) % 360;
+            SFX.tap();
+          } else {
+            p1.selectedId = pc.id;
+            SFX.paper();
+          }
+          renderPuzzle1();
+        });
+        tray.appendChild(el);
+      });
+
+      const selPc = p1.pieces.find(p => p.id === p1.selectedId);
+      document.getElementById('p1-selected-info').textContent = selPc
+        ? `선택됨: "${selPc.text}" (다시 탭: 90° 회전)`
+        : '조각을 탭하여 선택하세요';
+    }
+
+    document.getElementById('btn-p1-lantern').addEventListener('click', () => {
+      p1.lanternMode = !p1.lanternMode;
+      if (p1.lanternMode) SFX.lanternOn(); else SFX.tap();
+      renderPuzzle1();
+    });
+
+    document.querySelectorAll('.p1-slot').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const slotIdx = Number(btn.dataset.slot);
+        if (p1.placed[slotIdx] !== null || p1.selectedId === null) return;
+        const pc = p1.pieces.find(p => p.id === p1.selectedId);
+        if (!pc || pc.faded) return;
+
+        // 정답 검증: 슬롯 일치 + 정방향(rot === 0)
+        if (pc.correctSlot === slotIdx && pc.rot === 0) {
+          pc.used = true;
+          p1.placed[slotIdx] = pc.id;
+          p1.selectedId = null;
+          SFX.chime(slotIdx);
+          renderPuzzle1();
+
+          // 6칸 모두 완성 시 2단계(목각 도장) 진입
+          if (p1.placed.every(v => v !== null)) {
+            p1.lanternMode = false;
+            syncP1LanternVisual();
+            setTimeout(() => {
+              SFX.unlock();
+              document.getElementById('p1-stage1').classList.add('hidden');
+              document.getElementById('p1-stage2').classList.remove('hidden');
+              document.getElementById('p1-stage2').classList.add('flex');
+              document.getElementById('p1-title').textContent = '2단계: 연대순 목각 도장(낙관) 날인';
+            }, 450);
+          }
+        } else {
+          // 난이도 상: 텍스트 힌트 없이 둔탁한 음 + 흔들림
+          SFX.wrong();
+          btn.classList.add('animate-shake');
+          setTimeout(() => btn.classList.remove('animate-shake'), 380);
+        }
+      });
+    });
+
+    // 퍼즐 ① 2단계: 목각 도장 선택 & 0.8초 홀드 날인
+    document.querySelectorAll('.p1-stamp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        p1.selectedStamp = btn.dataset.stamp;
+        SFX.tap();
+        document.querySelectorAll('.p1-stamp-btn').forEach(b => {
+          b.classList.toggle('border-red-700', b === btn);
+          b.classList.toggle('bg-red-50', b === btn);
+        });
+      });
+    });
+
+    function bindStampSlot(slotIdx) {
+      const el = document.getElementById(`stamp-slot-${slotIdx}`);
+      let holdTimer = null, startT = 0;
+
+      const cancelHold = () => {
+        clearInterval(holdTimer); holdTimer = null;
+        const bar = el.querySelector('.stamp-progress');
+        if (!p1.stampsDone[slotIdx] && bar) bar.style.width = '0%';
+      };
+
+      el.addEventListener('pointerdown', () => {
+        if (!p1.selectedStamp || p1.stampsDone[slotIdx]) return;
+        startT = performance.now();
+        holdTimer = setInterval(() => {
+          const pct = Math.min(100, ((performance.now() - startT) / 800) * 100);
+          const bar = el.querySelector('.stamp-progress');
+          if (bar) bar.style.width = `${pct}%`;
+          if (pct >= 100) {
+            clearInterval(holdTimer); holdTimer = null;
+            SFX.stamp();
+            p1.stampsDone[slotIdx] = p1.selectedStamp;
+            const stampUrl = Assets.stampSprites && Assets.stampSprites[p1.selectedStamp];
+            const icon = p1.selectedStamp === 'cap' ? '🎓' : (p1.selectedStamp === 'bowl' ? '🍙' : '🏳️');
+            el.innerHTML = stampUrl
+              ? `<img src="${stampUrl}" alt="${p1.selectedStamp}" class="w-14 h-14 object-contain drop-shadow" /><div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-full"></div>`
+              : `<span class="text-3xl">${icon}</span><div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-full"></div>`;
+
+            // 세 칸 모두 찍혔을 때 검증 (정답: ① cap(1960) → ② bowl(1980) → ③ cloth(1987))
+            if (p1.stampsDone[0] && p1.stampsDone[1] && p1.stampsDone[2]) {
+              if (p1.stampsDone[0] === 'cap' && p1.stampsDone[1] === 'bowl' && p1.stampsDone[2] === 'cloth') {
+                SFX.unlock();
+                state.puzzle1Solved = true;
+                updateHUD();
+                setTimeout(() => {
+                  p1.lanternMode = false;
+                  syncP1LanternVisual();
+                  document.getElementById('puzzle1-modal').classList.add('hidden');
+                  document.getElementById('puzzle1-modal').classList.remove('flex');
+                  state.activeModal = null;
+                  queueDialogue([
+                    { speaker: '루', text: '4·19와 5·18, 그리고 1987년 6월의 마음이 하나로 이어졌어! 인쇄 틀 아래에서 하얀 손수건을 얻었어.' },
+                    { speaker: '루', text: '이제 명동 골목으로 돌아가면 명동성당 앞 광장으로 나갈 수 있어!' }
+                  ]);
+                }, 600);
+              } else {
+                // 오답: 세 칸 모두 초기화
+                setTimeout(() => {
+                  SFX.wrong();
+                  p1.stampsDone = [null, null, null];
+                  [0, 1, 2].forEach(i => {
+                    const s = document.getElementById(`stamp-slot-${i}`);
+                    s.classList.add('animate-shake');
+                    s.innerHTML = `<span class="text-xs text-red-900/50">0.8초 홀드</span><div class="stamp-progress absolute bottom-0 left-0 h-1.5 bg-red-700 w-0"></div>`;
+                    setTimeout(() => s.classList.remove('animate-shake'), 380);
+                  });
+                }, 350);
+              }
+            }
+          }
+        }, 30);
+      });
+      el.addEventListener('pointerup', cancelHold);
+      el.addEventListener('pointerleave', cancelHold);
+    }
+    bindStampSlot(0);
+    bindStampSlot(1);
+    bindStampSlot(2);
+
+    document.getElementById('btn-p1-album').addEventListener('click', () => openAlbumModal(false));
+    document.getElementById('btn-close-p1').addEventListener('click', () => {
+      SFX.tap();
+      p1.lanternMode = false;
+      syncP1LanternVisual();
+      document.getElementById('puzzle1-modal').classList.add('hidden');
+      document.getElementById('puzzle1-modal').classList.remove('flex');
+      state.activeModal = null;
+    });
+
+    /* ============================================================================
+       11. 퍼즐 ② (C4-S06): 7노드 한붓그리기 → 이중 봉인 해제 → 직접 기표
+    ============================================================================ */
+    // 7개 노드 (연도 라벨 없음, 4x2 스프라이트 인덱스 매핑)
+    const P2_NODES = [
+      { id: 0, spriteIdx: 0, emoji: '🎓', x: 0.13, y: 0.72, echo: '“잘못된 선거는 안 됩니다! 나라의 주인은 국민입니다!”' },
+      { id: 1, spriteIdx: 4, emoji: '🇰🇷', x: 0.16, y: 0.25, echo: '“거리마다 펄럭이는 태극기 아래 모두가 하나가 되었지.”' },
+      { id: 2, spriteIdx: 1, emoji: '🍙', x: 0.42, y: 0.22, echo: '“배고프지? 여기 주먹밥 나눠 먹으며 서로 지켜 주자.”' },
+      { id: 3, spriteIdx: 2, emoji: '🏳️', x: 0.48, y: 0.78, echo: '“광장 가득 하얀 손수건이 파도처럼 번져 나갔어!”' },
+      { id: 4, spriteIdx: 6, emoji: '📰', x: 0.74, y: 0.74, echo: '“호외요! 드디어 대통령 직선제 개헌이 선언됐대!”' },
+      { id: 5, spriteIdx: 5, emoji: '🚪', x: 0.76, y: 0.24, echo: '“하얀 천 기표소 안에서 소중한 한 표를 찍었단다.”' },
+      { id: 6, spriteIdx: 3, emoji: '🗳️', x: 0.90, y: 0.50, echo: '“우리가 지켜낸 약속을 이 민트색 투표함에 담아 줘.”' }
+    ];
+
+    const p2 = {
+      stage: 1,
+      drawing: false,
+      path: [],      // 자유 궤적 포인트 [{x, y}]
+      visited: [],   // 방문한 노드 id 배열
+      fogs: [
+        { cx: 0.16, cy: 0.49, rx: 0.08, ry: 0.09, speed: 2.1, phase: 0.0 },
+        { cx: 0.30, cy: 0.27, rx: 0.06, ry: 0.13, speed: 2.3, phase: 1.3 },
+        { cx: 0.45, cy: 0.50, rx: 0.10, ry: 0.12, speed: 2.2, phase: 2.5 },
+        { cx: 0.61, cy: 0.72, rx: 0.06, ry: 0.14, speed: 2.4, phase: 3.8 },
+        { cx: 0.77, cy: 0.48, rx: 0.09, ry: 0.13, speed: 2.5, phase: 5.0 }
+      ],
+      rings: [50, 70, 85], // 정답: 60, 80, 87
+      dialOpts: [
+        ['06.29', '07.09', '10.27', '12.16'],
+        ['제6차', '제7차', '제8차', '제9차'],
+        ['78.2%', '85.4%', '93.1%', '98.0%']
+      ],
+      dialIdx: [0, 0, 0], // 정답: 2('10.27'), 3('제9차'), 2('93.1%')
+      boothStep: 0, // 0: 도장 찍기, 1: 가로 스와이프 접기, 2: 투표함 드래그 투입
+      ballotPos: { x: 0.38, y: 0.55 },
+      draggingBallot: false,
+      rafId: null
+    };
+
+    // 선분 교차 판정 (Segment Intersection)
+    function segIntersect(a, b, c, d) {
+      const ccw = (p1, p2, p3) => (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      return (ccw(a, c, d) !== ccw(b, c, d)) && (ccw(a, b, c) !== ccw(a, b, d));
+    }
+
+    function openPuzzle2() {
+      state.activeModal = 'PUZZLE2';
+      p2.stage = 1;
+      p2.drawing = false; p2.path = []; p2.visited = [];
+      document.getElementById('p2-stage1').classList.remove('hidden');
+      document.getElementById('p2-stage2').classList.add('hidden');
+      document.getElementById('p2-stage3').classList.add('hidden');
+      document.getElementById('p2-title').textContent = '1단계: 세 시대의 기억 연결 (한붓그리기)';
+      document.getElementById('p2-connect-count').textContent = '0 / 7';
+
+      const m = document.getElementById('puzzle2-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      startP2ConnectLoop();
+    }
+
+    const p2Canvas = document.getElementById('p2-connect-canvas');
+    const p2Ctx = p2Canvas.getContext('2d');
+    let p2HoldTimer = null;
+
+    function resetP2Path(playWrong = true) {
+      p2.drawing = false;
+      p2.path = [];
+      p2.visited = [];
+      document.getElementById('p2-connect-count').textContent = '0 / 7';
+      if (playWrong) SFX.wrong();
+    }
+
+    function getP2Pos(e) {
+      const r = p2Canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    }
+
+    p2Canvas.addEventListener('pointerdown', e => {
+      if (p2.stage !== 1) return;
+      const pos = getP2Pos(e);
+
+      // 노드 길게 누르기: 목소리 잔상 확인
+      const hitNode = P2_NODES.find(n => Math.hypot(pos.x - n.x, pos.y - n.y) < 0.075);
+      if (hitNode) {
+        clearTimeout(p2HoldTimer);
+        p2HoldTimer = setTimeout(() => {
+          const b = document.getElementById('p2-echo-bubble');
+          b.textContent = hitNode.echo;
+          b.classList.remove('hidden');
+          SFX.chime(hitNode.id);
+          setTimeout(() => b.classList.add('hidden'), 2200);
+        }, 450);
+
+        // 1번 노드(검은 교모)에서 시작
+        if (hitNode.id === 0) {
+          p2.drawing = true;
+          p2.path = [pos];
+          p2.visited = [0];
+          document.getElementById('p2-connect-count').textContent = '1 / 7';
+          SFX.chime(0);
+        }
+      }
+    });
+
+    p2Canvas.addEventListener('pointermove', e => {
+      if (!p2.drawing || p2.stage !== 1) return;
+      clearTimeout(p2HoldTimer);
+      const pos = getP2Pos(e);
+      const last = p2.path[p2.path.length - 1];
+      if (Math.hypot(pos.x - last.x, pos.y - last.y) < 0.012) return;
+
+      // 1. 기존 선분과 교차 판정 (최근 4개 세그먼트 제외)
+      if (p2.path.length > 6) {
+        for (let i = 0; i < p2.path.length - 5; i++) {
+          if (segIntersect(p2.path[i], p2.path[i + 1], last, pos)) {
+            resetP2Path(true);
+            return;
+          }
+        }
+      }
+
+      // 2. 어둠의 안개 구름 충돌 판정
+      const t = performance.now() / 1000;
+      for (const f of p2.fogs) {
+        const fx = f.cx + Math.cos(t * f.speed + f.phase) * f.rx;
+        const fy = f.cy + Math.sin(t * f.speed + f.phase) * f.ry;
+        if (Math.hypot(pos.x - fx, pos.y - fy) < 0.062) {
+          resetP2Path(true);
+          return;
+        }
+      }
+
+      p2.path.push(pos);
+
+      // 3. 노드 도달 판정 (정확히 다음 순서여야 함)
+      for (const n of P2_NODES) {
+        if (Math.hypot(pos.x - n.x, pos.y - n.y) < 0.062) {
+          if (p2.visited.includes(n.id)) continue;
+          const expected = p2.visited.length;
+          if (n.id === expected) {
+            p2.visited.push(n.id);
+            SFX.chime(n.id);
+            document.getElementById('p2-connect-count').textContent = `${p2.visited.length} / 7`;
+            if (p2.visited.length === 7) {
+              p2.drawing = false;
+              SFX.unlock();
+              setTimeout(() => goToP2Stage2(), 500);
+            }
+          } else {
+            resetP2Path(true);
+          }
+          return;
+        }
+      }
+    });
+
+    p2Canvas.addEventListener('pointerup', () => {
+      clearTimeout(p2HoldTimer);
+      if (p2.drawing && p2.visited.length < 7) resetP2Path(false);
+    });
+
+    function startP2ConnectLoop() {
+      cancelAnimationFrame(p2.rafId);
+      function loop() {
+        if (state.activeModal !== 'PUZZLE2' || p2.stage !== 1) return;
+        const r = p2Canvas.getBoundingClientRect();
+        const w = p2Canvas.width = Math.max(320, Math.floor(r.width));
+        const h = p2Canvas.height = Math.max(180, Math.floor(r.height));
+        const t = performance.now() / 1000;
+
+        // 배경
+        const bg = p2Ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#1e282d'); bg.addColorStop(1, '#2c3a39');
+        p2Ctx.fillStyle = bg; p2Ctx.fillRect(0, 0, w, h);
+
+        // 연결 선 그리기
+        if (p2.path.length > 1) {
+          p2Ctx.save();
+          p2Ctx.strokeStyle = '#ffd66b';
+          p2Ctx.lineWidth = 5;
+          p2Ctx.lineCap = 'round'; p2Ctx.lineJoin = 'round';
+          p2Ctx.shadowColor = 'rgba(255, 200, 70, 0.85)'; p2Ctx.shadowBlur = 14;
+          p2Ctx.beginPath();
+          p2.path.forEach((pt, i) => i === 0 ? p2Ctx.moveTo(pt.x * w, pt.y * h) : p2Ctx.lineTo(pt.x * w, pt.y * h));
+          p2Ctx.stroke();
+          p2Ctx.restore();
+        }
+
+        // 먹구름 방해물 5개 (+ 드래그 중 멈춰 있을 때도 충돌 판정)
+        const tip = p2.drawing && p2.path.length > 0 ? p2.path[p2.path.length - 1] : null;
+        for (const f of p2.fogs) {
+          const nfx = f.cx + Math.cos(t * f.speed + f.phase) * f.rx;
+          const nfy = f.cy + Math.sin(t * f.speed + f.phase) * f.ry;
+          const fx = nfx * w;
+          const fy = nfy * h;
+          if (p2.drawing && tip && Math.hypot(tip.x - nfx, tip.y - nfy) < 0.058) {
+            resetP2Path(true);
+          }
+          if (Assets.nodeSprites[7]) {
+            p2Ctx.drawImage(Assets.nodeSprites[7], fx - 34, fy - 34, 68, 68);
+          } else {
+            const fg = p2Ctx.createRadialGradient(fx, fy, 4, fx, fy, 34);
+            fg.addColorStop(0, 'rgba(35, 42, 56, 0.95)');
+            fg.addColorStop(1, 'rgba(35, 42, 56, 0)');
+            p2Ctx.fillStyle = fg; p2Ctx.beginPath(); p2Ctx.arc(fx, fy, 34, 0, Math.PI * 2); p2Ctx.fill();
+          }
+        }
+
+        // 7개 노드 (라벨 없음)
+        for (const n of P2_NODES) {
+          const nx = n.x * w, ny = n.y * h;
+          const active = p2.visited.includes(n.id);
+          p2Ctx.save();
+          p2Ctx.beginPath(); p2Ctx.arc(nx, ny, 26, 0, Math.PI * 2);
+          p2Ctx.fillStyle = active ? 'rgba(255, 214, 107, 0.35)' : 'rgba(255, 245, 220, 0.14)';
+          p2Ctx.fill();
+          p2Ctx.lineWidth = active ? 3 : 1.5;
+          p2Ctx.strokeStyle = active ? '#ffe082' : 'rgba(255, 225, 160, 0.5)';
+          p2Ctx.stroke();
+
+          if (Assets.nodeSprites[n.spriteIdx]) {
+            p2Ctx.drawImage(Assets.nodeSprites[n.spriteIdx], nx - 22, ny - 22, 44, 44);
+          } else {
+            p2Ctx.font = '24px sans-serif'; p2Ctx.textAlign = 'center'; p2Ctx.textBaseline = 'middle';
+            p2Ctx.fillText(n.emoji, nx, ny + 1);
+          }
+          p2Ctx.restore();
+        }
+
+        p2.rafId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // 퍼즐 ② 2단계: 이중 봉인 해제
+    function goToP2Stage2() {
+      p2.stage = 2;
+      document.getElementById('p2-stage1').classList.add('hidden');
+      document.getElementById('p2-stage2').classList.remove('hidden');
+      document.getElementById('p2-stage2').classList.add('flex');
+      document.getElementById('p2-title').textContent = '2단계: 민트색 투표함 이중 봉인 해제';
+      renderP2Lock();
+    }
+
+    function renderP2Lock() {
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`ring-val-${i}`).textContent = String(p2.rings[i]).padStart(2, '0');
+        document.getElementById(`dial-val-${i}`).textContent = p2.dialOpts[i][p2.dialIdx[i]];
+      });
+    }
+
+    document.querySelectorAll('.p2-ring-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.ring), d = Number(btn.dataset.dir);
+        p2.rings[i] = (p2.rings[i] + d + 100) % 100;
+        SFX.dial(); renderP2Lock();
+      });
+    });
+    document.querySelectorAll('.p2-dial-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.dial), d = Number(btn.dataset.dir);
+        const len = p2.dialOpts[i].length;
+        p2.dialIdx[i] = (p2.dialIdx[i] + d + len) % len;
+        SFX.dial(); renderP2Lock();
+      });
+    });
+
+    document.getElementById('btn-p2-unlock').addEventListener('click', () => {
+      const ringOk = p2.rings[0] === 60 && p2.rings[1] === 80 && p2.rings[2] === 87;
+      const dialOk = p2.dialIdx[0] === 2 && p2.dialIdx[1] === 3 && p2.dialIdx[2] === 2;
+      if (ringOk && dialOk) {
+        SFX.unlock();
+        goToP2Stage3();
+      } else {
+        SFX.wrong();
+        const btn = document.getElementById('btn-p2-unlock');
+        btn.classList.add('animate-shake');
+        setTimeout(() => btn.classList.remove('animate-shake'), 380);
+      }
+    });
+
+    // 퍼즐 ② 3단계: 직접 기표 → 가로 스와이프 접기 → 민트색 투표함 투입
+    const boothCanvas = document.getElementById('p2-booth-canvas');
+    const boothCtx = boothCanvas.getContext('2d');
+    let boothStartX = 0;
+
+    function goToP2Stage3() {
+      p2.stage = 3;
+      p2.boothStep = 0;
+      p2.foldingPreview = false;
+      p2.ballotPos = { x: 0.22, y: 0.62 };
+      document.getElementById('p2-stage2').classList.add('hidden');
+      document.getElementById('p2-stage3').classList.remove('hidden');
+      document.getElementById('p2-stage3').classList.add('flex');
+      document.getElementById('p2-title').textContent = '3단계: 기표소에서 나의 한 표 넣기';
+      updateBoothGuide();
+      drawBooth();
+    }
+
+    function updateBoothGuide() {
+      const g = document.getElementById('p2-booth-guide');
+      if (p2.boothStep === 0) g.textContent = '① 오른쪽 붉은 기표 도장을 탭하여 투표용지 칸에 찍어 주세요.';
+      else if (p2.boothStep === 1 && !p2.foldingPreview) g.textContent = '② 투표용지 위를 가로로 스와이프하여 반으로 접어 주세요.';
+      else if (p2.foldingPreview) g.textContent = '투표용지를 반으로 접었습니다! 투표함으로 이동합니다…';
+      else g.textContent = '③ 접은 투표용지를 민트색 투표함 투입구로 드래그해 넣어 주세요.';
+    }
+
+    function drawFoldedBallotCard(g, cx, cy, targetH) {
+      const cardImg = Assets.images['OBJ-C4-03_CARD'];
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.34)';
+      g.shadowBlur = 12;
+      if (cardImg) {
+        const nw = cardImg.naturalWidth || cardImg.width;
+        const nh = cardImg.naturalHeight || cardImg.height;
+        const aspect = nw && nh ? nw / nh : 0.76;
+        const ch = targetH;
+        const cw = ch * aspect;
+        g.drawImage(cardImg, cx - cw / 2, cy - ch / 2, cw, ch);
+      } else {
+        const cw = targetH * 0.72, ch = targetH;
+        g.fillStyle = '#fdfaf1';
+        g.fillRect(cx - cw / 2, cy - ch / 2, cw, ch);
+        g.shadowBlur = 0;
+        g.strokeStyle = '#9b8d79';
+        g.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch);
+        g.fillStyle = '#4a3f32';
+        g.font = '12px "Gowun Batang"';
+        g.textAlign = 'center';
+        g.fillText('나의 한 표', cx, cy + 4);
+      }
+      g.restore();
+    }
+
+    function drawBooth() {
+      const r = boothCanvas.getBoundingClientRect();
+      const w = boothCanvas.width = Math.max(320, Math.floor(r.width));
+      const h = boothCanvas.height = Math.max(220, Math.floor(r.height));
+      const g = boothCtx;
+
+      const hasBoothImg = !!Assets.images['OBJ-C4-03_BOOTH'];
+      const hasCaseImg = !!Assets.images['OBJ-C4-03_CASE'];
+
+      if (p2.boothStep < 2) {
+        if (hasBoothImg) {
+          g.drawImage(Assets.images['OBJ-C4-03_BOOTH'], 0, 0, w, h);
+        } else {
+          g.fillStyle = '#c8b496'; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, w * 0.12, h); g.fillRect(w * 0.88, 0, w * 0.12, h);
+          // 프로시저럴 투표용지
+          g.fillStyle = '#fdfaf1';
+          g.shadowColor = 'rgba(0,0,0,0.22)'; g.shadowBlur = 10;
+          g.fillRect(w * 0.24, h * 0.20, w * 0.34, h * 0.60);
+          g.shadowBlur = 0;
+          g.strokeStyle = '#665a4a'; g.lineWidth = 2; g.strokeRect(w * 0.28, h * 0.32, w * 0.26, h * 0.36);
+          g.fillStyle = '#3a3026'; g.font = 'bold 16px "Gowun Batang"'; g.textAlign = 'center';
+          g.fillText('국민투표 투표용지', w * 0.41, h * 0.27);
+          g.fillText('찬 성', w * 0.36, h * 0.52);
+          g.strokeRect(w * 0.43, h * 0.44, w * 0.09, h * 0.13);
+        }
+
+        if (p2.foldingPreview) {
+          // 스와이프로 투표용지를 접는 순간: OBJ-C4-03_card 이미지를 기표대 위에 표시
+          drawFoldedBallotCard(g, w * 0.48, h * 0.54, Math.max(104, h * 0.38));
+          return;
+        }
+
+        if (p2.boothStep === 1) {
+          // 찍힌 붉은 기표 도장 (가운데 인자 없는 순수 붉은 원 모양) — OBJ-C4-03_BOOTH의 '찬성' 아래 빈칸 정중앙
+          const mx = hasBoothImg ? w * 0.582 : w * 0.475;
+          const my = hasBoothImg ? h * 0.614 : h * 0.505;
+          const rad = hasBoothImg ? Math.max(6.5, Math.min(w * 0.014, h * 0.020)) : 14;
+          g.save();
+          g.strokeStyle = 'rgba(201, 34, 34, 0.92)';
+          g.lineWidth = hasBoothImg ? Math.max(2.8, rad * 0.30) : 4;
+          g.beginPath();
+          g.arc(mx, my, rad, 0, Math.PI * 2);
+          g.stroke();
+          g.restore();
+        }
+
+        // 오른쪽 붉은 기표 도장 버튼 (OBJ-C4-03_BOOTH의 기표 도장 위에 배치)
+        const sx = hasBoothImg ? w * 0.70 : w * 0.74;
+        const sy = hasBoothImg ? h * 0.60 : h * 0.54;
+        g.save();
+        g.fillStyle = hasBoothImg ? 'rgba(166, 52, 41, 0.84)' : '#a63429';
+        g.strokeStyle = '#ffe29a'; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(sx, sy, 32, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#fff'; g.font = 'bold 13px "Gowun Batang"'; g.textAlign = 'center';
+        g.fillText('기표 도장', sx, sy + 5);
+        g.restore();
+      } else {
+        // 3단계: OBJ-C4-03_case 민트색 투표함 + OBJ-C4-03_card 접힌 투표용지 드래그 투입
+        if (hasCaseImg) {
+          g.drawImage(Assets.images['OBJ-C4-03_CASE'], 0, 0, w, h);
+          // 투표함 상단 투입구(0.54, 0.44) 부드러운 황금빛 가이드
+          const slotX = w * 0.54, slotY = h * 0.44;
+          const sg = g.createRadialGradient(slotX, slotY, 6, slotX, slotY, Math.max(46, w * 0.095));
+          sg.addColorStop(0, 'rgba(255, 232, 145, 0.62)');
+          sg.addColorStop(1, 'rgba(255, 210, 95, 0)');
+          g.fillStyle = sg;
+          g.beginPath(); g.arc(slotX, slotY, Math.max(46, w * 0.095), 0, Math.PI * 2); g.fill();
+          g.save();
+          g.strokeStyle = 'rgba(255, 236, 160, 0.9)';
+          g.lineWidth = 2.2;
+          g.setLineDash([6, 4]);
+          g.strokeRect(w * 0.47, h * 0.405, w * 0.14, h * 0.068);
+          g.restore();
+        } else {
+          g.fillStyle = '#c8b496'; g.fillRect(0, 0, w, h);
+          g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, w * 0.12, h); g.fillRect(w * 0.88, 0, w * 0.12, h);
+          g.fillStyle = '#89bba9'; g.fillRect(w * 0.54, h * 0.22, w * 0.32, h * 0.64);
+          g.fillStyle = '#253d36'; g.fillRect(w * 0.61, h * 0.30, w * 0.18, 12);
+          g.fillStyle = '#fff'; g.font = 'bold 16px "Gowun Batang"'; g.textAlign = 'center';
+          g.fillText('투표함 투입구', w * 0.70, h * 0.27);
+        }
+
+        // 접힌 투표용지 (OBJ-C4-03_card)
+        const bx = p2.ballotPos.x * w, by = p2.ballotPos.y * h;
+        drawFoldedBallotCard(g, bx, by, Math.max(96, h * 0.34));
+      }
+    }
+
+    boothCanvas.addEventListener('pointerdown', e => {
+      if (p2.foldingPreview) return;
+      if (boothCanvas.setPointerCapture) { try { boothCanvas.setPointerCapture(e.pointerId); } catch (_) { } }
+      const r = boothCanvas.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+      boothStartX = nx;
+      const stampCx = Assets.images['OBJ-C4-03_BOOTH'] ? 0.70 : 0.74;
+      const stampCy = Assets.images['OBJ-C4-03_BOOTH'] ? 0.60 : 0.54;
+      if (p2.boothStep === 0 && Math.hypot(nx - stampCx, ny - stampCy) < 0.15) {
+        SFX.stamp();
+        p2.boothStep = 1;
+        updateBoothGuide();
+        drawBooth();
+      } else if (p2.boothStep === 2 && Math.hypot(nx - p2.ballotPos.x, ny - p2.ballotPos.y) < 0.18) {
+        p2.draggingBallot = true;
+      }
+    });
+
+    boothCanvas.addEventListener('pointermove', e => {
+      if (p2.foldingPreview) return;
+      const r = boothCanvas.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+      if (p2.boothStep === 1 && e.buttons > 0 && Math.abs(nx - boothStartX) > 0.15) {
+        SFX.paper();
+        p2.foldingPreview = true;
+        updateBoothGuide();
+        drawBooth();
+        setTimeout(() => {
+          p2.foldingPreview = false;
+          p2.boothStep = 2;
+          p2.ballotPos = { x: 0.22, y: 0.62 };
+          updateBoothGuide();
+          drawBooth();
+        }, 620);
+      } else if (p2.boothStep === 2 && p2.draggingBallot) {
+        p2.ballotPos.x = Math.max(0.08, Math.min(0.92, nx));
+        p2.ballotPos.y = Math.max(0.12, Math.min(0.88, ny));
+        drawBooth();
+        const hasCaseImg = !!Assets.images['OBJ-C4-03_CASE'];
+        const inSlot = hasCaseImg
+          ? (nx >= 0.43 && nx <= 0.65 && ny >= 0.34 && ny <= 0.52)
+          : (nx > 0.56 && nx < 0.84 && ny > 0.22 && ny < 0.42);
+        if (inSlot) {
+          p2.draggingBallot = false;
+          state.puzzle2Solved = true;
+          SFX.restore();
+          document.getElementById('puzzle2-modal').classList.add('hidden');
+          document.getElementById('puzzle2-modal').classList.remove('flex');
+          openRestoreModal();
+        }
+      }
+    });
+    boothCanvas.addEventListener('pointerup', () => { p2.draggingBallot = false; });
+
+    document.getElementById('btn-p2-album').addEventListener('click', () => openAlbumModal(false));
+    document.getElementById('btn-close-p2').addEventListener('click', () => {
+      SFX.tap();
+      cancelAnimationFrame(p2.rafId);
+      document.getElementById('puzzle2-modal').classList.add('hidden');
+      document.getElementById('puzzle2-modal').classList.remove('flex');
+      state.activeModal = null;
+    });
+
+    /* ============================================================================
+       12. C4-S07 클라이맥스: 숨겨진 사진 A 복원 (6번 사진) & 돌 수반 루 색채 복원
+    ============================================================================ */
+    let restoreStep = 0; // 0: 5조각 합치기, 1: 사진 복원 완료, 2: 돌 수반 루 반사
+    let shardsMerged = [false, false, false, false, false];
+
+    function openRestoreModal() {
+      if (window.BgmManager) BgmManager.play('BGM-09');
+      state.activeModal = 'RESTORE';
+      restoreStep = 0;
+      shardsMerged = [false, false, false, false, false];
+      document.getElementById('restore-title').textContent = '숨겨진 사진 A 복원';
+      document.getElementById('restore-subtitle').textContent = '5개의 기억 빛 조각을 모두 탭하여 바랜 사진 속에 담아 주세요.';
+      document.getElementById('btn-restore-next').classList.add('hidden');
+
+      const bar = document.getElementById('restore-shards-bar');
+      bar.innerHTML = '';
+      ['4·19 혁명', '5·18 광주', '6·29 호외', '7·9 광장', '10·27 투표'].forEach((label, i) => {
+        const b = document.createElement('button');
+        b.className = 'px-3.5 py-2 rounded-full bg-amber-500/25 border border-amber-300/70 text-amber-100 text-xs font-bold pulse-glow active:scale-95';
+        b.textContent = `✨ ${label}`;
+        b.addEventListener('click', () => {
+          if (shardsMerged[i]) return;
+          shardsMerged[i] = true;
+          b.classList.add('opacity-30', 'pointer-events-none');
+          b.classList.remove('pulse-glow');
+          SFX.chime(i + 1);
+          renderRestoreCanvas();
+          if (shardsMerged.every(Boolean)) {
+            state.restored = true;
+            restoreStep = 1;
+            SFX.restore();
+            renderRestoreCanvas();
+            document.getElementById('restore-subtitle').textContent =
+              '“저 환한 웃음 보이지? 1960년부터 1987년까지 지켜낸 약속 덕분에 너도 오늘을 살아가고 있단다.”';
+            document.getElementById('btn-restore-next').classList.remove('hidden');
+          }
+        });
+        bar.appendChild(b);
+      });
+
+      renderRestoreCanvas();
+      const m = document.getElementById('restore-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderRestoreCanvas() {
+      const c = document.getElementById('restore-canvas');
+      const g = c.getContext('2d');
+      c.width = 640; c.height = 400;
+
+      if (restoreStep < 2) {
+        const pct = shardsMerged.filter(Boolean).length / 5;
+        drawPhoH1(c, false);
+        if (pct > 0) {
+          const tmp = document.createElement('canvas');
+          drawPhoH1(tmp, true);
+          g.save();
+          g.globalAlpha = pct;
+          g.drawImage(tmp, 0, 0);
+          g.restore();
+        }
+      } else {
+        // 명동성당 돌 수반 수면에 비친 루의 색채 복원
+        if (Assets.images['CHR-LU-WATER']) {
+          g.drawImage(Assets.images['CHR-LU-WATER'], 0, 0, 640, 400);
+        } else {
+          const bg = g.createRadialGradient(320, 200, 30, 320, 200, 320);
+          bg.addColorStop(0, '#5a8296'); bg.addColorStop(1, '#22313b');
+          g.fillStyle = bg; g.fillRect(0, 0, 640, 400);
+          // 수면 파문
+          g.strokeStyle = 'rgba(255,240,200,0.28)'; g.lineWidth = 2;
+          for (let r = 60; r <= 200; r += 45) {
+            g.beginPath(); g.ellipse(320, 200, r * 1.4, r * 0.7, 0, 0, Math.PI * 2); g.stroke();
+          }
+          // 겨자색 카디건 & 단발머리 루의 선명한 색채 반사
+          g.fillStyle = '#d9a441'; g.beginPath(); g.roundRect(265, 235, 110, 120, 30); g.fill();
+          g.fillStyle = '#2a221d'; g.beginPath(); g.arc(320, 175, 52, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#f8d7b6'; g.beginPath(); g.arc(320, 185, 38, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#2b2015';
+          g.beginPath(); g.arc(306, 182, 3.5, 0, Math.PI * 2); g.arc(334, 182, 3.5, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#9c4c3b'; g.lineWidth = 2.5; g.beginPath(); g.arc(320, 192, 10, 0.2, Math.PI - 0.2); g.stroke();
+          // 수면 위 반짝이는 아기 돌반지 예고
+          g.strokeStyle = '#ffd761'; g.lineWidth = 4;
+          g.beginPath(); g.arc(470, 115, 14, 0, Math.PI * 2); g.stroke();
+        }
+      }
+    }
+
+    document.getElementById('btn-restore-next').addEventListener('click', () => {
+      SFX.tap();
+      if (restoreStep === 1) {
+        restoreStep = 2;
+        document.getElementById('restore-shards-bar').innerHTML = '';
+        document.getElementById('restore-title').textContent = '명동성당 돌 수반의 수면';
+        document.getElementById('restore-subtitle').textContent =
+          '루: “물 위에 비친 내 모습…… 이제 겨자색 옷 색깔까지 다 돌아왔어! 어? 수면 위로 작은 금반지가 반짝여……”';
+        renderRestoreCanvas();
+      } else {
+        document.getElementById('restore-modal').classList.add('hidden');
+        document.getElementById('restore-modal').classList.remove('flex');
+        openAlbumModal(true);
+      }
+    });
+
+    /* ============================================================================
+       13. C4-S08 아웃트로 (1998년 겨울 눈발)
+    ============================================================================ */
+    let snowRaf = null;
+    function openOutro() {
+      try { localStorage.setItem('memoryRoom_ch4_cleared', 'true'); } catch (_) { }
+      document.getElementById('album-modal').classList.add('hidden');
+      document.getElementById('album-modal').classList.remove('flex');
+      const m = document.getElementById('outro-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      state.activeModal = 'OUTRO';
+      SFX.restore();
+
+      const sc = document.getElementById('outro-snow-canvas');
+      const sg = sc.getContext('2d');
+      const flakes = Array.from({ length: 70 }, () => ({
+        x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 3.5, v: 0.08 + Math.random() * 0.14
+      }));
+      function snowLoop() {
+        if (state.activeModal !== 'OUTRO') return;
+        sc.width = window.innerWidth; sc.height = window.innerHeight;
+        sg.clearRect(0, 0, sc.width, sc.height);
+        sg.fillStyle = 'rgba(235, 245, 255, 0.78)';
+        for (const f of flakes) {
+          f.y += f.v * 0.016; f.x += Math.sin(f.y * 10) * 0.0006;
+          if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+          sg.beginPath(); sg.arc(f.x * sc.width, f.y * sc.height, f.r, 0, Math.PI * 2); sg.fill();
+        }
+        snowRaf = requestAnimationFrame(snowLoop);
+      }
+      snowLoop();
+    }
+
+    /* ============================================================================
+       14. 버튼 이벤트 바인딩
+    ============================================================================ */
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      SFX.lanternOn();
+      if (window.BgmManager) BgmManager.play('BGM-08');
+      state.started = true;
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('hud-layer').classList.remove('hidden');
+      document.getElementById('hud-layer').classList.add('flex');
+      updateHUD();
+      queueDialogue([
+        { speaker: '루', text: '여긴…… 1987년 6월의 명동 골목이야. 그런데 훨씬 오래전 기억도 함께 모여 있는 것 같아.' },
+        { speaker: '루', text: '종이 나비가 골목 안쪽으로 날아가고 있어…… 주변을 찬찬히 살펴보자.' }
+      ]);
+    });
+
+    const fileInput = document.getElementById('asset-file-input');
+    document.getElementById('btn-load-assets-title').addEventListener('click', () => fileInput.click());
+    document.getElementById('btn-load-assets-hud').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files.length) Assets.loadFiles(e.target.files);
+    });
+
+    document.getElementById('btn-lantern').addEventListener('click', () => {
+      state.lanternActive = !state.lanternActive;
+      if (state.lanternActive) SFX.lanternOn(); else SFX.tap();
+      updateHUD();
+    });
+
+    document.getElementById('btn-album').addEventListener('click', () => { SFX.paper(); openAlbumModal(false); });
+    document.getElementById('btn-back-zone').addEventListener('click', () => {
+      const prev = ZONE_META[state.zone].back;
+      if (prev) setZone(prev);
+    });
+    document.getElementById('dialogue-box').addEventListener('click', () => { SFX.tap(); showNextDialogue(); });
+    document.getElementById('btn-go-outro').addEventListener('click', () => openOutro());
+    document.getElementById('btn-outro-album').addEventListener('click', () => {
+      cancelAnimationFrame(snowRaf);
+      document.getElementById('outro-modal').classList.add('hidden');
+      document.getElementById('outro-modal').classList.remove('flex');
+      openAlbumModal(true);
+    });
+    document.getElementById('btn-outro-restart').addEventListener('click', () => location.reload());
+    Assets.tryAutoLoad();
+  </script>
+  <script src="./assets/common/bgm_manager.js"></script>
+</body>
+
+</html>

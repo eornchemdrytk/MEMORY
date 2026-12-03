@@ -1,0 +1,5033 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>기억의 방 — CHAPTER 01 · 1945년 8월 15일 광복</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #0d0b09;
+      --amber: #f5b954;
+      --amber-soft: rgba(245, 185, 84, 0.35);
+      --cream: #f7efe0;
+      --ink: #2b2118;
+      --sepia: #8c6a43;
+      --paper: #f3ead8;
+      --font-serif: 'Gowun Batang', Georgia, serif;
+      --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      font-family: var(--font-sans);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    /* 16:9 반응형 레터박스 스테이지 */
+    #stage-wrap {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      background: #1a1410;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+      border-radius: 8px;
+    }
+
+    canvas#game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* 구역 전환 페이드 연출 레이어 */
+    #transition-fade {
+      position: absolute;
+      inset: 0;
+      background: #120e0a;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.42s ease;
+      z-index: 40;
+    }
+
+    #transition-fade.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* HUD 레이어 */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 239, 224, 0.28);
+      background: rgba(24, 18, 13, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--cream);
+      font-family: var(--font-serif);
+      font-size: clamp(12px, 1.5vw, 16px);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hud-btn.active-lantern {
+      background: rgba(245, 185, 84, 0.3);
+      border-color: var(--amber);
+      color: #fff3d1;
+      box-shadow: 0 0 22px rgba(245, 185, 84, 0.7), inset 0 0 10px rgba(245, 185, 84, 0.35);
+    }
+
+    .hud-btn.pulse-glow {
+      animation: softPulse 1.8s infinite ease-in-out;
+      border-color: var(--amber);
+    }
+
+    @keyframes softPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 10px rgba(245, 185, 84, 0.35);
+      }
+
+      50% {
+        box-shadow: 0 0 24px rgba(245, 185, 84, 0.95);
+      }
+    }
+
+    /* 좌상단 앨범 버튼 — 퍼즐 모달 위에도 항상 접근 가능 */
+    #btn-album-wrap {
+      position: absolute;
+      top: 3.2%;
+      left: 2.5%;
+      z-index: 120;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #btn-album-wrap.visible {
+      opacity: 1;
+    }
+
+    #album-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #21160b;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    /* 우상단 컨트롤 그룹 */
+    #hud-top-right {
+      position: absolute;
+      top: 3.2%;
+      right: 2.5%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #clue-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 239, 224, 0.24);
+      background: rgba(24, 18, 13, 0.58);
+      backdrop-filter: blur(8px);
+      font-family: var(--font-serif);
+      font-size: clamp(12px, 1.4vw, 15px);
+      color: var(--cream);
+    }
+
+    .clue-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(245, 185, 84, 0.65);
+      background: transparent;
+      transition: all 0.35s ease;
+    }
+
+    .clue-dot.filled {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    /* 좌하단 이전 구역 복귀 버튼 */
+    #btn-back-zone {
+      position: absolute;
+      bottom: 4.5%;
+      left: 2.5%;
+      width: clamp(42px, 5vw, 54px);
+      height: clamp(42px, 5vw, 54px);
+      padding: 0;
+      border-radius: 50%;
+      font-size: clamp(18px, 2.2vw, 24px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #btn-back-zone.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* 사괘 퍼즐 해제 후 골목에서 사진관으로 즉시 진입하는 보조 버튼 */
+    #btn-alley-enter-studio {
+      position: absolute;
+      bottom: 4.5%;
+      right: 2.5%;
+      display: none;
+      border-color: var(--amber);
+      background: rgba(58, 38, 16, 0.86);
+      color: #fff3d1;
+    }
+
+    #btn-alley-enter-studio.visible {
+      display: inline-flex;
+    }
+
+    /* 하단 자막 레이어 (반투명 바 없이 부드러운 그림자) */
+    #dialogue-layer {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 3.5%;
+      min-height: 10%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      z-index: 110;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #dialogue-layer.active {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    #dialogue-speaker {
+      font-family: var(--font-serif);
+      font-size: clamp(12px, 1.45vw, 16px);
+      color: #f8d48c;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 0, 0, 0.85);
+    }
+
+    #dialogue-text {
+      font-family: var(--font-serif);
+      font-size: clamp(15px, 2.1vw, 24px);
+      line-height: 1.48;
+      color: #fffaf0;
+      font-weight: 700;
+      text-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.95),
+        0 4px 16px rgba(0, 0, 0, 0.9),
+        0 0 24px rgba(0, 0, 0, 0.75);
+      max-width: 92%;
+    }
+
+    #dialogue-text.echo {
+      font-style: italic;
+      color: #ffe8b8;
+    }
+
+    /* 에셋 로드 토스트 */
+    #asset-toast {
+      position: absolute;
+      top: 12%;
+      right: 2.5%;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(34, 24, 16, 0.88);
+      border: 1px solid rgba(245, 185, 84, 0.55);
+      color: #fde6b0;
+      font-size: clamp(11px, 1.25vw, 13px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #asset-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 타이틀 화면 */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(245, 195, 108, 0.24), rgba(24, 17, 12, 0.92) 72%),
+        linear-gradient(180deg, #2d2015 0%, #15100c 100%);
+      transition: opacity 0.8s ease;
+    }
+
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-serif);
+      font-size: clamp(11px, 1.35vw, 16px);
+      letter-spacing: 0.32em;
+      color: #f4cb7c;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-main {
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 4.1vw, 48px);
+      font-weight: 700;
+      color: #fff7e6;
+      margin: 0 0 10px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-sub {
+      font-family: var(--font-serif);
+      font-size: clamp(14px, 2vw, 22px);
+      color: #e9d7b6;
+      margin: 0 0 34px;
+      font-style: italic;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      padding: 13px 32px;
+      border-radius: 999px;
+      border: 1.5px solid #f7cf7f;
+      background: linear-gradient(180deg, rgba(245, 185, 84, 0.92), rgba(206, 134, 42, 0.95));
+      color: #23160a;
+      font-family: var(--font-serif);
+      font-size: clamp(14px, 1.8vw, 19px);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(245, 185, 84, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    .btn-secondary {
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 239, 224, 0.35);
+      background: rgba(255, 248, 235, 0.08);
+      color: var(--cream);
+      font-family: var(--font-serif);
+      font-size: clamp(13px, 1.5vw, 16px);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.95);
+    }
+
+    /* 공통 모달 오버레이 */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 9, 6, 0.78);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 3%;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeInModal 0.24s ease;
+    }
+
+    @keyframes fadeInModal {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 3.2%;
+      right: 2.5%;
+      z-index: 25;
+    }
+
+    /* 실제 역사 사진 인화지 모달 */
+    #modal-archive {
+      z-index: 140;
+    }
+
+    .archive-card-wrap {
+      position: relative;
+      height: min(84%, 640px);
+      max-width: 86%;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      transition: transform 0.28s ease;
+    }
+
+    .archive-card-wrap.zoomed {
+      transform: scale(1.18);
+      cursor: zoom-out;
+    }
+
+    #archive-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+    }
+
+    /* 태극기 4괘 퍼즐 모달 (C1-S04) */
+    #modal-taegeuk {
+      z-index: 85;
+    }
+
+    .taegeuk-board {
+      position: relative;
+      width: 640px;
+      height: 480px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(245, 185, 84, 0.28);
+      transition: box-shadow 0.45s ease;
+      background: #3f2714;
+      touch-action: none;
+    }
+
+    .taegeuk-board.solved {
+      box-shadow: 0 0 65px rgba(245, 185, 84, 0.98), 0 0 0 3px #ffe299;
+    }
+
+    #taegeuk-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .trigram-slot {
+      position: absolute;
+      border-radius: 7px;
+      border: 1.5px solid rgba(245, 195, 110, 0.45);
+      background: rgba(34, 21, 11, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: filter 0.14s ease, box-shadow 0.25s ease, border-color 0.25s ease, opacity 0.2s ease;
+      overflow: visible;
+      padding: 0;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+    }
+
+    .trigram-slot.has-frame-img {
+      border-color: rgba(245, 195, 110, 0.22);
+      background: transparent;
+      box-shadow:
+        inset 0 2px 7px rgba(14, 8, 3, 0.68),
+        inset 0 -1px 3px rgba(255, 224, 165, 0.24),
+        0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .trigram-slot:hover {
+      border-color: rgba(255, 224, 145, 0.88);
+    }
+
+    .trigram-slot:active {
+      filter: brightness(1.16);
+    }
+
+    .taegeuk-board.solved .trigram-slot {
+      border-color: #ffe299;
+      box-shadow: 0 0 22px rgba(245, 185, 84, 0.95);
+    }
+
+    .trigram-slot.matched-glow {
+      border-color: rgba(255, 224, 140, 0.92);
+      box-shadow:
+        0 0 14px rgba(245, 185, 84, 0.65),
+        inset 0 0 8px rgba(255, 228, 150, 0.35);
+    }
+
+    .trigram-slot canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      border-radius: 5px;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .taegeuk-board.tune-open .trigram-slot {
+      border: 2px solid #5ef2ff;
+      box-shadow:
+        0 0 12px rgba(94, 242, 255, 0.55),
+        inset 0 0 6px rgba(94, 242, 255, 0.35);
+      z-index: 6;
+    }
+
+    .slot-crosshair {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 9;
+    }
+
+    .taegeuk-board.tune-open .slot-crosshair {
+      display: block;
+    }
+
+    .slot-crosshair::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 12%;
+      bottom: 12%;
+      width: 1.5px;
+      background: rgba(94, 242, 255, 0.9);
+      transform: translateX(-50%);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .slot-crosshair::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 12%;
+      right: 12%;
+      height: 1.5px;
+      background: rgba(94, 242, 255, 0.9);
+      transform: translateY(-50%);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .slot-trigram-badge {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(18, 12, 7, 0.9);
+      border: 1px solid rgba(94, 242, 255, 0.7);
+      color: #a8f8ff;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+      z-index: 12;
+    }
+
+    .taegeuk-board.tune-open .slot-trigram-badge {
+      display: block;
+    }
+
+    .taegeuk-board.xray-mode .trigram-slot canvas {
+      opacity: 0.42;
+    }
+
+    .taegeuk-board.xray-mode .trigram-slot {
+      background: rgba(94, 242, 255, 0.08);
+    }
+
+    .taegeuk-board.edit-mode .trigram-slot {
+      border: 2px dashed #ffd97d;
+      background: rgba(245, 185, 84, 0.14);
+      box-shadow: 0 0 14px rgba(245, 185, 84, 0.45);
+      cursor: grab;
+      z-index: 7;
+    }
+
+    .taegeuk-board.edit-mode .trigram-slot.selected-edit {
+      border-style: solid;
+      border-color: #fff2c2;
+      box-shadow: 0 0 22px rgba(255, 226, 130, 0.95);
+      z-index: 10;
+    }
+
+    .slot-rot-controls {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 3px;
+      z-index: 14;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+
+    .taegeuk-board.edit-mode .trigram-slot.selected-edit .slot-rot-controls {
+      display: flex;
+    }
+
+    .slot-rot-btn {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 4px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 232, 165, 0.78);
+      background: rgba(22, 14, 8, 0.94);
+      color: #ffe6a3;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .slot-rot-btn:active {
+      transform: scale(0.9);
+    }
+
+    #trigram-drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 220;
+      display: none;
+      opacity: 0.92;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    #taegeuk-tune-wrap {
+      position: absolute;
+      top: 13.5%;
+      left: 2.5%;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    #btn-toggle-tune {
+      padding: 6px 12px;
+      font-size: clamp(11px, 1.15vw, 13px);
+      font-family: var(--font-sans);
+      opacity: 0.86;
+    }
+
+    #btn-toggle-tune:hover {
+      opacity: 1;
+    }
+
+    #taegeuk-tune-panel {
+      display: none;
+      width: clamp(205px, 24vw, 255px);
+      padding: 11px 13px;
+      border-radius: 13px;
+      background: rgba(22, 15, 10, 0.92);
+      border: 1px solid rgba(245, 185, 84, 0.45);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      font-size: 11px;
+      color: var(--cream);
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    #taegeuk-tune-panel.open {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tune-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tune-row-head {
+      display: flex;
+      justify-content: space-between;
+      color: #f3d9a8;
+      font-weight: 500;
+    }
+
+    .tune-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .tune-btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tune-mini-btn {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 185, 84, 0.45);
+      background: rgba(245, 185, 84, 0.14);
+      color: #fde4ab;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tune-mini-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tune-mini-btn.active {
+      background: rgba(245, 185, 84, 0.36);
+      border-color: #ffe299;
+      color: #fff8e2;
+      box-shadow: 0 0 12px rgba(245, 185, 84, 0.45);
+    }
+
+    .tune-mini-btn.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .trigram-map-section {
+      border-top: 1px solid rgba(245, 185, 84, 0.25);
+      padding-top: 7px;
+      margin-top: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .trigram-map-title {
+      font-size: 10.5px;
+      color: #f3d9a8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .trigram-map-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .trigram-map-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 185, 84, 0.35);
+      background: rgba(255, 245, 225, 0.06);
+      cursor: pointer;
+      color: #fde4ab;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .trigram-map-item.selected {
+      border-color: #5ef2ff;
+      background: rgba(94, 242, 255, 0.2);
+      box-shadow: 0 0 8px rgba(94, 242, 255, 0.55);
+    }
+
+    .trigram-map-item canvas {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 3px;
+      display: block;
+    }
+
+    #taegeuk-footer {
+      position: absolute;
+      bottom: 3.2%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .taegeuk-lock-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(24, 16, 10, 0.78);
+      border: 1px solid rgba(245, 185, 84, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .taegeuk-lock-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(245, 185, 84, 0.55);
+      background: transparent;
+      transition: all 0.25s ease;
+    }
+
+    .taegeuk-lock-dot.ok {
+      background: #ffe08a;
+      border-color: #fff3c4;
+      box-shadow: 0 0 10px #f5b954;
+    }
+
+    #btn-enter-studio-now {
+      pointer-events: auto;
+      display: none;
+      padding: 9px 20px;
+      font-size: clamp(13px, 1.5vw, 16px);
+    }
+
+    #btn-enter-studio-now.visible {
+      display: inline-flex;
+      animation: softPulse 1.3s infinite ease-in-out;
+    }
+
+    /* 암실 인화지 현상 모달 (C1-S05) */
+    #modal-darkroom {
+      z-index: 85;
+      background: rgba(24, 6, 6, 0.88);
+    }
+
+    .darkroom-tray-wrap {
+      position: relative;
+      height: min(82%, 560px);
+      max-width: 84%;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.85), 0 0 36px rgba(185, 32, 32, 0.35);
+      touch-action: none;
+    }
+
+    .darkroom-tray-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #darkroom-mask-canvas {
+      transition: opacity 0.9s ease;
+    }
+
+    .darkroom-progress-ring {
+      position: absolute;
+      bottom: 4%;
+      right: 4%;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+    }
+
+    /* 라디오 주파수 퍼즐 모달 (C1-S06) */
+    #modal-radio {
+      z-index: 85;
+    }
+
+    .radio-panel {
+      position: relative;
+      width: min(82%, 780px);
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.85);
+      border: 1.5px solid rgba(245, 185, 84, 0.3);
+    }
+
+    #radio-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .radio-tuner-bar {
+      position: absolute;
+      left: 8%;
+      right: 36%;
+      bottom: 10%;
+      height: 22%;
+      border-radius: 12px;
+      background: rgba(24, 16, 10, 0.84);
+      border: 1.5px solid rgba(245, 185, 84, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 18px;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .tuner-scale {
+      position: relative;
+      height: 24px;
+      font-size: clamp(10px, 1.1vw, 13px);
+      color: rgba(250, 224, 168, 0.78);
+      font-family: monospace;
+      pointer-events: none;
+    }
+
+    .tuner-scale span {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .tuner-scale span:first-child {
+      transform: translateX(0);
+    }
+
+    .tuner-scale span:last-child {
+      transform: translateX(-100%);
+    }
+
+    .tuner-scale span::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 2px);
+      width: 1.5px;
+      height: 6px;
+      background: rgba(250, 224, 168, 0.45);
+      transform: translateX(-50%);
+    }
+
+    .tuner-scale span:first-child::after {
+      left: 0;
+      transform: none;
+    }
+
+    .tuner-scale span:last-child::after {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+
+    .tuner-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 225, 165, 0.2);
+      margin-top: 4px;
+    }
+
+    .tuner-needle {
+      position: absolute;
+      top: -12px;
+      width: 4px;
+      height: 30px;
+      border-radius: 999px;
+      background: #ff6b4a;
+      box-shadow: 0 0 12px #ff6b4a;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .tuner-freq-readout {
+      position: absolute;
+      top: 6px;
+      right: 14px;
+      font-family: monospace;
+      font-size: clamp(12px, 1.4vw, 16px);
+      color: #ffd98a;
+      font-weight: 700;
+    }
+
+    /* PHO-01 최종 복원 시네마틱 모달 (C1-S07) */
+    #modal-restore {
+      z-index: 95;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .restore-frame-wrap {
+      position: relative;
+      width: min(56%, 520px);
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 6px solid #6b4928;
+      box-shadow: 0 0 40px rgba(245, 185, 84, 0.45), 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    #restore-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .restore-shards {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: 76px;
+    }
+
+    .shard-btn {
+      width: clamp(82px, 11vw, 116px);
+      aspect-ratio: 4 / 3;
+      border-radius: 8px;
+      border: 2px solid var(--amber);
+      background: rgba(38, 27, 18, 0.9);
+      padding: 4px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(245, 185, 84, 0.55);
+      transition: transform 0.25s ease, opacity 0.4s ease;
+      overflow: hidden;
+    }
+
+    .shard-btn:active {
+      transform: scale(0.92);
+    }
+
+    .shard-btn.merged {
+      opacity: 0;
+      transform: translateY(-90px) scale(0.3);
+      pointer-events: none;
+    }
+
+    .shard-btn canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* 앨범 & 초등 역사 카드 모달 (C1-S08) */
+    #modal-album {
+      z-index: 130;
+    }
+
+    .album-book {
+      position: relative;
+      width: min(90%, 920px);
+      height: min(84%, 560px);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f5ecdc 0%, #eadbc0 50%, #dfd0b4 100%);
+      background-size: cover;
+      background-position: center;
+      color: var(--ink);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 0 40px rgba(107, 73, 40, 0.22);
+      border: 6px solid #593b21;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      overflow: hidden;
+    }
+
+    .album-page-left {
+      padding: 5%;
+      border-right: 2px dashed rgba(107, 73, 40, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(255, 250, 240, 0.32);
+    }
+
+    .album-ch-title {
+      font-family: var(--font-serif);
+      font-size: clamp(13px, 1.65vw, 20px);
+      font-weight: 700;
+      color: #4a3119;
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(255, 250, 240, 0.85);
+    }
+
+    .album-pho01-box {
+      width: 90%;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      background: #2b2118;
+      padding: 6px;
+      box-shadow: 0 10px 26px rgba(43, 33, 24, 0.32);
+    }
+
+    #album-pho01-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 3px;
+    }
+
+    .album-page-right {
+      padding: 4% 4.5%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      background: rgba(255, 250, 240, 0.22);
+    }
+
+    .history-card {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.86);
+      border: 1px solid rgba(120, 86, 48, 0.28);
+      box-shadow: 0 4px 12px rgba(60, 40, 20, 0.1);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .history-card:active {
+      transform: scale(0.98);
+    }
+
+    .history-card.locked {
+      opacity: 0.48;
+      cursor: default;
+      filter: grayscale(1);
+    }
+
+    .history-thumb {
+      width: 112px;
+      height: 84px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #362a1f;
+      flex-shrink: 0;
+    }
+
+    .history-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .history-meta h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: clamp(12px, 1.35vw, 15px);
+      color: #3d2712;
+    }
+
+    .history-meta p {
+      margin: 2px 0;
+      font-size: clamp(10px, 1.05vw, 12px);
+      line-height: 1.42;
+      color: #4f3b28;
+    }
+
+    .history-meta strong {
+      color: #7c4d1b;
+    }
+
+    #btn-next-memory {
+      display: none;
+      margin-top: 6px;
+      align-self: center;
+    }
+
+    #btn-next-memory.visible {
+      display: inline-flex;
+    }
+
+    /* C1-S08 1950년 겨울 예고 엔딩 화면 */
+    #outro-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 160;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(180deg, #27303a 0%, #151a21 100%);
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    #outro-screen.open {
+      display: flex;
+    }
+
+    #outro-screen.visible {
+      opacity: 1;
+    }
+
+    #outro-snow-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .outro-content {
+      position: relative;
+      z-index: 2;
+      padding: 0 8%;
+    }
+
+    .outro-label {
+      font-family: var(--font-serif);
+      letter-spacing: 0.28em;
+      font-size: clamp(11px, 1.3vw, 15px);
+      color: #b7c8db;
+      margin-bottom: 12px;
+    }
+
+    .outro-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 3.6vw, 42px);
+      color: #edf4fc;
+      margin: 0 0 14px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+    }
+
+    .outro-sub {
+      font-family: var(--font-serif);
+      font-size: clamp(13px, 1.6vw, 18px);
+      color: #c2d1e0;
+      margin: 0 0 32px;
+    }
+
+    #file-input-assets {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="stage-wrap">
+    <!-- 메인 2D 회화풍 캔버스 -->
+    <canvas id="game-canvas"></canvas>
+    <div id="transition-fade"></div>
+
+    <!-- 좌상단 앨범 버튼 (퍼즐 모달 위에도 상시 접근 가능) -->
+    <div id="btn-album-wrap">
+      <button id="btn-album" class="hud-btn" type="button">
+        <span>📖 앨범</span>
+        <span id="album-badge">0</span>
+      </button>
+    </div>
+
+    <!-- HUD 레이어 -->
+    <div id="hud">
+      <div id="hud-top-right">
+        <button id="btn-lantern" class="hud-btn" type="button">🏮 등불</button>
+        <div id="clue-pill" aria-label="수집 단서">
+          <span class="clue-dot" id="dot-1"></span>
+          <span class="clue-dot" id="dot-2"></span>
+          <span class="clue-dot" id="dot-3"></span>
+          <span id="clue-count">0/3</span>
+        </div>
+        <button id="btn-hud-assets" class="hud-btn" type="button">🖼️ 에셋</button>
+        <a href="./index.html" class="hud-btn" style="text-decoration:none; display:inline-flex; align-items:center;"
+          title="기억의 방 메인 목록으로">🏠 목록</a>
+      </div>
+
+      <button id="btn-back-zone" class="hud-btn" type="button" aria-label="이전 구역">←</button>
+      <button id="btn-alley-enter-studio" class="hud-btn pulse-glow" type="button">🚪 사진관 들어가기</button>
+    </div>
+
+    <!-- 자막 레이어 -->
+    <div id="dialogue-layer">
+      <div id="dialogue-speaker"></div>
+      <div id="dialogue-text"></div>
+    </div>
+
+    <!-- 에셋 로드 토스트 -->
+    <div id="asset-toast"></div>
+
+    <!-- 타이틀 화면 -->
+    <div id="title-screen">
+      <div class="title-eyebrow">THE FIRST MEMORY</div>
+      <h1 class="title-main">1945년 8월 15일 · 광복</h1>
+      <p class="title-sub">잃어버렸던 빛이 돌아온 날</p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" type="button">이야기 시작</button>
+        <button id="btn-title-assets" class="btn-secondary" type="button">🖼️ 에셋 일괄 불러오기</button>
+        <a href="./index.html" class="btn-secondary"
+          style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">← 전체 목록</a>
+      </div>
+    </div>
+
+    <!-- 실제 역사 사진 인화지 확대 모달 -->
+    <div id="modal-archive" class="modal-overlay">
+      <button class="hud-btn modal-close" id="btn-close-archive" type="button">✕ 닫기</button>
+      <div class="archive-card-wrap" id="archive-zoom-wrap">
+        <canvas id="archive-canvas" width="960" height="720"></canvas>
+      </div>
+    </div>
+
+    <!-- 태극기 4괘 퍼즐 모달 (C1-S04) -->
+    <div id="modal-taegeuk" class="modal-overlay">
+      <button class="hud-btn modal-close" id="btn-close-taegeuk" type="button">✕ 닫기</button>
+
+      <!-- 사괘 위치 미세조정 패널 (기본 접힘) -->
+      <div id="taegeuk-tune-wrap">
+        <button id="btn-toggle-tune" class="hud-btn" type="button">⚙ 사괘 위치 맞추기</button>
+        <div id="taegeuk-tune-panel">
+          <div class="tune-row">
+            <div class="tune-row-head"><span>가로 간격 (X)</span><span id="val-tune-x">100%</span></div>
+            <input id="slider-tune-x" type="range" min="0.55" max="1.45" step="0.01" value="1.00" />
+          </div>
+          <div class="tune-row">
+            <div class="tune-row-head"><span>세로 간격 (Y)</span><span id="val-tune-y">100%</span></div>
+            <input id="slider-tune-y" type="range" min="0.55" max="1.45" step="0.01" value="1.00" />
+          </div>
+          <div class="tune-row">
+            <div class="tune-row-head"><span>조각 가로 (W)</span><span id="val-tune-w">100%</span></div>
+            <input id="slider-tune-w" type="range" min="0.60" max="1.50" step="0.01" value="1.00" />
+          </div>
+          <div class="tune-row">
+            <div class="tune-row-head"><span>조각 세로 (H)</span><span id="val-tune-h">100%</span></div>
+            <input id="slider-tune-h" type="range" min="0.60" max="1.50" step="0.01" value="1.00" />
+          </div>
+          <div class="tune-row">
+            <div class="tune-row-head"><span>기울기 각도 (°)</span><span id="val-tune-angle">45°</span></div>
+            <input id="slider-tune-angle" type="range" min="0" max="75" step="1" value="45" />
+          </div>
+          <div class="tune-btn-group">
+            <button id="btn-tune-xray" class="tune-mini-btn full-span" type="button">👁 프레임 홈 투시: OFF</button>
+            <button id="btn-tune-drag" class="tune-mini-btn full-span" type="button">✋ 개별 직접 드래그 편집: OFF</button>
+            <button id="btn-tune-auto" class="tune-mini-btn" type="button">✨ 자동 맞춤</button>
+            <button id="btn-tune-reset" class="tune-mini-btn" type="button">↺ 초기화</button>
+          </div>
+          <div class="trigram-map-section">
+            <div class="trigram-map-title">
+              <span>4괘 그림 교정 (2개 탭해 맞바꾸기)</span>
+            </div>
+            <div class="trigram-map-grid" id="trigram-map-grid"></div>
+            <button id="btn-tune-raw-order" class="tune-mini-btn full-span" type="button">원본 2×2 순서로 되돌리기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="taegeuk-board" id="taegeuk-board">
+        <canvas id="taegeuk-bg-canvas" width="800" height="600"></canvas>
+        <div class="trigram-slot" data-slot="0">
+          <canvas width="250" height="150"></canvas>
+          <div class="slot-crosshair"></div>
+          <span class="slot-trigram-badge"></span>
+          <div class="slot-rot-controls">
+            <button class="slot-rot-btn" data-act="rot" data-val="-1" type="button" aria-label="각도 -1도">↺1°</button>
+            <button class="slot-rot-btn" data-act="rot" data-val="1" type="button" aria-label="각도 +1도">↻1°</button>
+            <button class="slot-rot-btn" data-act="size" data-val="-0.95" type="button" aria-label="크기 축소">－</button>
+            <button class="slot-rot-btn" data-act="size" data-val="1.05" type="button" aria-label="크기 확대">＋</button>
+          </div>
+        </div>
+        <div class="trigram-slot" data-slot="1">
+          <canvas width="250" height="150"></canvas>
+          <div class="slot-crosshair"></div>
+          <span class="slot-trigram-badge"></span>
+          <div class="slot-rot-controls">
+            <button class="slot-rot-btn" data-act="rot" data-val="-1" type="button" aria-label="각도 -1도">↺1°</button>
+            <button class="slot-rot-btn" data-act="rot" data-val="1" type="button" aria-label="각도 +1도">↻1°</button>
+            <button class="slot-rot-btn" data-act="size" data-val="-0.95" type="button" aria-label="크기 축소">－</button>
+            <button class="slot-rot-btn" data-act="size" data-val="1.05" type="button" aria-label="크기 확대">＋</button>
+          </div>
+        </div>
+        <div class="trigram-slot" data-slot="2">
+          <canvas width="250" height="150"></canvas>
+          <div class="slot-crosshair"></div>
+          <span class="slot-trigram-badge"></span>
+          <div class="slot-rot-controls">
+            <button class="slot-rot-btn" data-act="rot" data-val="-1" type="button" aria-label="각도 -1도">↺1°</button>
+            <button class="slot-rot-btn" data-act="rot" data-val="1" type="button" aria-label="각도 +1도">↻1°</button>
+            <button class="slot-rot-btn" data-act="size" data-val="-0.95" type="button" aria-label="크기 축소">－</button>
+            <button class="slot-rot-btn" data-act="size" data-val="1.05" type="button" aria-label="크기 확대">＋</button>
+          </div>
+        </div>
+        <div class="trigram-slot" data-slot="3">
+          <canvas width="250" height="150"></canvas>
+          <div class="slot-crosshair"></div>
+          <span class="slot-trigram-badge"></span>
+          <div class="slot-rot-controls">
+            <button class="slot-rot-btn" data-act="rot" data-val="-1" type="button" aria-label="각도 -1도">↺1°</button>
+            <button class="slot-rot-btn" data-act="rot" data-val="1" type="button" aria-label="각도 +1도">↻1°</button>
+            <button class="slot-rot-btn" data-act="size" data-val="-0.95" type="button" aria-label="크기 축소">－</button>
+            <button class="slot-rot-btn" data-act="size" data-val="1.05" type="button" aria-label="크기 확대">＋</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="taegeuk-footer">
+        <div class="taegeuk-lock-dots" id="taegeuk-lock-dots" aria-label="사괘 일치 진행도">
+          <span class="taegeuk-lock-dot"></span>
+          <span class="taegeuk-lock-dot"></span>
+          <span class="taegeuk-lock-dot"></span>
+          <span class="taegeuk-lock-dot"></span>
+        </div>
+        <button id="btn-enter-studio-now" class="btn-primary" type="button">🚪 사진관으로 들어가기 →</button>
+      </div>
+    </div>
+
+    <!-- 드래그 스왑 고스트 캔버스 -->
+    <canvas id="trigram-drag-ghost" width="160" height="110"></canvas>
+
+    <!-- 암실 인화지 현상 모달 (C1-S05) -->
+    <div id="modal-darkroom" class="modal-overlay">
+      <button class="hud-btn modal-close" id="btn-close-darkroom" type="button">✕ 닫기</button>
+      <div class="darkroom-tray-wrap" id="darkroom-tray">
+        <canvas id="darkroom-done-canvas" width="800" height="600"></canvas>
+        <canvas id="darkroom-mask-canvas" width="800" height="600"></canvas>
+        <svg class="darkroom-progress-ring" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="18" fill="rgba(20,5,5,0.55)" stroke="rgba(245,185,84,0.22)" stroke-width="3.5" />
+          <circle id="darkroom-ring-arc" cx="22" cy="22" r="18" fill="none" stroke="#f5b954" stroke-width="3.5"
+            stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- 진공관 라디오 주파수 퍼즐 모달 (C1-S06) -->
+    <div id="modal-radio" class="modal-overlay">
+      <button class="hud-btn modal-close" id="btn-close-radio" type="button">✕ 닫기</button>
+      <div class="radio-panel">
+        <canvas id="radio-canvas" width="960" height="540"></canvas>
+        <div class="radio-tuner-bar" id="radio-tuner-bar">
+          <div class="tuner-freq-readout" id="radio-freq-text">78.4 MHz</div>
+          <div class="tuner-scale">
+            <span style="left: 0%;">76</span>
+            <span style="left: 17.1875%;">81.5</span>
+            <span style="left: 37.5%;">88</span>
+            <span style="left: 62.5%;">96</span>
+            <span style="left: 87.5%;">104</span>
+            <span style="left: 100%;">108</span>
+          </div>
+          <div class="tuner-track" id="radio-tuner-track">
+            <div class="tuner-needle" id="radio-needle" style="left: 7.5%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHO-01 최종 복원 시네마틱 모달 (C1-S07) -->
+    <div id="modal-restore" class="modal-overlay">
+      <div class="restore-frame-wrap">
+        <canvas id="restore-canvas" width="800" height="600"></canvas>
+      </div>
+      <div class="restore-shards" id="restore-shards">
+        <button class="shard-btn" data-shard="0" type="button"><canvas width="160" height="120"></canvas></button>
+        <button class="shard-btn" data-shard="1" type="button"><canvas width="160" height="120"></canvas></button>
+        <button class="shard-btn" data-shard="2" type="button"><canvas width="160" height="120"></canvas></button>
+      </div>
+    </div>
+
+    <!-- 앨범 & 초등 역사 카드 모달 (C1-S08) -->
+    <div id="modal-album" class="modal-overlay">
+      <button class="hud-btn modal-close" id="btn-close-album" type="button">✕ 닫기</button>
+      <div class="album-book" id="album-book">
+        <div class="album-page-left">
+          <div class="album-ch-title">CHAPTER 01 · 1945 광복 &amp; 1948 정부 수립</div>
+          <div class="album-pho01-box">
+            <canvas id="album-pho01-canvas" width="480" height="360"></canvas>
+          </div>
+          <button id="btn-next-memory" class="btn-primary" type="button">다음 기억으로 →</button>
+        </div>
+        <div class="album-page-right" id="album-cards-list"></div>
+      </div>
+    </div>
+
+    <!-- C1-S08 1950년 겨울 예고 엔딩 화면 -->
+    <div id="outro-screen">
+      <canvas id="outro-snow-canvas"></canvas>
+      <div class="outro-content">
+        <div class="outro-label">NEXT MEMORY</div>
+        <h2 class="outro-title">1950년, 오래된 기차역</h2>
+        <p class="outro-sub">헤어짐 속에서도 놓지 않은 손</p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:8px;">
+          <a id="btn-next-chapter" href="./ep3_chapter2_1950.html" class="btn-primary"
+            style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">CHAPTER 02로
+            이어가기 →</a>
+          <button id="btn-restart" class="btn-secondary" type="button">처음부터 다시 하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 숨겨진 다중 에셋 파일 입력 -->
+    <input id="file-input-assets" type="file" multiple accept="image/*" />
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+       * 1. 역사 카드 & 태극기 4괘 기준 데이터
+       * ===================================================================== */
+      const HISTORY_CARDS = [
+        {
+          id: 'arc01',
+          assetKey: 'ARC-C1-01',
+          dateStamp: '1945. 8. 16.',
+          title: '서대문형무소 출옥 환호',
+          when: '1945년 8월 16일',
+          what: '나라를 되찾기 위해 싸우다 감옥에 갇혀 있던 독립운동가들이 광복을 맞아 자유의 몸이 되었습니다.',
+          why: '수많은 분들의 용기와 희생 덕분에 광복이 찾아왔음을 기억해야 합니다.'
+        },
+        {
+          id: 'arc02',
+          assetKey: 'ARC-C1-02',
+          dateStamp: '1945. 8. 15.',
+          title: '서울 거리 태극기 만세 행렬',
+          when: '1945년 8월 15일',
+          what: '35년간의 일제강점기가 끝나고, 온 국민이 거리로 나와 숨겨 두었던 태극기를 흔들며 광복을 외쳤습니다.',
+          why: '빼앗겼던 나라와 우리말, 우리 이름을 되찾은 뜻깊은 날입니다.'
+        },
+        {
+          id: 'arc03',
+          assetKey: 'ARC-C1-03',
+          dateStamp: '1948. 8. 15.',
+          title: '대한민국 정부 수립 선포식',
+          when: '1948년 8월 15일',
+          what: '광복 3년 뒤, 우리 국민이 직접 뽑은 대표들이 헌법을 만들고 마침내 대한민국 정부를 세웠습니다.',
+          why: '오늘날 우리가 살아가는 대한민국이 정식으로 출발한 날입니다.'
+        }
+      ];
+
+      // 4괘 정의: 0=건(☰ 좌상), 1=감(☵ 우상), 2=리(☲ 좌하), 3=곤(☷ 우하)
+      const TRIGRAM_LIST = [
+        { key: 'GEON', label: '건 ☰', bars: [1, 1, 1] },
+        { key: 'GAM', label: '감 ☵', bars: [0, 1, 0] },
+        { key: 'RI', label: '리 ☲', bars: [1, 0, 1] },
+        { key: 'GON', label: '곤 ☷', bars: [0, 0, 0] }
+      ];
+
+      // OBJ-C1-01_FRAME (1200x896) 픽셀 실측 및 시각 정합 기준 4괘 홈 좌표 (%)
+      const DEFAULT_SLOT_GEOMETRY = [
+        { xPct: 32.18, yPct: 29.72, wPct: 18.0, hPct: 14.1, angleDeg: -45 },
+        { xPct: 67.22, yPct: 29.82, wPct: 18.0, hPct: 14.1, angleDeg: 45 },
+        { xPct: 32.22, yPct: 69.00, wPct: 17.9, hPct: 14.1, angleDeg: 45 },
+        { xPct: 67.28, yPct: 68.82, wPct: 18.0, hPct: 14.1, angleDeg: -45 }
+      ];
+
+      const TAEGEUK_STORAGE_KEY = 'memoryRoom_ch1_taegeukLayout_v4';
+      const PARALLAX_FACTOR = 0.07;
+
+      function cloneDefaultSlotGeometry() {
+        return DEFAULT_SLOT_GEOMETRY.map((s) => ({ ...s }));
+      }
+
+      /* =====================================================================
+       * 2. Web Audio API 합성 사운드 엔진 (외부 URL 없음)
+       * ===================================================================== */
+      const Sound = {
+        ctx: null,
+        noiseNode: null,
+        noiseGain: null,
+        tuneOsc1: null,
+        tuneOsc2: null,
+        tuneGain: null,
+
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => { });
+          }
+        },
+
+        playTone(freq, duration = 0.25, type = 'sine', gainPeak = 0.12, delay = 0) {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.04);
+          } catch (_) { }
+        },
+
+        footstep() {
+          this.playTone(130, 0.09, 'triangle', 0.14, 0);
+          this.playTone(115, 0.09, 'triangle', 0.11, 0.17);
+          this.playTone(125, 0.09, 'triangle', 0.08, 0.33);
+        },
+
+        lanternToggle(on) {
+          if (on) {
+            this.playTone(392, 0.35, 'sine', 0.08, 0);
+            this.playTone(587.33, 0.45, 'sine', 0.07, 0.06);
+          } else {
+            this.playTone(330, 0.2, 'sine', 0.06, 0);
+          }
+        },
+
+        harpChime() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+            this.playTone(n, 0.65, 'sine', 0.09, i * 0.075);
+          });
+        },
+
+        woodClack() {
+          this.playTone(260, 0.06, 'square', 0.07, 0);
+          this.playTone(175, 0.08, 'triangle', 0.11, 0.015);
+        },
+
+        doorUnlockAndChime() {
+          this.playTone(220, 0.14, 'triangle', 0.12, 0);
+          this.playTone(330, 0.22, 'triangle', 0.10, 0.12);
+          this.playTone(659.25, 0.6, 'sine', 0.09, 0.28);
+          this.playTone(987.77, 0.8, 'sine', 0.08, 0.42);
+          this.playTone(1318.5, 1.0, 'sine', 0.07, 0.56);
+        },
+
+        waterRipple() {
+          this.playTone(460 + Math.random() * 150, 0.15, 'sine', 0.045, 0);
+        },
+
+        radioStaticBurst() {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.7);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.45;
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1600;
+            const gain = this.ctx.createGain();
+            const now = this.ctx.currentTime;
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(now);
+          } catch (_) { }
+        },
+
+        restoreClimax() {
+          [261.63, 329.63, 392.0, 523.25, 659.25, 783.99].forEach((n, i) => {
+            this.playTone(n, 1.9, 'sine', 0.085, i * 0.09);
+          });
+        },
+
+        trainWhistle() {
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            [311.13, 392.0, 466.16].forEach((f) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(f * 0.96, now);
+              osc.frequency.exponentialRampToValueAtTime(f, now + 0.35);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.94, now + 2.4);
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.linearRampToValueAtTime(0.065, now + 0.3);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 2.6);
+            });
+          } catch (_) { }
+        },
+
+        startRadioAudio() {
+          try {
+            this.stopRadioAudio();
+            this.ensure();
+            if (!this.ctx) return;
+            const bufferSize = this.ctx.sampleRate * 2;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            noise.loop = true;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1400;
+            const nGain = this.ctx.createGain();
+            nGain.gain.value = 0.06;
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(this.ctx.destination);
+            noise.start();
+
+            const o1 = this.ctx.createOscillator();
+            const o2 = this.ctx.createOscillator();
+            const tGain = this.ctx.createGain();
+            o1.type = 'sine';
+            o2.type = 'triangle';
+            o1.frequency.value = 392;
+            o2.frequency.value = 587.33;
+            tGain.gain.value = 0.0001;
+            o1.connect(tGain);
+            o2.connect(tGain);
+            tGain.connect(this.ctx.destination);
+            o1.start();
+            o2.start();
+
+            this.noiseNode = noise;
+            this.noiseGain = nGain;
+            this.tuneOsc1 = o1;
+            this.tuneOsc2 = o2;
+            this.tuneGain = tGain;
+          } catch (_) { }
+        },
+
+        updateRadioAudio(closeness) {
+          if (!this.ctx || !this.noiseGain || !this.tuneGain) return;
+          const now = this.ctx.currentTime;
+          this.noiseGain.gain.setTargetAtTime(Math.max(0.002, (1 - closeness) * 0.065), now, 0.06);
+          this.tuneGain.gain.setTargetAtTime(closeness * 0.075, now, 0.06);
+        },
+
+        stopRadioAudio() {
+          try {
+            if (this.noiseNode) { this.noiseNode.stop(); this.noiseNode.disconnect(); }
+            if (this.tuneOsc1) { this.tuneOsc1.stop(); this.tuneOsc1.disconnect(); }
+            if (this.tuneOsc2) { this.tuneOsc2.stop(); this.tuneOsc2.disconnect(); }
+          } catch (_) { }
+          this.noiseNode = null;
+          this.noiseGain = null;
+          this.tuneOsc1 = null;
+          this.tuneOsc2 = null;
+          this.tuneGain = null;
+        }
+      };
+
+      /* =====================================================================
+       * 3. 전역 게임 상태 머신 (ch1State)
+       * ===================================================================== */
+      const state = {
+        started: false,
+        zone: 'STREET_MAIN', // 'STREET_MAIN' | 'ALLEY_EXTERIOR' | 'STUDIO_HALL' | 'DARKROOM'
+        zoneHistory: [],
+        transitioning: false,
+
+        cameraX: 0,
+        targetCameraX: 0,
+        lanternActive: false,
+        lanternVis: 0, // 등불 든 손 부드러운 페이드 인/아웃 (0~1)
+
+        pointer: {
+          x: 0, y: 0,
+          downX: 0, downY: 0,
+          isDown: false,
+          movedDist: 0,
+          startCamX: 0
+        },
+
+        lanternHold: {
+          target: null,
+          progress: 0 // 0 ~ 1 (1.5초)
+        },
+
+        // 등불로 드러난 사진 아이콘 상태
+        revealed: {
+          arc01: false,
+          arc02: false
+        },
+
+        // 실제 수집된 역사 사진 단서 (0~3)
+        clues: {
+          arc01: false,
+          arc02: false,
+          arc03: false
+        },
+
+        puzzles: {
+          taegeukSlots: [2, 3, 1, 0], // 시작 섞임 (정답: [0, 1, 2, 3])
+          taegeukSolved: false,
+          taegeukAutoTimer: null,
+          darkroomDone: false,
+          darkroomRatio: 0,
+          radioFreq: 78.4,
+          radioHoldSec: 0,
+          radioSolved: false,
+          restoreMerged: [false, false, false],
+          pho01Restored: false
+        },
+
+        // 태극기 4괘 미세조정 상태
+        taegeukLayout: {
+          slots: cloneDefaultSlotGeometry(),
+          tuneOpen: false,
+          xrayMode: false,
+          editMode: false,
+          selectedSlot: 0,
+          mapSelectedIdx: -1
+        },
+
+        // 모달 상태 관리
+        activeModal: null, // 'ARCHIVE' | 'TAEGEUK' | 'DARKROOM' | 'RADIO' | 'RESTORE' | 'ALBUM'
+        previousModalBeforeArchive: null,
+        archiveCallback: null,
+        currentArchiveKey: null,
+
+        // 대사 큐
+        dialogueQueue: [],
+        dialogueOnComplete: null,
+
+        // 종이 나비 & 파티클
+        butterfly: { x: 0.78, y: 0.48, tx: 0.83, ty: 0.50, phase: 0 },
+        dustMotes: Array.from({ length: 28 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1.2 + Math.random() * 2.4,
+          vx: (Math.random() - 0.5) * 0.008,
+          vy: -0.004 - Math.random() * 0.008,
+          a: 0.2 + Math.random() * 0.45
+        })),
+        ripples: [],
+        time: 0,
+        outroRunning: false
+      };
+
+      /* =====================================================================
+       * 4. DOM 요소 참조
+       * ===================================================================== */
+      const stageWrap = document.getElementById('stage-wrap');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const fadeEl = document.getElementById('transition-fade');
+      const hudEl = document.getElementById('hud');
+      const albumWrapEl = document.getElementById('btn-album-wrap');
+      const albumBadgeEl = document.getElementById('album-badge');
+      const btnAlbum = document.getElementById('btn-album');
+      const btnLantern = document.getElementById('btn-lantern');
+      const btnBackZone = document.getElementById('btn-back-zone');
+      const btnAlleyEnterStudio = document.getElementById('btn-alley-enter-studio');
+      const clueCountEl = document.getElementById('clue-count');
+      const dotEls = [
+        document.getElementById('dot-1'),
+        document.getElementById('dot-2'),
+        document.getElementById('dot-3')
+      ];
+
+      const dialogueLayer = document.getElementById('dialogue-layer');
+      const dialogueSpeaker = document.getElementById('dialogue-speaker');
+      const dialogueText = document.getElementById('dialogue-text');
+      const assetToast = document.getElementById('asset-toast');
+      const fileInputAssets = document.getElementById('file-input-assets');
+
+      const titleScreen = document.getElementById('title-screen');
+      const modalArchive = document.getElementById('modal-archive');
+      const archiveZoomWrap = document.getElementById('archive-zoom-wrap');
+      const archiveCanvas = document.getElementById('archive-canvas');
+
+      const modalTaegeuk = document.getElementById('modal-taegeuk');
+      const taegeukBoard = document.getElementById('taegeuk-board');
+      const taegeukBgCanvas = document.getElementById('taegeuk-bg-canvas');
+      const trigramSlotEls = Array.from(document.querySelectorAll('.trigram-slot'));
+      const trigramDragGhost = document.getElementById('trigram-drag-ghost');
+      const taegeukLockDots = Array.from(document.querySelectorAll('.taegeuk-lock-dot'));
+      const btnEnterStudioNow = document.getElementById('btn-enter-studio-now');
+
+      const btnToggleTune = document.getElementById('btn-toggle-tune');
+      const taegeukTunePanel = document.getElementById('taegeuk-tune-panel');
+      const sliderTuneX = document.getElementById('slider-tune-x');
+      const sliderTuneY = document.getElementById('slider-tune-y');
+      const sliderTuneW = document.getElementById('slider-tune-w');
+      const sliderTuneH = document.getElementById('slider-tune-h');
+      const sliderTuneAngle = document.getElementById('slider-tune-angle');
+      const valTuneX = document.getElementById('val-tune-x');
+      const valTuneY = document.getElementById('val-tune-y');
+      const valTuneW = document.getElementById('val-tune-w');
+      const valTuneH = document.getElementById('val-tune-h');
+      const valTuneAngle = document.getElementById('val-tune-angle');
+      const btnTuneXray = document.getElementById('btn-tune-xray');
+      const btnTuneDrag = document.getElementById('btn-tune-drag');
+      const btnTuneAuto = document.getElementById('btn-tune-auto');
+      const btnTuneReset = document.getElementById('btn-tune-reset');
+      const trigramMapGrid = document.getElementById('trigram-map-grid');
+      const btnTuneRawOrder = document.getElementById('btn-tune-raw-order');
+
+      const modalDarkroom = document.getElementById('modal-darkroom');
+      const darkroomTray = document.getElementById('darkroom-tray');
+      const darkroomDoneCanvas = document.getElementById('darkroom-done-canvas');
+      const darkroomMaskCanvas = document.getElementById('darkroom-mask-canvas');
+      const darkroomRingArc = document.getElementById('darkroom-ring-arc');
+
+      const modalRadio = document.getElementById('modal-radio');
+      const radioCanvas = document.getElementById('radio-canvas');
+      const radioTunerBar = document.getElementById('radio-tuner-bar');
+      const radioNeedle = document.getElementById('radio-needle');
+      const radioFreqText = document.getElementById('radio-freq-text');
+
+      const modalRestore = document.getElementById('modal-restore');
+      const restoreCanvas = document.getElementById('restore-canvas');
+      const shardBtns = Array.from(document.querySelectorAll('.shard-btn'));
+
+      const modalAlbum = document.getElementById('modal-album');
+      const albumBookEl = document.getElementById('album-book');
+      const albumPho01Canvas = document.getElementById('album-pho01-canvas');
+      const albumCardsList = document.getElementById('album-cards-list');
+      const btnNextMemory = document.getElementById('btn-next-memory');
+
+      const outroScreen = document.getElementById('outro-screen');
+      const outroSnowCanvas = document.getElementById('outro-snow-canvas');
+
+      /* =====================================================================
+       * 5. 태극기 레이아웃 저장/불러오기 헬퍼
+       * ===================================================================== */
+      function hasSavedTaegeukLayout() {
+        try {
+          return Boolean(localStorage.getItem(TAEGEUK_STORAGE_KEY));
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function saveTaegeukLayout() {
+        try {
+          localStorage.setItem(TAEGEUK_STORAGE_KEY, JSON.stringify(state.taegeukLayout.slots));
+        } catch (_) { }
+      }
+
+      function loadSavedTaegeukLayout() {
+        try {
+          const raw = localStorage.getItem(TAEGEUK_STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 4) {
+            state.taegeukLayout.slots = parsed.map((s, idx) => ({
+              xPct: Number(s.xPct) || DEFAULT_SLOT_GEOMETRY[idx].xPct,
+              yPct: Number(s.yPct) || DEFAULT_SLOT_GEOMETRY[idx].yPct,
+              wPct: Number(s.wPct) || DEFAULT_SLOT_GEOMETRY[idx].wPct,
+              hPct: Number(s.hPct) || DEFAULT_SLOT_GEOMETRY[idx].hPct,
+              angleDeg: Number.isFinite(Number(s.angleDeg)) ? Number(s.angleDeg) : DEFAULT_SLOT_GEOMETRY[idx].angleDeg
+            }));
+            return true;
+          }
+        } catch (_) { }
+        return false;
+      }
+
+      function applyDetectedSlotsToState(detected, shouldSave = true) {
+        if (!detected || detected.length !== 4) return;
+        state.taegeukLayout.slots = detected.map((s) => ({ ...s }));
+        if (shouldSave) saveTaegeukLayout();
+        if (state.activeModal === 'TAEGEUK') {
+          syncTuneSlidersFromSlots();
+          renderTaegeukBoard();
+        }
+      }
+
+      /* =====================================================================
+       * 6. 다중 에셋 일괄 로더 + 누끼/크로마키 + 4괘 자동 분류
+       * ===================================================================== */
+      const Assets = {
+        map: {},
+        rawTrigramCrops: [null, null, null, null],
+        trigramCrops: [null, null, null, null],
+        detectedFrameSlots: null,
+
+        get(key) {
+          return this.map[key] || null;
+        },
+
+        resolveKey(filename) {
+          const base = String(filename).split('/').pop().split('\\').pop();
+          const upper = base.toUpperCase();
+          const norm = upper.replace(/[_\s]+/g, '-');
+          if (norm.includes('BG-C1-01')) return 'BG-C1-01';
+          if (norm.includes('BG-C1-02')) return 'BG-C1-02';
+          if (norm.includes('BG-C1-03')) return 'BG-C1-03';
+          if (norm.includes('BG-02-2') || norm.includes('BG-02')) return 'BG-02';
+
+          if (norm.includes('UI-ARCH-FRAME')) return 'UI-ARCH-FRAME';
+          if (norm.includes('UI-05')) return 'UI-05';
+
+          if (norm.includes('OBJ-C1-01-FRAME')) return 'OBJ-C1-01_FRAME';
+          if (norm.includes('OBJ-C1-01-TRIGRAMS')) return 'OBJ-C1-01_TRIGRAMS';
+          if (norm.includes('OBJ-C1-02-BLANK')) return 'OBJ-C1-02_BLANK';
+          if (norm.includes('OBJ-C1-02-DONE')) return 'OBJ-C1-02_DONE';
+          if (norm.includes('OBJ-C1-03-RADIO')) return 'OBJ-C1-03_RADIO';
+          if (norm.includes('PHO-01')) return 'PHO-01';
+
+          if (norm.includes('ARC-C1-01')) return 'ARC-C1-01';
+          if (norm.includes('ARC-C1-02')) return 'ARC-C1-02';
+          if (norm.includes('ARC-C1-03')) return 'ARC-C1-03';
+
+          if (norm.includes('CHR-01-CLEAR') || norm.includes('CHR01-CLEAR')) return 'CHR-01_CLEAR';
+          if (norm.includes('CHR-02-CLEAR') || norm.includes('CHR02-CLEAR')) return 'CHR-02_CLEAR';
+          if (norm.includes('CHR-01') || norm.includes('CHR01')) return 'CHR-01';
+          if (norm.includes('CHR-02') || norm.includes('CHR02')) return 'CHR-02';
+          if (norm.includes('CHR-03') || norm.includes('CHR03')) return 'CHR-03';
+          if (norm.includes('CHR-04') || norm.includes('CHR04')) return 'CHR-04';
+          if (norm.includes('CHR-05') || norm.includes('CHR05')) return 'CHR-05';
+          return null;
+        },
+
+        trimTransparentEdges(srcCanvas) {
+          try {
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            if (!w || !h) return srcCanvas;
+            const g = srcCanvas.getContext('2d');
+            const d = g.getImageData(0, 0, w, h).data;
+
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (d[(y * w + x) * 4 + 3] > 18) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX < minX || maxY < minY) return srcCanvas;
+
+            const cw = maxX - minX + 1;
+            const ch = maxY - minY + 1;
+            const out = document.createElement('canvas');
+            out.width = cw;
+            out.height = ch;
+            out.getContext('2d').drawImage(srcCanvas, minX, minY, cw, ch, 0, 0, cw, ch);
+            return out;
+          } catch (_) {
+            return srcCanvas;
+          }
+        },
+
+        floodFillAndCropTile(srcCanvas) {
+          try {
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            if (!w || !h) return srcCanvas;
+
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const g = c.getContext('2d');
+            g.drawImage(srcCanvas, 0, 0);
+
+            const id = g.getImageData(0, 0, w, h);
+            const d = id.data;
+            const total = w * h;
+
+            const corners = [
+              [1, 1],
+              [Math.max(0, w - 2), 1],
+              [1, Math.max(0, h - 2)],
+              [Math.max(0, w - 2), Math.max(0, h - 2)]
+            ];
+            let bgR = 0, bgG = 0, bgB = 0;
+            corners.forEach(([sx, sy]) => {
+              const i = (sy * w + sx) * 4;
+              bgR += d[i];
+              bgG += d[i + 1];
+              bgB += d[i + 2];
+            });
+            bgR /= 4; bgG /= 4; bgB /= 4;
+
+            const visited = new Uint8Array(total);
+            const queue = new Int32Array(total);
+            let head = 0, tail = 0;
+
+            const isBg = (p) => {
+              const i = p * 4;
+              if (d[i + 3] < 24) return true;
+              const r = d[i], gr = d[i + 1], b = d[i + 2];
+              const dr = r - bgR, dg = gr - bgG, db = b - bgB;
+              if (Math.sqrt(dr * dr + dg * dg + db * db) <= 52) return true;
+              if (Math.min(r, gr, b) > 232 && (Math.max(r, gr, b) - Math.min(r, gr, b)) < 24) return true;
+              return false;
+            };
+
+            const enqueue = (x, y) => {
+              if (x < 0 || x >= w || y < 0 || y >= h) return;
+              const p = y * w + x;
+              if (visited[p]) return;
+              if (isBg(p)) {
+                visited[p] = 1;
+                queue[tail++] = p;
+              }
+            };
+
+            for (let x = 0; x < w; x++) {
+              enqueue(x, 0);
+              enqueue(x, h - 1);
+            }
+            for (let y = 0; y < h; y++) {
+              enqueue(0, y);
+              enqueue(w - 1, y);
+            }
+
+            while (head < tail) {
+              const p = queue[head++];
+              const x = p % w;
+              const y = (p - x) / w;
+              d[p * 4 + 3] = 0;
+              if (x > 0) enqueue(x - 1, y);
+              if (x + 1 < w) enqueue(x + 1, y);
+              if (y > 0) enqueue(x, y - 1);
+              if (y + 1 < h) enqueue(x, y + 1);
+            }
+
+            g.putImageData(id, 0, 0);
+
+            // 가장 큰 연결 성분(나무 괘 타일 본체)만 추출해 모서리 워터마크(AI 배지) 및 외곽 잔여 노이즈 완벽 배제
+            const fgVisited = new Uint8Array(total);
+            const fgQueue = new Int32Array(total);
+            let bestCount = 0;
+            let bestMinX = w, bestMinY = h, bestMaxX = -1, bestMaxY = -1;
+
+            const isTilePixel = (p) => {
+              const i = p * 4;
+              if (d[i + 3] <= 24) return false;
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              return lum < 195;
+            };
+
+            for (let p0 = 0; p0 < total; p0++) {
+              if (fgVisited[p0] || !isTilePixel(p0)) continue;
+              let qh = 0, qt = 0;
+              fgVisited[p0] = 1;
+              fgQueue[qt++] = p0;
+              let mnX = w, mnY = h, mxX = -1, mxY = -1, cnt = 0;
+
+              while (qh < qt) {
+                const cur = fgQueue[qh++];
+                const x = cur % w;
+                const y = (cur - x) / w;
+                cnt++;
+                if (x < mnX) mnX = x;
+                if (x > mxX) mxX = x;
+                if (y < mnY) mnY = y;
+                if (y > mxY) mxY = y;
+
+                if (x > 0) { const np = cur - 1; if (!fgVisited[np] && isTilePixel(np)) { fgVisited[np] = 1; fgQueue[qt++] = np; } }
+                if (x + 1 < w) { const np = cur + 1; if (!fgVisited[np] && isTilePixel(np)) { fgVisited[np] = 1; fgQueue[qt++] = np; } }
+                if (y > 0) { const np = cur - w; if (!fgVisited[np] && isTilePixel(np)) { fgVisited[np] = 1; fgQueue[qt++] = np; } }
+                if (y + 1 < h) { const np = cur + w; if (!fgVisited[np] && isTilePixel(np)) { fgVisited[np] = 1; fgQueue[qt++] = np; } }
+              }
+
+              if (cnt > bestCount) {
+                bestCount = cnt;
+                bestMinX = mnX; bestMinY = mnY; bestMaxX = mxX; bestMaxY = mxY;
+              }
+            }
+
+            if (bestCount > total * 0.08 && bestMaxX > bestMinX + 20 && bestMaxY > bestMinY + 20) {
+              // 외곽 미세 드롭 섀도우(우하단 3~4px) 제거
+              const padBR = 3;
+              const cw = Math.max(16, bestMaxX - bestMinX + 1 - padBR);
+              const ch = Math.max(16, bestMaxY - bestMinY + 1 - padBR);
+              const out = document.createElement('canvas');
+              out.width = cw;
+              out.height = ch;
+              out.getContext('2d').drawImage(c, bestMinX, bestMinY, cw, ch, 0, 0, cw, ch);
+              return out;
+            }
+
+            return this.trimTransparentEdges(c);
+          } catch (_) {
+            return srcCanvas;
+          }
+        },
+
+        autoDetectWoodSlots(img) {
+          try {
+            const nw = img.naturalWidth || img.width;
+            const nh = img.naturalHeight || img.height;
+            if (!nw || !nh) return null;
+
+            const aw = Math.min(320, nw);
+            const ah = Math.max(60, Math.round((aw * nh) / nw));
+            const c = document.createElement('canvas');
+            c.width = aw;
+            c.height = ah;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0, aw, ah);
+            const d = g.getImageData(0, 0, aw, ah).data;
+
+            const lum = new Float32Array(aw * ah);
+            const marginX = Math.floor(aw * 0.08);
+            const marginY = Math.floor(ah * 0.08);
+            const cx = aw * 0.5;
+            const cy = ah * 0.5;
+            const centerR = Math.min(aw, ah) * 0.21;
+
+            let sumLum = 0, cntLum = 0;
+            for (let y = 0; y < ah; y++) {
+              for (let x = 0; x < aw; x++) {
+                const p = y * aw + x;
+                const i = p * 4;
+                const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                lum[p] = v;
+                if (
+                  x >= marginX && x < aw - marginX &&
+                  y >= marginY && y < ah - marginY &&
+                  Math.hypot(x - cx, y - cy) > centerR
+                ) {
+                  sumLum += v;
+                  cntLum++;
+                }
+              }
+            }
+            if (!cntLum) return null;
+            const darkThresh = (sumLum / cntLum) * 0.72;
+
+            const quadBounds = [
+              { x0: marginX, x1: Math.floor(cx), y0: marginY, y1: Math.floor(cy), sign: -1 },
+              { x0: Math.floor(cx), x1: aw - marginX, y0: marginY, y1: Math.floor(cy), sign: 1 },
+              { x0: marginX, x1: Math.floor(cx), y0: Math.floor(cy), y1: ah - marginY, sign: 1 },
+              { x0: Math.floor(cx), x1: aw - marginX, y0: Math.floor(cy), y1: ah - marginY, sign: -1 }
+            ];
+
+            const results = [];
+            const visited = new Uint8Array(aw * ah);
+            const queue = new Int32Array(aw * ah);
+            const minArea = Math.max(18, Math.floor(aw * ah * 0.006));
+            const maxArea = Math.floor(aw * ah * 0.13);
+
+            for (let q = 0; q < 4; q++) {
+              const qb = quadBounds[q];
+              let bestPts = null;
+
+              for (let y = qb.y0; y < qb.y1; y++) {
+                for (let x = qb.x0; x < qb.x1; x++) {
+                  const p = y * aw + x;
+                  if (visited[p] || lum[p] > darkThresh) continue;
+                  if (Math.hypot(x - cx, y - cy) <= centerR) continue;
+
+                  let head = 0, tail = 0;
+                  visited[p] = 1;
+                  queue[tail++] = p;
+                  const pts = [];
+
+                  while (head < tail) {
+                    const cur = queue[head++];
+                    const px = cur % aw;
+                    const py = (cur - px) / aw;
+                    pts.push([px, py]);
+
+                    const nbs = [[px - 1, py], [px + 1, py], [px, py - 1], [px, py + 1]];
+                    for (let k = 0; k < 4; k++) {
+                      const nx = nbs[k][0], ny = nbs[k][1];
+                      if (nx < qb.x0 || nx >= qb.x1 || ny < qb.y0 || ny >= qb.y1) continue;
+                      const np = ny * aw + nx;
+                      if (visited[np] || lum[np] > darkThresh) continue;
+                      if (Math.hypot(nx - cx, ny - cy) <= centerR) continue;
+                      visited[np] = 1;
+                      queue[tail++] = np;
+                    }
+                  }
+
+                  if (pts.length >= minArea && pts.length <= maxArea) {
+                    if (!bestPts || pts.length > bestPts.length) bestPts = pts;
+                  }
+                }
+              }
+
+              if (!bestPts) return null;
+
+              let mx = 0, my = 0;
+              for (let i = 0; i < bestPts.length; i++) {
+                mx += bestPts[i][0];
+                my += bestPts[i][1];
+              }
+              mx /= bestPts.length;
+              my /= bestPts.length;
+
+              let sxx = 0, syy = 0, sxy = 0;
+              for (let i = 0; i < bestPts.length; i++) {
+                const dx = bestPts[i][0] - mx;
+                const dy = bestPts[i][1] - my;
+                sxx += dx * dx;
+                syy += dy * dy;
+                sxy += dx * dy;
+              }
+              let angRad = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+              let angDeg = (angRad * 180) / Math.PI;
+              if (angDeg > 75) angDeg -= 90;
+              if (angDeg < -75) angDeg += 90;
+              if (Math.abs(angDeg) < 12 || Math.abs(angDeg) > 65 || Math.sign(angDeg) !== qb.sign) {
+                angDeg = qb.sign * 45;
+              }
+              angRad = (angDeg * Math.PI) / 180;
+
+              const cosA = Math.cos(-angRad);
+              const sinA = Math.sin(-angRad);
+              let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+              for (let i = 0; i < bestPts.length; i++) {
+                const dx = bestPts[i][0] - mx;
+                const dy = bestPts[i][1] - my;
+                const u = dx * cosA - dy * sinA;
+                const v = dx * sinA + dy * cosA;
+                if (u < minU) minU = u;
+                if (u > maxU) maxU = u;
+                if (v < minV) minV = v;
+                if (v > maxV) maxV = v;
+              }
+
+              const wPct = Math.max(10, Math.min(32, ((maxU - minU) / aw) * 100));
+              const hPct = Math.max(7, Math.min(24, ((maxV - minV) / ah) * 100));
+              results.push({
+                xPct: Number(((mx / aw) * 100).toFixed(2)),
+                yPct: Number(((my / ah) * 100).toFixed(2)),
+                wPct: Number(wPct.toFixed(2)),
+                hPct: Number(hPct.toFixed(2)),
+                angleDeg: Math.round(angDeg)
+              });
+            }
+
+            return results.length === 4 ? results : null;
+          } catch (_) {
+            return null;
+          }
+        },
+
+        processCharacterSprite(img) {
+          try {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            if (!w || !h) return img;
+
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+
+            const id = g.getImageData(0, 0, w, h);
+            const d = id.data;
+            const total = w * h;
+
+            let transparentCount = 0;
+            for (let i = 3; i < d.length; i += 4) {
+              if (d[i] < 24) transparentCount++;
+            }
+            if (transparentCount > total * 0.12) {
+              return this.trimTransparentEdges(c);
+            }
+
+            const samplePts = [
+              [1, 1],
+              [Math.max(0, Math.floor(w * 0.5)), 1],
+              [Math.max(0, w - 2), 1]
+            ];
+            let bgR = 0, bgG = 0, bgB = 0;
+            samplePts.forEach(([sx, sy]) => {
+              const idx = (sy * w + sx) * 4;
+              bgR += d[idx];
+              bgG += d[idx + 1];
+              bgB += d[idx + 2];
+            });
+            bgR /= samplePts.length;
+            bgG /= samplePts.length;
+            bgB /= samplePts.length;
+
+            const visited = new Uint8Array(total);
+            const queue = new Int32Array(total);
+            let head = 0, tail = 0;
+
+            const bgIsLight = (bgR + bgG + bgB) / 3 > 195;
+            const bgIsDark = (bgR + bgG + bgB) / 3 < 45;
+
+            const isBgPixel = (p) => {
+              const i = p * 4;
+              if (d[i + 3] < 24) return true;
+              const r = d[i], gr = d[i + 1], b = d[i + 2];
+              const dr = r - bgR, dg = gr - bgG, db = b - bgB;
+              if (Math.sqrt(dr * dr + dg * dg + db * db) <= 48) return true;
+              if (bgIsLight && Math.min(r, gr, b) > 234 && (Math.max(r, gr, b) - Math.min(r, gr, b)) < 22) return true;
+              if (bgIsDark && Math.max(r, gr, b) < 28) return true;
+              return false;
+            };
+
+            const enqueue = (x, y) => {
+              if (x < 0 || x >= w || y < 0 || y >= h) return;
+              const p = y * w + x;
+              if (visited[p]) return;
+              if (isBgPixel(p)) {
+                visited[p] = 1;
+                queue[tail++] = p;
+              }
+            };
+
+            for (let x = 0; x < w; x++) enqueue(x, 0);
+            for (let y = 0; y < h; y++) {
+              enqueue(0, y);
+              enqueue(w - 1, y);
+            }
+
+            let cleared = 0;
+            while (head < tail) {
+              const p = queue[head++];
+              const x = p % w;
+              const y = (p - x) / w;
+              d[p * 4 + 3] = 0;
+              cleared++;
+              if (x > 0) enqueue(x - 1, y);
+              if (x + 1 < w) enqueue(x + 1, y);
+              if (y > 0) enqueue(x, y - 1);
+              if (y + 1 < h) enqueue(x, y + 1);
+            }
+
+            if (total - cleared < total * 0.03) return img;
+            g.putImageData(id, 0, 0);
+            return this.trimTransparentEdges(c);
+          } catch (_) {
+            return img;
+          }
+        },
+
+        processGreenChromaKey(img) {
+          try {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            if (!w || !h) return img;
+
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+
+            const id = g.getImageData(0, 0, w, h);
+            const d = id.data;
+            const total = w * h;
+
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], gr = d[i + 1], b = d[i + 2];
+              if (gr > 140 && gr > r * 1.32 && gr > b * 1.32) {
+                d[i + 3] = 0;
+              } else if (gr > 115 && gr > r * 1.18 && gr > b * 1.18) {
+                d[i + 1] = Math.round((r + b) * 0.5);
+              }
+            }
+
+            const visited = new Uint8Array(total);
+            const queue = new Int32Array(total);
+            let head = 0, tail = 0;
+            const enqueueWhite = (x, y) => {
+              if (x < 0 || x >= w || y < 0 || y >= h) return;
+              const p = y * w + x;
+              if (visited[p]) return;
+              const i = p * 4;
+              if (d[i + 3] < 20 || (d[i] > 242 && d[i + 1] > 242 && d[i + 2] > 242)) {
+                visited[p] = 1;
+                queue[tail++] = p;
+              }
+            };
+            for (let x = 0; x < w; x++) {
+              enqueueWhite(x, 0);
+              enqueueWhite(x, h - 1);
+            }
+            for (let y = 0; y < h; y++) {
+              enqueueWhite(0, y);
+              enqueueWhite(w - 1, y);
+            }
+            while (head < tail) {
+              const p = queue[head++];
+              const x = p % w;
+              const y = (p - x) / w;
+              d[p * 4 + 3] = 0;
+              if (x > 0) enqueueWhite(x - 1, y);
+              if (x + 1 < w) enqueueWhite(x + 1, y);
+              if (y > 0) enqueueWhite(x, y - 1);
+              if (y + 1 < h) enqueueWhite(x, y + 1);
+            }
+
+            g.putImageData(id, 0, 0);
+            return c;
+          } catch (_) {
+            return img;
+          }
+        },
+
+        sheetOrderFallback(rawCrops) {
+          if (!rawCrops || rawCrops.length !== 4) return rawCrops;
+          return [rawCrops[2], rawCrops[0], rawCrops[3], rawCrops[1]];
+        },
+
+        classifyAndOrderTrigrams(rawCrops) {
+          try {
+            if (!rawCrops || rawCrops.length !== 4 || rawCrops.some((c) => !c)) return this.sheetOrderFallback(rawCrops);
+
+            const extractBarGapVector = (tileCanvas) => {
+              const w = tileCanvas.width;
+              const h = tileCanvas.height;
+              const g = tileCanvas.getContext('2d');
+              const d = g.getImageData(0, 0, w, h).data;
+
+              const x0 = Math.floor(w * 0.18);
+              const x1 = Math.ceil(w * 0.82);
+              const y0 = Math.floor(h * 0.18);
+              const y1 = Math.ceil(h * 0.82);
+              const iw = Math.max(4, x1 - x0);
+              const ih = Math.max(4, y1 - y0);
+
+              const lumGrid = new Float32Array(iw * ih);
+              const lums = [];
+              for (let y = 0; y < ih; y++) {
+                for (let x = 0; x < iw; x++) {
+                  const i = ((y + y0) * w + (x + x0)) * 4;
+                  const a = d[i + 3];
+                  const lv = a < 128 ? 255 : (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                  lumGrid[y * iw + x] = lv;
+                  if (a >= 128) lums.push(lv);
+                }
+              }
+              if (lums.length < 30) return null;
+
+              lums.sort((a, b) => a - b);
+              const darkP = lums[Math.floor(lums.length * 0.05)];
+              const woodP = lums[Math.floor(lums.length * 0.72)];
+              const contrast = woodP - darkP;
+              if (contrast < 18) return null;
+
+              const inkThresh = woodP - contrast * 0.48;
+              const inkMask = new Uint8Array(iw * ih);
+              const rowSums = new Float32Array(ih);
+              const colSums = new Float32Array(iw);
+              let minIX = iw, maxIX = -1, minIY = ih, maxIY = -1;
+
+              for (let y = 0; y < ih; y++) {
+                for (let x = 0; x < iw; x++) {
+                  const idx = y * iw + x;
+                  if (lumGrid[idx] <= inkThresh) {
+                    inkMask[idx] = 1;
+                    rowSums[y]++;
+                    colSums[x]++;
+                    if (x < minIX) minIX = x;
+                    if (x > maxIX) maxIX = x;
+                    if (y < minIY) minIY = y;
+                    if (y > maxIY) maxIY = y;
+                  }
+                }
+              }
+              if (maxIX - minIX < 6 || maxIY - minIY < 6) return null;
+
+              const calcAxisVariance = (arr, start, end, normMax) => {
+                let sum = 0, sq = 0, cnt = 0;
+                for (let i = start; i <= end; i++) {
+                  const v = arr[i] / Math.max(1, normMax);
+                  sum += v;
+                  sq += v * v;
+                  cnt++;
+                }
+                const mean = sum / Math.max(1, cnt);
+                return sq / Math.max(1, cnt) - mean * mean;
+              };
+              const horizVar = calcAxisVariance(rowSums, minIY, maxIY, maxIX - minIX + 1);
+              const vertVar = calcAxisVariance(colSums, minIX, maxIX, maxIY - minIY + 1);
+              const verticalBars = vertVar > horizVar * 1.25;
+
+              const stackStart = verticalBars ? minIX : minIY;
+              const stackEnd = verticalBars ? maxIX : maxIY;
+              const spanStart = verticalBars ? minIY : minIX;
+              const spanEnd = verticalBars ? maxIY : maxIX;
+              const stackLen = Math.max(6, stackEnd - stackStart + 1);
+              const spanLen = Math.max(6, spanEnd - spanStart + 1);
+              const proj = verticalBars ? colSums : rowSums;
+
+              const bandDefs = [[0.0, 0.30], [0.35, 0.65], [0.70, 1.0]];
+              return bandDefs.map(([f0, f1]) => {
+                const b0 = stackStart + Math.floor(stackLen * f0);
+                const b1 = Math.min(stackEnd, stackStart + Math.ceil(stackLen * f1));
+                let peakPos = Math.floor((b0 + b1) * 0.5);
+                let peakVal = -1;
+                for (let p = b0; p <= b1; p++) {
+                  if (proj[p] > peakVal) {
+                    peakVal = proj[p];
+                    peakPos = p;
+                  }
+                }
+                const halfThick = Math.max(1, Math.floor(stackLen * 0.07));
+                const t0 = Math.max(b0, peakPos - halfThick);
+                const t1 = Math.min(b1, peakPos + halfThick);
+
+                const colDensity = (posAlongSpan) => {
+                  let hits = 0, tot = 0;
+                  for (let t = t0; t <= t1; t++) {
+                    const gx = verticalBars ? t : posAlongSpan;
+                    const gy = verticalBars ? posAlongSpan : t;
+                    hits += inkMask[gy * iw + gx];
+                    tot++;
+                  }
+                  return tot ? hits / tot : 0;
+                };
+
+                let sideSum = 0, sideCnt = 0;
+                const l0 = spanStart + Math.floor(spanLen * 0.10);
+                const l1 = spanStart + Math.floor(spanLen * 0.35);
+                const r0 = spanStart + Math.floor(spanLen * 0.65);
+                const r1 = spanStart + Math.floor(spanLen * 0.90);
+                for (let s = l0; s <= l1; s++) { sideSum += colDensity(s); sideCnt++; }
+                for (let s = r0; s <= r1; s++) { sideSum += colDensity(s); sideCnt++; }
+                const sideDensity = sideCnt ? sideSum / sideCnt : 0;
+
+                const m0 = spanStart + Math.floor(spanLen * 0.38);
+                const m1 = spanStart + Math.ceil(spanLen * 0.62);
+                let minMid = 1.0;
+                for (let s = m0; s <= m1; s++) {
+                  const avg3 = (
+                    colDensity(Math.max(spanStart, s - 1)) +
+                    colDensity(s) +
+                    colDensity(Math.min(spanEnd, s + 1))
+                  ) / 3;
+                  if (avg3 < minMid) minMid = avg3;
+                }
+
+                if (sideDensity < 0.12) return 0.5;
+                return Math.max(0, Math.min(1, 1 - (minMid / sideDensity)));
+              });
+            };
+
+            const vectors = rawCrops.map(extractBarGapVector);
+            if (vectors.some((v) => !v)) return this.sheetOrderFallback(rawCrops);
+
+            const ideals = [[0, 0, 0], [1, 0, 1], [0, 1, 0], [1, 1, 1]];
+            const perms = [];
+            const genPerms = (arr, k) => {
+              if (k === arr.length) { perms.push(arr.slice()); return; }
+              for (let i = k; i < arr.length; i++) {
+                [arr[k], arr[i]] = [arr[i], arr[k]];
+                genPerms(arr, k + 1);
+                [arr[k], arr[i]] = [arr[i], arr[k]];
+              }
+            };
+            genPerms([0, 1, 2, 3], 0);
+
+            let bestPerm = [0, 1, 2, 3];
+            let bestErr = Infinity;
+            let secondErr = Infinity;
+
+            perms.forEach((p) => {
+              let err = 0;
+              for (let trig = 0; trig < 4; trig++) {
+                const v = vectors[p[trig]];
+                const ideal = ideals[trig];
+                const d0 = v[0] - ideal[0];
+                const d1 = v[1] - ideal[1];
+                const d2 = v[2] - ideal[2];
+                err += d0 * d0 + d1 * d1 + d2 * d2;
+              }
+              if (err < bestErr) {
+                secondErr = bestErr;
+                bestErr = err;
+                bestPerm = p;
+              } else if (err < secondErr) {
+                secondErr = err;
+              }
+            });
+
+            if (bestErr > 1.35 || (secondErr - bestErr) < 0.08) {
+              return this.sheetOrderFallback(rawCrops);
+            }
+            return bestPerm.map((rawIdx) => rawCrops[rawIdx]);
+          } catch (_) {
+            return this.sheetOrderFallback(rawCrops);
+          }
+        },
+
+        processImage(key, img) {
+          if (
+            key === 'CHR-01' || key === 'CHR-02' || key === 'CHR-03' ||
+            key === 'CHR-01_CLEAR' || key === 'CHR-02_CLEAR' ||
+            key === 'CHR-04' || key === 'CHR-05'
+          ) {
+            this.map[key] = this.processCharacterSprite(img);
+            return;
+          }
+
+          if (key === 'UI-ARCH-FRAME') {
+            this.map[key] = this.processGreenChromaKey(img);
+            return;
+          }
+
+          if (key === 'UI-05') {
+            this.map[key] = img;
+            try {
+              if (albumBookEl && img.src) {
+                albumBookEl.style.backgroundImage = `url("${img.src}")`;
+              }
+            } catch (_) { }
+            return;
+          }
+
+          if (key === 'OBJ-C1-01_FRAME') {
+            this.map[key] = img;
+            // 기본 에셋(1200x896)은 픽셀 실측 DEFAULT_SLOT_GEOMETRY가 가장 정확하므로 그대로 유지하고,
+            // 사용자가 다른 비율의 커스텀 프레임을 불러온 경우에만 자동 감지를 적용
+            const nw = img.naturalWidth || img.width;
+            const nh = img.naturalHeight || img.height;
+            const isBuiltInFrame = (nw === 1200 && nh === 896);
+            if (!isBuiltInFrame) {
+              const detected = this.autoDetectWoodSlots(img);
+              if (detected) {
+                this.detectedFrameSlots = detected;
+                const plausible = detected.every((d, i) =>
+                  Math.abs(d.xPct - DEFAULT_SLOT_GEOMETRY[i].xPct) < 4 &&
+                  Math.abs(d.yPct - DEFAULT_SLOT_GEOMETRY[i].yPct) < 4);
+                if (!hasSavedTaegeukLayout() && plausible) {
+                  applyDetectedSlotsToState(detected, false);
+                }
+              }
+            }
+            return;
+          }
+
+          if (key === 'OBJ-C1-01_TRIGRAMS') {
+            this.map[key] = img;
+            const nw = img.naturalWidth || img.width;
+            const nh = img.naturalHeight || img.height;
+            if (nw && nh) {
+              const hw = Math.floor(nw / 2);
+              const hh = Math.floor(nh / 2);
+              const quads = [[0, 0], [hw, 0], [0, hh], [hw, hh]];
+              const rawCrops = quads.map(([qx, qy]) => {
+                const qc = document.createElement('canvas');
+                qc.width = hw;
+                qc.height = hh;
+                qc.getContext('2d').drawImage(img, qx, qy, hw, hh, 0, 0, hw, hh);
+                return this.floodFillAndCropTile(qc);
+              });
+              this.rawTrigramCrops = rawCrops;
+              this.trigramCrops = this.classifyAndOrderTrigrams(rawCrops);
+            }
+            return;
+          }
+
+          this.map[key] = img;
+        },
+
+        loadFiles(fileList) {
+          if (!fileList || !fileList.length) return;
+          let loaded = 0;
+          let pending = 0;
+
+          Array.from(fileList).forEach((file) => {
+            const key = this.resolveKey(file.name);
+            if (!key) return;
+            pending++;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const img = new Image();
+              img.onload = () => {
+                this.processImage(key, img);
+                loaded++;
+                pending--;
+                if (pending === 0) {
+                  showToast(`에셋 ${loaded}개를 불러왔습니다.`);
+                  refreshOpenViews();
+                }
+              };
+              img.onerror = () => {
+                pending--;
+                if (pending === 0 && loaded > 0) {
+                  showToast(`에셋 ${loaded}개를 불러왔습니다.`);
+                  refreshOpenViews();
+                }
+              };
+              img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+          });
+
+          if (pending === 0) {
+            showToast('파일명이 일치하는 에셋을 찾지 못했습니다.');
+          }
+        },
+
+        tryAutoloadSameFolder() {
+          const candidates = [
+            './assets/common/bg_02.jpg', './assets/ep2/bg_c1_01.png', './assets/ep2/bg_c1_02.png', './assets/ep2/bg_c1_03.jpg',
+            './assets/common/ui_arch_frame.jpg', './assets/common/ui_05.jpg',
+            './assets/ep2/obj_c1_01_frame.png', './assets/ep2/obj_c1_01_trigrams.png',
+            './assets/ep2/obj_c1_02_done.png', './assets/ep2/obj_c1_03_radio.png', './assets/common/pho_01.png',
+            './assets/ep2/arc_c1_01.jpg', './assets/ep2/arc_c1_02.jpg', './assets/ep2/arc_c1_03.png',
+            './assets/common/chr_01_clear.png', './assets/common/chr_02_clear.png',
+            './assets/common/chr_03.png', './assets/common/chr_04.png'
+          ];
+          candidates.forEach((file) => {
+            const key = this.resolveKey(file);
+            if (!key) return;
+            const img = new Image();
+            img.onload = () => {
+              if (!this.map[key]) {
+                this.processImage(key, img);
+                refreshOpenViews();
+              }
+            };
+            img.src = file;
+          });
+        }
+      };
+
+      /* =====================================================================
+       * 7. 공용 유틸리티 (좌표 변환, 토스트, HUD, 자막, 이미지 Cover)
+       * ===================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        assetToast.textContent = msg;
+        assetToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => assetToast.classList.remove('show'), 2600);
+      }
+
+      function drawImageCover(g, img, x, y, w, h) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (!iw || !ih) return;
+        const scale = Math.max(w / iw, h / ih);
+        const sw = w / scale;
+        const sh = h / scale;
+        const sx = (iw - sw) * 0.5;
+        const sy = (ih - sh) * 0.5;
+        g.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      }
+
+      function worldToScreen(wx, wy, w, h) {
+        return {
+          x: (wx - state.cameraX * PARALLAX_FACTOR) * w,
+          y: wy * h
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        return {
+          wx: sx / w + state.cameraX * PARALLAX_FACTOR,
+          wy: sy / h
+        };
+      }
+
+      function countClues() {
+        return (state.clues.arc01 ? 1 : 0) + (state.clues.arc02 ? 1 : 0) + (state.clues.arc03 ? 1 : 0);
+      }
+
+      function updateHUD() {
+        const c = countClues();
+        clueCountEl.textContent = `${c}/3`;
+        albumBadgeEl.textContent = String(c);
+        dotEls[0].classList.toggle('filled', state.clues.arc01);
+        dotEls[1].classList.toggle('filled', state.clues.arc02);
+        dotEls[2].classList.toggle('filled', state.clues.arc03);
+
+        btnLantern.classList.toggle('active-lantern', state.lanternActive);
+        btnBackZone.classList.toggle('visible', state.zoneHistory.length > 0 && !state.activeModal);
+        btnAlleyEnterStudio.classList.toggle(
+          'visible',
+          state.zone === 'ALLEY_EXTERIOR' && state.puzzles.taegeukSolved && !state.activeModal
+        );
+      }
+
+      function say(lines, onComplete = null) {
+        if (!lines || !lines.length) {
+          if (onComplete) onComplete();
+          return;
+        }
+        state.dialogueQueue = lines.slice();
+        state.dialogueOnComplete = onComplete;
+        showNextDialogue();
+      }
+
+      function showNextDialogue() {
+        if (!state.dialogueQueue.length) {
+          dialogueLayer.classList.remove('active');
+          const cb = state.dialogueOnComplete;
+          state.dialogueOnComplete = null;
+          if (cb) cb();
+          return;
+        }
+        const cur = state.dialogueQueue.shift();
+        dialogueSpeaker.textContent = cur.speaker || '';
+        dialogueText.textContent = cur.text || '';
+        dialogueText.classList.toggle('echo', Boolean(cur.echo));
+        dialogueLayer.classList.add('active');
+      }
+
+      dialogueLayer.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showNextDialogue();
+      });
+
+      function updateButterflyTarget() {
+        if (state.zone === 'STREET_MAIN') {
+          state.butterfly.tx = 0.255; state.butterfly.ty = 0.58;
+        } else if (state.zone === 'ALLEY_EXTERIOR') {
+          if (state.puzzles.taegeukSolved) {
+            state.butterfly.tx = 0.85; state.butterfly.ty = 0.56;
+          } else if (!state.clues.arc01) {
+            state.butterfly.tx = 0.115; state.butterfly.ty = 0.44;
+          } else if (!state.clues.arc02) {
+            state.butterfly.tx = 0.295; state.butterfly.ty = 0.42;
+          } else {
+            state.butterfly.tx = Assets.get('BG-C1-01') ? 0.73 : 0.90;
+            state.butterfly.ty = Assets.get('BG-C1-01') ? 0.52 : 0.48;
+          }
+        } else if (state.zone === 'STUDIO_HALL') {
+          const hasStudioBg = Boolean(Assets.get('BG-C1-02'));
+          if (!state.puzzles.darkroomDone) {
+            state.butterfly.tx = hasStudioBg ? 0.21 : 0.14;
+            state.butterfly.ty = hasStudioBg ? 0.74 : 0.46;
+          } else if (!state.clues.arc03) {
+            state.butterfly.tx = hasStudioBg ? 0.915 : 0.82;
+            state.butterfly.ty = hasStudioBg ? 0.52 : 0.48;
+          } else if (!state.puzzles.pho01Restored) {
+            state.butterfly.tx = 0.52; state.butterfly.ty = 0.34;
+          } else {
+            state.butterfly.tx = 0.52; state.butterfly.ty = 0.25;
+          }
+        } else if (state.zone === 'DARKROOM') {
+          state.butterfly.tx = 0.50; state.butterfly.ty = 0.62;
+        }
+      }
+
+      function enterZone(nextZone, pushHistory = true) {
+        if (state.transitioning || state.zone === nextZone) return;
+        state.transitioning = true;
+        Sound.footstep();
+        fadeEl.classList.add('active');
+
+        setTimeout(() => {
+          if (pushHistory) state.zoneHistory.push(state.zone);
+          state.zone = nextZone;
+          state.cameraX = 0;
+          state.targetCameraX = 0;
+          state.lanternHold.progress = 0;
+          state.lanternHold.target = null;
+          updateButterflyTarget();
+          updateHUD();
+
+          setTimeout(() => {
+            fadeEl.classList.remove('active');
+            state.transitioning = false;
+
+            if (nextZone === 'ALLEY_EXTERIOR' && !state.clues.arc01 && !state.revealed.arc01) {
+              say([{ speaker: '루', text: '골목 담벼락에 오래된 벽보가 붙어 있어……' }]);
+            } else if (nextZone === 'STUDIO_HALL' && !state.puzzles.darkroomDone) {
+              say([{ speaker: '루', text: '따뜻한 냄새가 나는 사진관이야. 안쪽 붉은 커튼 너머에서 물소리가 들려.' }]);
+            } else if (nextZone === 'DARKROOM' && !state.puzzles.darkroomDone) {
+              say([{ speaker: '루', text: '저 물 위에…… 하얀 사진이 떠 있어.' }]);
+            }
+          }, 160);
+        }, 380);
+      }
+
+      function goBackZone() {
+        if (state.transitioning || !state.zoneHistory.length || state.activeModal) return;
+        const prev = state.zoneHistory.pop();
+        enterZone(prev, false);
+      }
+
+      /* =====================================================================
+       * 8. 태극기 · 역사 사진 · PHO-01 플레이스홀더 렌더링 헬퍼
+       * ===================================================================== */
+      function drawTaegeukSymbol(g, cx, cy, r) {
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(-Math.PI / 6);
+
+        g.beginPath();
+        g.arc(0, 0, r, Math.PI, 0, false);
+        g.arc(r * 0.5, 0, r * 0.5, 0, Math.PI, false);
+        g.arc(-r * 0.5, 0, r * 0.5, 0, Math.PI, true);
+        g.closePath();
+        g.fillStyle = '#c83430';
+        g.fill();
+
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI, false);
+        g.arc(-r * 0.5, 0, r * 0.5, Math.PI, 0, false);
+        g.arc(r * 0.5, 0, r * 0.5, Math.PI, 0, true);
+        g.closePath();
+        g.fillStyle = '#1f4e8c';
+        g.fill();
+        g.restore();
+      }
+
+      function drawTrigramVector(g, trigramIdx, x, y, w, h, color = '#1c1510') {
+        const bars = TRIGRAM_LIST[trigramIdx].bars;
+        const bh = h * 0.21;
+        const gap = h * 0.14;
+        const totalH = bh * 3 + gap * 2;
+        const sy = y + (h - totalH) * 0.5;
+        g.fillStyle = color;
+        bars.forEach((solid, i) => {
+          const by = sy + i * (bh + gap);
+          if (solid) {
+            g.fillRect(x, by, w, bh);
+          } else {
+            const segW = w * 0.44;
+            g.fillRect(x, by, segW, bh);
+            g.fillRect(x + w - segW, by, segW, bh);
+          }
+        });
+      }
+
+      function drawCompleteTaegeukgi(g, x, y, w, h) {
+        g.save();
+        g.fillStyle = '#f4ede0';
+        g.fillRect(x, y, w, h);
+        g.strokeStyle = 'rgba(40,30,20,0.28)';
+        g.lineWidth = 2;
+        g.strokeRect(x, y, w, h);
+
+        const cx = x + w * 0.5;
+        const cy = y + h * 0.5;
+        drawTaegeukSymbol(g, cx, cy, Math.min(w, h) * 0.24);
+
+        const corners = [
+          { idx: 0, dx: -0.27, dy: -0.26, ang: -0.62 },
+          { idx: 1, dx: 0.27, dy: -0.26, ang: 0.62 },
+          { idx: 2, dx: -0.27, dy: 0.26, ang: 0.62 },
+          { idx: 3, dx: 0.27, dy: 0.26, ang: -0.62 }
+        ];
+        const tw = w * 0.19;
+        const th = h * 0.17;
+        corners.forEach((c) => {
+          g.save();
+          g.translate(cx + w * c.dx, cy + h * c.dy);
+          g.rotate(c.ang);
+          drawTrigramVector(g, c.idx, -tw * 0.5, -th * 0.5, tw, th, '#1b1612');
+          g.restore();
+        });
+        g.restore();
+      }
+
+      function drawArchivePhotoContent(g, key, x, y, w, h) {
+        const img = Assets.get(key);
+        if (img) {
+          drawImageCover(g, img, x, y, w, h);
+          return;
+        }
+        g.save();
+        g.beginPath();
+        g.rect(x, y, w, h);
+        g.clip();
+
+        const bg = g.createLinearGradient(x, y, x, y + h);
+        bg.addColorStop(0, '#c8c0b2');
+        bg.addColorStop(0.55, '#9d9486');
+        bg.addColorStop(1, '#554e45');
+        g.fillStyle = bg;
+        g.fillRect(x, y, w, h);
+
+        if (key === 'ARC-C1-01') {
+          g.fillStyle = '#6f665a';
+          g.fillRect(x, y + h * 0.12, w, h * 0.45);
+          g.fillStyle = '#38332c';
+          g.beginPath();
+          g.arc(x + w * 0.5, y + h * 0.57, w * 0.18, Math.PI, 0);
+          g.fill();
+          for (let i = 0; i < 16; i++) {
+            const px = x + w * (0.1 + i * 0.055);
+            const py = y + h * (0.66 + (i % 3) * 0.04);
+            g.fillStyle = i % 2 ? '#2c2722' : '#433c34';
+            g.beginPath();
+            g.arc(px, py - h * 0.08, w * 0.025, 0, Math.PI * 2);
+            g.fill();
+            g.fillRect(px - w * 0.022, py - h * 0.05, w * 0.044, h * 0.24);
+            g.strokeStyle = '#2c2722';
+            g.lineWidth = Math.max(2, w * 0.008);
+            g.beginPath();
+            g.moveTo(px - w * 0.015, py - h * 0.03);
+            g.lineTo(px - w * 0.038, py - h * 0.16);
+            g.moveTo(px + w * 0.015, py - h * 0.03);
+            g.lineTo(px + w * 0.038, py - h * 0.16);
+            g.stroke();
+          }
+        } else if (key === 'ARC-C1-02') {
+          g.fillStyle = '#ebe4d6';
+          g.fillRect(x + w * 0.12, y + h * 0.07, w * 0.76, h * 0.15);
+          g.fillStyle = '#29221b';
+          g.font = `700 ${Math.round(w * 0.068)}px "Gowun Batang", serif`;
+          g.textAlign = 'center';
+          g.fillText('대한독립만세', x + w * 0.5, y + h * 0.175);
+
+          const fw = w * 0.56;
+          const fh = h * 0.44;
+          const fx = x + (w - fw) * 0.5;
+          const fy = y + h * 0.28;
+          drawCompleteTaegeukgi(g, fx, fy, fw, fh);
+          g.strokeStyle = 'rgba(245, 195, 95, 0.72)';
+          g.lineWidth = 3;
+          g.strokeRect(fx - 3, fy - 3, fw + 6, fh + 6);
+
+          for (let i = 0; i < 14; i++) {
+            const px = x + w * (0.08 + i * 0.066);
+            const py = y + h * (0.83 + (i % 2) * 0.04);
+            g.fillStyle = '#312b24';
+            g.beginPath();
+            g.arc(px, py, w * 0.024, 0, Math.PI * 2);
+            g.fill();
+            g.fillRect(px - w * 0.025, py + h * 0.02, w * 0.05, h * 0.16);
+          }
+        } else {
+          g.fillStyle = '#8b8378';
+          g.fillRect(x + w * 0.14, y + h * 0.24, w * 0.72, h * 0.42);
+          g.fillStyle = '#70685d';
+          g.beginPath();
+          g.arc(x + w * 0.5, y + h * 0.24, w * 0.14, Math.PI, 0);
+          g.fill();
+          g.fillStyle = '#ede6d8';
+          g.fillRect(x + w * 0.22, y + h * 0.34, w * 0.56, h * 0.13);
+          g.fillStyle = '#29221b';
+          g.font = `700 ${Math.round(w * 0.048)}px "Gowun Batang", serif`;
+          g.textAlign = 'center';
+          g.fillText('대한민국 정부 수립 선포', x + w * 0.5, y + h * 0.425);
+
+          for (let i = 0; i < 18; i++) {
+            const px = x + w * (0.06 + i * 0.052);
+            g.fillStyle = i % 2 ? '#2c2721' : '#3e372f';
+            g.beginPath();
+            g.arc(px, y + h * 0.76, w * 0.02, 0, Math.PI * 2);
+            g.fill();
+            g.fillRect(px - w * 0.02, y + h * 0.78, w * 0.04, h * 0.22);
+          }
+        }
+        g.restore();
+      }
+
+      function drawPho01Scene(g, w, h, clarity = 1.0) {
+        const img = Assets.get('PHO-01');
+        g.save();
+        g.clearRect(0, 0, w, h);
+
+        if (img) {
+          g.filter = `blur(${((1 - clarity) * 10).toFixed(1)}px) sepia(${(0.55 - clarity * 0.25).toFixed(2)}) brightness(${(0.75 + clarity * 0.3).toFixed(2)})`;
+          drawImageCover(g, img, 0, 0, w, h);
+          g.filter = 'none';
+        } else {
+          const sky = g.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, clarity > 0.6 ? '#f4cf87' : '#8b8378');
+          sky.addColorStop(0.55, clarity > 0.6 ? '#dfad64' : '#6f675e');
+          sky.addColorStop(1, '#3e2d1e');
+          g.fillStyle = sky;
+          g.fillRect(0, 0, w, h);
+
+          g.filter = `blur(${((1 - clarity) * 7).toFixed(1)}px)`;
+          g.fillStyle = '#5a422b';
+          g.fillRect(0, h * 0.35, w * 0.26, h * 0.55);
+          g.fillRect(w * 0.74, h * 0.32, w * 0.26, h * 0.58);
+
+          drawCompleteTaegeukgi(g, w * 0.34, h * 0.20, w * 0.32, h * 0.28);
+
+          for (let i = 0; i < 9; i++) {
+            const px = w * (0.14 + i * 0.09);
+            const py = h * (0.64 + (i % 2) * 0.05);
+            g.fillStyle = clarity > 0.6 ? '#49331f' : '#3a342e';
+            g.beginPath();
+            g.arc(px, py, w * 0.036, 0, Math.PI * 2);
+            g.fill();
+            g.fillRect(px - w * 0.038, py + h * 0.04, w * 0.076, h * 0.34);
+
+            if (clarity > 0.55) {
+              g.fillStyle = '#f3d4b0';
+              g.beginPath();
+              g.arc(px, py, w * 0.028, 0, Math.PI * 2);
+              g.fill();
+              g.strokeStyle = '#3b2513';
+              g.lineWidth = 2;
+              g.beginPath();
+              g.arc(px, py + h * 0.008, w * 0.011, 0.15 * Math.PI, 0.85 * Math.PI);
+              g.stroke();
+            }
+          }
+          g.filter = 'none';
+        }
+
+        if (clarity < 0.99) {
+          g.fillStyle = `rgba(25, 18, 12, ${(1 - clarity) * 0.45})`;
+          g.fillRect(0, 0, w, h);
+        }
+        g.restore();
+      }
+
+      /* =====================================================================
+       * 9. 실제 역사 사진 인화지 모달 (ArchivePhotoModal)
+       * ===================================================================== */
+      function renderArchiveModalCanvas() {
+        const key = state.currentArchiveKey;
+        if (!key) return;
+        const card = HISTORY_CARDS.find((c) => c.assetKey === key) || HISTORY_CARDS[0];
+        const g = archiveCanvas.getContext('2d');
+        const w = archiveCanvas.width;
+        const h = archiveCanvas.height;
+
+        g.clearRect(0, 0, w, h);
+        const frameImg = Assets.get('UI-ARCH-FRAME');
+
+        if (frameImg) {
+          drawArchivePhotoContent(g, key, w * 0.08, h * 0.07, w * 0.84, h * 0.74);
+          g.drawImage(frameImg, 0, 0, w, h);
+        } else {
+          const paper = g.createLinearGradient(0, 0, w, h);
+          paper.addColorStop(0, '#f5ecd9');
+          paper.addColorStop(1, '#e4d5b7');
+          g.fillStyle = paper;
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = 'rgba(105, 78, 48, 0.35)';
+          g.lineWidth = 6;
+          g.strokeRect(10, 10, w - 20, h - 20);
+
+          drawArchivePhotoContent(g, key, w * 0.07, h * 0.07, w * 0.86, h * 0.75);
+          g.strokeStyle = 'rgba(60, 45, 30, 0.45)';
+          g.lineWidth = 3;
+          g.strokeRect(w * 0.07, h * 0.07, w * 0.86, h * 0.75);
+        }
+
+        g.fillStyle = '#47311d';
+        g.font = '700 30px "Gowun Batang", serif';
+        g.textAlign = 'left';
+        g.fillText(card.dateStamp, w * 0.08, h * 0.915);
+
+        g.fillStyle = '#6c4d2e';
+        g.font = '700 22px "Gowun Batang", serif';
+        g.textAlign = 'right';
+        g.fillText(card.title, w * 0.92, h * 0.912);
+      }
+
+      function openArchiveModal(assetKey, onCloseCallback = null) {
+        state.previousModalBeforeArchive = state.activeModal === 'ARCHIVE' ? state.previousModalBeforeArchive : state.activeModal;
+        state.activeModal = 'ARCHIVE';
+        state.currentArchiveKey = assetKey;
+        state.archiveCallback = onCloseCallback;
+        archiveZoomWrap.classList.remove('zoomed');
+        renderArchiveModalCanvas();
+        modalArchive.classList.add('open');
+        Sound.harpChime();
+      }
+
+      function closeArchiveModal() {
+        modalArchive.classList.remove('open');
+        archiveZoomWrap.classList.remove('zoomed');
+        state.activeModal = state.previousModalBeforeArchive || null;
+        state.previousModalBeforeArchive = null;
+        const cb = state.archiveCallback;
+        state.archiveCallback = null;
+        updateHUD();
+        if (cb) cb();
+      }
+
+      archiveZoomWrap.addEventListener('click', () => {
+        archiveZoomWrap.classList.toggle('zoomed');
+      });
+      document.getElementById('btn-close-archive').addEventListener('click', closeArchiveModal);
+
+      /* =====================================================================
+       * 10. 태극기 4괘 퍼즐 모달 (C1-S04) — 정밀 정렬 & 직통 진입
+       * ===================================================================== */
+      function resizeTaegeukBoard() {
+        const frameImg = Assets.get('OBJ-C1-01_FRAME');
+        const ratio = frameImg && frameImg.naturalWidth && frameImg.naturalHeight
+          ? frameImg.naturalWidth / frameImg.naturalHeight
+          : 4 / 3;
+
+        const sw = stageWrap.clientWidth || 960;
+        const sh = stageWrap.clientHeight || 540;
+        const maxW = sw * 0.78;
+        const maxH = sh * 0.76;
+
+        let bw = maxW;
+        let bh = bw / ratio;
+        if (bh > maxH) {
+          bh = maxH;
+          bw = bh * ratio;
+        }
+        taegeukBoard.style.width = `${Math.round(bw)}px`;
+        taegeukBoard.style.height = `${Math.round(bh)}px`;
+        taegeukBgCanvas.width = Math.max(400, Math.round(bw * 1.4));
+        taegeukBgCanvas.height = Math.max(300, Math.round(bh * 1.4));
+      }
+
+      function drawTrigramTileOnCanvas(targetCanvas, trigramIdx) {
+        const g = targetCanvas.getContext('2d');
+        const w = targetCanvas.width;
+        const h = targetCanvas.height;
+        g.clearRect(0, 0, w, h);
+
+        const crop = Assets.trigramCrops[trigramIdx];
+        if (crop) {
+          g.drawImage(crop, 0, 0, w, h);
+        } else {
+          const wood = g.createLinearGradient(0, 0, w, h);
+          wood.addColorStop(0, '#c29258');
+          wood.addColorStop(1, '#8c5d30');
+          g.fillStyle = wood;
+          g.fillRect(0, 0, w, h);
+          g.strokeStyle = '#4e2f14';
+          g.lineWidth = 6;
+          g.strokeRect(3, 3, w - 6, h - 6);
+          drawTrigramVector(g, trigramIdx, w * 0.16, h * 0.16, w * 0.68, h * 0.68, '#1a120b');
+        }
+      }
+
+      function renderTrigramMapGrid() {
+        trigramMapGrid.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'trigram-map-item' + (state.taegeukLayout.mapSelectedIdx === i ? ' selected' : '');
+          const c = document.createElement('canvas');
+          c.width = 100;
+          c.height = 75;
+          drawTrigramTileOnCanvas(c, i);
+          const lbl = document.createElement('span');
+          lbl.textContent = TRIGRAM_LIST[i].label;
+          item.appendChild(c);
+          item.appendChild(lbl);
+
+          item.addEventListener('click', () => {
+            if (!Assets.trigramCrops[0]) {
+              showToast('4괘 에셋을 불러온 뒤 교정할 수 있습니다.');
+              return;
+            }
+            if (state.taegeukLayout.mapSelectedIdx === -1) {
+              state.taegeukLayout.mapSelectedIdx = i;
+            } else if (state.taegeukLayout.mapSelectedIdx === i) {
+              state.taegeukLayout.mapSelectedIdx = -1;
+            } else {
+              const a = state.taegeukLayout.mapSelectedIdx;
+              [Assets.trigramCrops[a], Assets.trigramCrops[i]] = [Assets.trigramCrops[i], Assets.trigramCrops[a]];
+              state.taegeukLayout.mapSelectedIdx = -1;
+              Sound.woodClack();
+              checkTaegeukSolved();
+            }
+            renderTrigramMapGrid();
+            renderTaegeukBoard();
+          });
+          trigramMapGrid.appendChild(item);
+        }
+      }
+
+      function syncTuneSlidersFromSlots() {
+        const s0 = state.taegeukLayout.slots[0];
+        const dxFactor = (50 - s0.xPct) / (50 - DEFAULT_SLOT_GEOMETRY[0].xPct);
+        const dyFactor = (50 - s0.yPct) / (50 - DEFAULT_SLOT_GEOMETRY[0].yPct);
+        const wFactor = s0.wPct / DEFAULT_SLOT_GEOMETRY[0].wPct;
+        const hFactor = s0.hPct / DEFAULT_SLOT_GEOMETRY[0].hPct;
+        const ang = Math.abs(Math.round(s0.angleDeg));
+
+        sliderTuneX.value = Math.max(0.55, Math.min(1.45, dxFactor)).toFixed(2);
+        sliderTuneY.value = Math.max(0.55, Math.min(1.45, dyFactor)).toFixed(2);
+        sliderTuneW.value = Math.max(0.60, Math.min(1.50, wFactor)).toFixed(2);
+        sliderTuneH.value = Math.max(0.60, Math.min(1.50, hFactor)).toFixed(2);
+        sliderTuneAngle.value = String(Math.max(0, Math.min(75, ang)));
+
+        valTuneX.textContent = `${Math.round(Number(sliderTuneX.value) * 100)}%`;
+        valTuneY.textContent = `${Math.round(Number(sliderTuneY.value) * 100)}%`;
+        valTuneW.textContent = `${Math.round(Number(sliderTuneW.value) * 100)}%`;
+        valTuneH.textContent = `${Math.round(Number(sliderTuneH.value) * 100)}%`;
+        valTuneAngle.textContent = `${sliderTuneAngle.value}°`;
+      }
+
+      function applySymmetricSliders() {
+        const fx = Number(sliderTuneX.value);
+        const fy = Number(sliderTuneY.value);
+        const fw = Number(sliderTuneW.value);
+        const fh = Number(sliderTuneH.value);
+        const ang = Number(sliderTuneAngle.value);
+
+        valTuneX.textContent = `${Math.round(fx * 100)}%`;
+        valTuneY.textContent = `${Math.round(fy * 100)}%`;
+        valTuneW.textContent = `${Math.round(fw * 100)}%`;
+        valTuneH.textContent = `${Math.round(fh * 100)}%`;
+        valTuneAngle.textContent = `${ang}°`;
+
+        state.taegeukLayout.slots = DEFAULT_SLOT_GEOMETRY.map((d) => ({
+          xPct: 50 + (d.xPct - 50) * fx,
+          yPct: 50 + (d.yPct - 50) * fy,
+          wPct: d.wPct * fw,
+          hPct: d.hPct * fh,
+          angleDeg: Math.sign(d.angleDeg) * ang
+        }));
+        saveTaegeukLayout();
+        renderTaegeukBoard();
+      }
+
+      function renderTaegeukBoard() {
+        resizeTaegeukBoard();
+        const g = taegeukBgCanvas.getContext('2d');
+        const bw = taegeukBgCanvas.width;
+        const bh = taegeukBgCanvas.height;
+        const frameImg = Assets.get('OBJ-C1-01_FRAME');
+
+        g.clearRect(0, 0, bw, bh);
+        if (frameImg) {
+          g.drawImage(frameImg, 0, 0, bw, bh);
+        } else {
+          const wood = g.createLinearGradient(0, 0, bw, bh);
+          wood.addColorStop(0, '#6a4425');
+          wood.addColorStop(0.5, '#523219');
+          wood.addColorStop(1, '#3d2411');
+          g.fillStyle = wood;
+          g.fillRect(0, 0, bw, bh);
+
+          g.strokeStyle = '#8b5d34';
+          g.lineWidth = 10;
+          g.strokeRect(14, 14, bw - 28, bh - 28);
+
+          g.beginPath();
+          g.arc(bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.18, 0, Math.PI * 2);
+          g.fillStyle = '#eadbc0';
+          g.fill();
+          drawTaegeukSymbol(g, bw * 0.5, bh * 0.5, Math.min(bw, bh) * 0.16);
+
+          state.taegeukLayout.slots.forEach((s) => {
+            g.save();
+            g.translate((s.xPct / 100) * bw, (s.yPct / 100) * bh);
+            g.rotate((s.angleDeg * Math.PI) / 180);
+            const sw = (s.wPct / 100) * bw;
+            const sh = (s.hPct / 100) * bh;
+            g.fillStyle = 'rgba(22, 12, 5, 0.58)';
+            g.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
+            g.strokeStyle = 'rgba(245, 195, 110, 0.32)';
+            g.lineWidth = 3;
+            g.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
+            g.restore();
+          });
+        }
+
+        taegeukBoard.classList.toggle('solved', state.puzzles.taegeukSolved);
+        taegeukBoard.classList.toggle('tune-open', state.taegeukLayout.tuneOpen);
+        taegeukBoard.classList.toggle('xray-mode', state.taegeukLayout.xrayMode);
+        taegeukBoard.classList.toggle('edit-mode', state.taegeukLayout.editMode);
+
+        let matchedCount = 0;
+        trigramSlotEls.forEach((slotEl, idx) => {
+          const geom = state.taegeukLayout.slots[idx];
+          const trigramIdx = state.puzzles.taegeukSlots[idx];
+          const isMatched = trigramIdx === idx;
+          if (isMatched) matchedCount++;
+
+          slotEl.style.left = `${geom.xPct}%`;
+          slotEl.style.top = `${geom.yPct}%`;
+          slotEl.style.width = `${geom.wPct}%`;
+          slotEl.style.height = `${geom.hPct}%`;
+          slotEl.style.transform = `translate(-50%, -50%) rotate(${geom.angleDeg}deg)`;
+          slotEl.classList.toggle('has-frame-img', Boolean(frameImg));
+          slotEl.classList.toggle('matched-glow', isMatched && !state.taegeukLayout.tuneOpen);
+          slotEl.classList.toggle('selected-edit', state.taegeukLayout.editMode && state.taegeukLayout.selectedSlot === idx);
+
+          const c = slotEl.querySelector('canvas');
+          drawTrigramTileOnCanvas(c, trigramIdx);
+
+          const badge = slotEl.querySelector('.slot-trigram-badge');
+          if (badge) badge.textContent = TRIGRAM_LIST[trigramIdx].label;
+        });
+
+        taegeukLockDots.forEach((dot, i) => {
+          dot.classList.toggle('ok', i < matchedCount);
+        });
+        btnEnterStudioNow.classList.toggle('visible', state.puzzles.taegeukSolved);
+      }
+
+      function enterStudioFromTaegeuk() {
+        clearTimeout(state.puzzles.taegeukAutoTimer);
+        state.puzzles.taegeukAutoTimer = null;
+        closeTaegeukModal();
+        enterZone('STUDIO_HALL');
+      }
+
+      function checkTaegeukSolved() {
+        const s = state.puzzles.taegeukSlots;
+        if (s[0] === 0 && s[1] === 1 && s[2] === 2 && s[3] === 3) {
+          if (!state.puzzles.taegeukSolved) {
+            state.puzzles.taegeukSolved = true;
+            Sound.doorUnlockAndChime();
+            updateButterflyTarget();
+            updateHUD();
+            renderTaegeukBoard();
+            say([{ speaker: '루', text: '열렸다……! 이제 사진관 안으로 들어가 보자.' }]);
+            // 자동 진입하지 않고 플레이어가 직접 [사진관으로 들어가기] 버튼이나 사진관 문을 터치해 진입
+            clearTimeout(state.puzzles.taegeukAutoTimer);
+            state.puzzles.taegeukAutoTimer = null;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function openTaegeukModal() {
+        state.activeModal = 'TAEGEUK';
+        modalTaegeuk.classList.add('open');
+        syncTuneSlidersFromSlots();
+        renderTrigramMapGrid();
+        renderTaegeukBoard();
+        updateHUD();
+      }
+
+      function closeTaegeukModal() {
+        clearTimeout(state.puzzles.taegeukAutoTimer);
+        state.puzzles.taegeukAutoTimer = null;
+        modalTaegeuk.classList.remove('open');
+        state.activeModal = null;
+        updateHUD();
+      }
+
+      let slotDrag = null;
+      trigramSlotEls.forEach((slotEl, idx) => {
+        slotEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.slot-rot-controls')) return;
+          e.preventDefault();
+          slotEl.setPointerCapture(e.pointerId);
+
+          if (state.taegeukLayout.editMode) {
+            state.taegeukLayout.selectedSlot = idx;
+            const rect = taegeukBoard.getBoundingClientRect();
+            slotDrag = {
+              mode: 'edit',
+              idx,
+              startX: e.clientX,
+              startY: e.clientY,
+              origXPct: state.taegeukLayout.slots[idx].xPct,
+              origYPct: state.taegeukLayout.slots[idx].yPct,
+              boardW: Math.max(1, rect.width),
+              boardH: Math.max(1, rect.height)
+            };
+            renderTaegeukBoard();
+            return;
+          }
+
+          if (state.puzzles.taegeukSolved) return;
+          slotDrag = {
+            mode: 'swap',
+            idx,
+            startX: e.clientX,
+            startY: e.clientY,
+            dragging: false
+          };
+        });
+
+        slotEl.addEventListener('pointermove', (e) => {
+          if (!slotDrag || slotDrag.idx !== idx) return;
+          if (slotDrag.mode === 'edit') {
+            const dxPct = ((e.clientX - slotDrag.startX) / slotDrag.boardW) * 100;
+            const dyPct = ((e.clientY - slotDrag.startY) / slotDrag.boardH) * 100;
+            state.taegeukLayout.slots[idx].xPct = Math.max(5, Math.min(95, slotDrag.origXPct + dxPct));
+            state.taegeukLayout.slots[idx].yPct = Math.max(5, Math.min(95, slotDrag.origYPct + dyPct));
+            renderTaegeukBoard();
+          } else if (slotDrag.mode === 'swap') {
+            const dist = Math.hypot(e.clientX - slotDrag.startX, e.clientY - slotDrag.startY);
+            if (!slotDrag.dragging && dist > 12) {
+              slotDrag.dragging = true;
+              drawTrigramTileOnCanvas(trigramDragGhost, state.puzzles.taegeukSlots[idx]);
+              trigramDragGhost.style.display = 'block';
+            }
+            if (slotDrag.dragging) {
+              trigramDragGhost.style.left = `${e.clientX}px`;
+              trigramDragGhost.style.top = `${e.clientY}px`;
+            }
+          }
+        });
+
+        slotEl.addEventListener('pointerup', (e) => {
+          if (!slotDrag || slotDrag.idx !== idx) return;
+          const dragInfo = slotDrag;
+          slotDrag = null;
+          trigramDragGhost.style.display = 'none';
+
+          if (dragInfo.mode === 'edit') {
+            saveTaegeukLayout();
+            return;
+          }
+
+          if (state.puzzles.taegeukSolved) return;
+          if (dragInfo.dragging) {
+            let targetIdx = -1;
+            trigramSlotEls.forEach((el, j) => {
+              const r = el.getBoundingClientRect();
+              if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                targetIdx = j;
+              }
+            });
+            if (targetIdx !== -1 && targetIdx !== idx) {
+              const arr = state.puzzles.taegeukSlots;
+              [arr[idx], arr[targetIdx]] = [arr[targetIdx], arr[idx]];
+              Sound.woodClack();
+              renderTaegeukBoard();
+              checkTaegeukSolved();
+            }
+          } else {
+            state.puzzles.taegeukSlots[idx] = (state.puzzles.taegeukSlots[idx] + 1) % 4;
+            Sound.woodClack();
+            renderTaegeukBoard();
+            checkTaegeukSolved();
+          }
+        });
+
+        slotEl.querySelectorAll('.slot-rot-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            const val = Number(btn.dataset.val);
+            const g = state.taegeukLayout.slots[idx];
+            if (act === 'rot') {
+              g.angleDeg = Math.round(g.angleDeg + val);
+            } else if (act === 'size') {
+              const scale = val > 0 ? val : Math.abs(val);
+              g.wPct = Math.max(8, Math.min(36, g.wPct * scale));
+              g.hPct = Math.max(6, Math.min(28, g.hPct * scale));
+            }
+            saveTaegeukLayout();
+            renderTaegeukBoard();
+          });
+        });
+      });
+
+      document.getElementById('btn-close-taegeuk').addEventListener('click', closeTaegeukModal);
+      btnEnterStudioNow.addEventListener('click', enterStudioFromTaegeuk);
+
+      btnToggleTune.addEventListener('click', () => {
+        state.taegeukLayout.tuneOpen = !state.taegeukLayout.tuneOpen;
+        taegeukTunePanel.classList.toggle('open', state.taegeukLayout.tuneOpen);
+        renderTrigramMapGrid();
+        renderTaegeukBoard();
+      });
+
+      [sliderTuneX, sliderTuneY, sliderTuneW, sliderTuneH, sliderTuneAngle].forEach((el) => {
+        el.addEventListener('input', applySymmetricSliders);
+      });
+
+      btnTuneXray.addEventListener('click', () => {
+        state.taegeukLayout.xrayMode = !state.taegeukLayout.xrayMode;
+        btnTuneXray.textContent = `👁 프레임 홈 투시: ${state.taegeukLayout.xrayMode ? 'ON' : 'OFF'}`;
+        btnTuneXray.classList.toggle('active', state.taegeukLayout.xrayMode);
+        renderTaegeukBoard();
+      });
+
+      btnTuneDrag.addEventListener('click', () => {
+        state.taegeukLayout.editMode = !state.taegeukLayout.editMode;
+        btnTuneDrag.textContent = `✋ 개별 직접 드래그 편집: ${state.taegeukLayout.editMode ? 'ON' : 'OFF'}`;
+        btnTuneDrag.classList.toggle('active', state.taegeukLayout.editMode);
+        renderTaegeukBoard();
+      });
+
+      btnTuneAuto.addEventListener('click', () => {
+        const frameImg = Assets.get('OBJ-C1-01_FRAME');
+        const nw = frameImg ? (frameImg.naturalWidth || frameImg.width) : 0;
+        const nh = frameImg ? (frameImg.naturalHeight || frameImg.height) : 0;
+        if (nw === 1200 && nh === 896) {
+          state.taegeukLayout.slots = cloneDefaultSlotGeometry();
+          saveTaegeukLayout();
+          syncTuneSlidersFromSlots();
+          renderTaegeukBoard();
+          showToast('에셋 실측 기준 4괘 홈 위치로 정확히 맞췄습니다.');
+          return;
+        }
+        const detected = frameImg ? Assets.autoDetectWoodSlots(frameImg) : null;
+        if (detected) {
+          applyDetectedSlotsToState(detected, true);
+          showToast('프레임 홈 위치를 자동으로 맞췄습니다.');
+        } else {
+          state.taegeukLayout.slots = cloneDefaultSlotGeometry();
+          saveTaegeukLayout();
+          syncTuneSlidersFromSlots();
+          renderTaegeukBoard();
+          showToast('표준 4:3 대칭 위치로 맞췄습니다.');
+        }
+      });
+
+      btnTuneReset.addEventListener('click', () => {
+        state.taegeukLayout.slots = cloneDefaultSlotGeometry();
+        try { localStorage.removeItem(TAEGEUK_STORAGE_KEY); } catch (_) { }
+        syncTuneSlidersFromSlots();
+        renderTaegeukBoard();
+        showToast('사괘 위치를 초기화했습니다.');
+      });
+
+      btnTuneRawOrder.addEventListener('click', () => {
+        if (!Assets.rawTrigramCrops[0]) {
+          showToast('4괘 시트 에셋을 먼저 불러와 주세요.');
+          return;
+        }
+        Assets.trigramCrops = Assets.rawTrigramCrops.slice();
+        state.taegeukLayout.mapSelectedIdx = -1;
+        renderTrigramMapGrid();
+        renderTaegeukBoard();
+        showToast('원본 2×2 시트 순서로 되돌렸습니다.');
+      });
+
+      /* =====================================================================
+       * 11. 암실 인화지 현상 모달 (C1-S05)
+       * ===================================================================== */
+      let darkroomRubbing = false;
+      let darkroomLastRipple = 0;
+
+      function drawDarkroomBaseCanvases() {
+        const doneCtx = darkroomDoneCanvas.getContext('2d');
+        const maskCtx = darkroomMaskCanvas.getContext('2d');
+        const w = darkroomDoneCanvas.width;
+        const h = darkroomDoneCanvas.height;
+
+        const doneImg = Assets.get('OBJ-C1-02_DONE');
+        doneCtx.clearRect(0, 0, w, h);
+        if (doneImg) {
+          drawImageCover(doneCtx, doneImg, 0, 0, w, h);
+        } else {
+          doneCtx.fillStyle = '#250b0b';
+          doneCtx.fillRect(0, 0, w, h);
+          doneCtx.fillStyle = '#471515';
+          doneCtx.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
+          const paper = doneCtx.createLinearGradient(w * 0.16, h * 0.14, w * 0.84, h * 0.86);
+          paper.addColorStop(0, '#f4dfb8');
+          paper.addColorStop(1, '#d3ad76');
+          doneCtx.fillStyle = paper;
+          doneCtx.fillRect(w * 0.16, h * 0.14, w * 0.68, h * 0.72);
+
+          doneCtx.fillStyle = '#5d3e23';
+          doneCtx.beginPath();
+          doneCtx.arc(w * 0.36, h * 0.42, 34, 0, Math.PI * 2);
+          doneCtx.arc(w * 0.64, h * 0.44, 30, 0, Math.PI * 2);
+          doneCtx.arc(w * 0.50, h * 0.54, 24, 0, Math.PI * 2);
+          doneCtx.fill();
+          doneCtx.fillRect(w * 0.31, h * 0.48, 86, 150);
+          doneCtx.fillRect(w * 0.59, h * 0.50, 82, 140);
+          doneCtx.fillStyle = '#7e522d';
+          doneCtx.fillRect(w * 0.46, h * 0.59, 64, 118);
+
+          drawCompleteTaegeukgi(doneCtx, w * 0.54, h * 0.52, 66, 44);
+          doneCtx.fillStyle = '#533519';
+          doneCtx.font = '700 22px "Gowun Batang", serif';
+          doneCtx.textAlign = 'center';
+          doneCtx.fillText('1945. 8. 15. — 우리 이름을 되찾은 날', w * 0.5, h * 0.82);
+        }
+
+        if (!state.puzzles.darkroomDone) {
+          darkroomMaskCanvas.style.opacity = '1';
+          maskCtx.globalCompositeOperation = 'source-over';
+          maskCtx.clearRect(0, 0, w, h);
+          const blankImg = Assets.get('OBJ-C1-02_BLANK');
+          if (blankImg) {
+            drawImageCover(maskCtx, blankImg, 0, 0, w, h);
+          } else {
+            maskCtx.fillStyle = '#250b0b';
+            maskCtx.fillRect(0, 0, w, h);
+            maskCtx.fillStyle = '#471515';
+            maskCtx.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
+            maskCtx.fillStyle = '#e7d5c3';
+            maskCtx.fillRect(w * 0.16, h * 0.14, w * 0.68, h * 0.72);
+            maskCtx.fillStyle = 'rgba(180, 40, 40, 0.18)';
+            maskCtx.fillRect(w * 0.16, h * 0.14, w * 0.68, h * 0.72);
+          }
+          updateDarkroomRing(0);
+        } else {
+          darkroomMaskCanvas.style.opacity = '0';
+          updateDarkroomRing(1);
+        }
+      }
+
+      function updateDarkroomRing(ratio) {
+        const clamped = Math.max(0, Math.min(1, ratio));
+        darkroomRingArc.setAttribute('stroke-dashoffset', String((1 - clamped) * 113.1));
+      }
+
+      function rubDarkroomAt(clientX, clientY) {
+        if (state.puzzles.darkroomDone) return;
+        const rect = darkroomMaskCanvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / Math.max(1, rect.width)) * darkroomMaskCanvas.width;
+        const y = ((clientY - rect.top) / Math.max(1, rect.height)) * darkroomMaskCanvas.height;
+
+        const g = darkroomMaskCanvas.getContext('2d');
+        g.save();
+        g.globalCompositeOperation = 'destination-out';
+        const rad = 58;
+        const grd = g.createRadialGradient(x, y, rad * 0.25, x, y, rad);
+        grd.addColorStop(0, 'rgba(0,0,0,0.85)');
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.arc(x, y, rad, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+
+        const now = performance.now();
+        if (now - darkroomLastRipple > 240) {
+          darkroomLastRipple = now;
+          Sound.waterRipple();
+          measureDarkroomProgress();
+        }
+      }
+
+      function measureDarkroomProgress() {
+        try {
+          const g = darkroomMaskCanvas.getContext('2d');
+          const w = darkroomMaskCanvas.width;
+          const h = darkroomMaskCanvas.height;
+          const sx = Math.floor(w * 0.16);
+          const sy = Math.floor(h * 0.14);
+          const sw = Math.floor(w * 0.68);
+          const sh = Math.floor(h * 0.72);
+          const data = g.getImageData(sx, sy, sw, sh).data;
+          let cleared = 0, total = 0;
+          for (let i = 3; i < data.length; i += 4 * 16) {
+            total++;
+            if (data[i] < 120) cleared++;
+          }
+          const ratio = total ? cleared / total : 0;
+          state.puzzles.darkroomRatio = ratio;
+          updateDarkroomRing(ratio / 0.72);
+
+          if (ratio >= 0.72 && !state.puzzles.darkroomDone) {
+            state.puzzles.darkroomDone = true;
+            darkroomMaskCanvas.style.opacity = '0';
+            updateDarkroomRing(1);
+            updateButterflyTarget();
+            Sound.harpChime();
+            setTimeout(() => Sound.radioStaticBurst(), 700);
+            say([
+              { speaker: '미지의 목소리', text: '창씨개명으로 빼앗겼던 내 이름을…… 처음으로 다시 불렀던 날이야.', echo: true },
+              { speaker: '루', text: '밖에서 라디오 소리가 들려! 홀로 나가 보자.' }
+            ]);
+          }
+        } catch (_) { }
+      }
+
+      function openDarkroomModal() {
+        state.activeModal = 'DARKROOM';
+        modalDarkroom.classList.add('open');
+        drawDarkroomBaseCanvases();
+        updateHUD();
+      }
+
+      function closeDarkroomModal() {
+        modalDarkroom.classList.remove('open');
+        state.activeModal = null;
+        updateHUD();
+      }
+
+      darkroomTray.addEventListener('pointerdown', (e) => {
+        darkroomRubbing = true;
+        rubDarkroomAt(e.clientX, e.clientY);
+      });
+      darkroomTray.addEventListener('pointermove', (e) => {
+        if (darkroomRubbing) rubDarkroomAt(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => {
+        darkroomRubbing = false;
+      });
+      document.getElementById('btn-close-darkroom').addEventListener('click', closeDarkroomModal);
+
+      /* =====================================================================
+       * 12. 진공관 라디오 주파수 퍼즐 모달 (C1-S06)
+       * ===================================================================== */
+      let radioDragging = false;
+      let radioTimerId = null;
+
+      function renderRadioCanvas() {
+        const g = radioCanvas.getContext('2d');
+        const w = radioCanvas.width;
+        const h = radioCanvas.height;
+        const img = Assets.get('OBJ-C1-03_RADIO');
+        const closeness = Math.max(0, 1 - Math.abs(state.puzzles.radioFreq - 81.5) / 5.0);
+
+        g.clearRect(0, 0, w, h);
+        if (img) {
+          drawImageCover(g, img, 0, 0, w, h);
+        } else {
+          const wall = g.createLinearGradient(0, 0, 0, h);
+          wall.addColorStop(0, '#4f3a27');
+          wall.addColorStop(1, '#2b1e14');
+          g.fillStyle = wall;
+          g.fillRect(0, 0, w, h);
+
+          g.fillStyle = '#664022';
+          g.fillRect(w * 0.06, h * 0.34, w * 0.56, h * 0.58);
+          g.strokeStyle = '#3b2210';
+          g.lineWidth = 6;
+          g.strokeRect(w * 0.06, h * 0.34, w * 0.56, h * 0.58);
+
+          g.fillStyle = '#c8aa78';
+          g.fillRect(w * 0.10, h * 0.40, w * 0.28, h * 0.30);
+          g.strokeStyle = 'rgba(85,55,25,0.45)';
+          g.lineWidth = 2;
+          for (let x = w * 0.10; x < w * 0.38; x += 14) {
+            g.beginPath(); g.moveTo(x, h * 0.40); g.lineTo(x, h * 0.70); g.stroke();
+          }
+
+          const glow = g.createRadialGradient(w * 0.49, h * 0.52, 8, w * 0.49, h * 0.52, 65);
+          glow.addColorStop(0, `rgba(255, 215, 110, ${0.45 + closeness * 0.55})`);
+          glow.addColorStop(1, 'rgba(255, 165, 50, 0)');
+          g.fillStyle = glow;
+          g.fillRect(w * 0.40, h * 0.40, w * 0.18, h * 0.24);
+        }
+
+        const yearText = state.puzzles.radioSolved ? '1948' : '1945';
+        const cx = w * 0.72;
+        const cy = h * 0.12;
+        const cw = w * 0.21;
+        const ch = h * 0.38;
+
+        g.save();
+        g.fillStyle = state.puzzles.radioSolved ? '#fff6e0' : '#efe3ca';
+        g.shadowColor = state.puzzles.radioSolved ? 'rgba(245, 195, 95, 0.85)' : 'rgba(0,0,0,0.45)';
+        g.shadowBlur = state.puzzles.radioSolved ? 28 : 14;
+        g.fillRect(cx, cy, cw, ch);
+        g.shadowBlur = 0;
+
+        g.fillStyle = '#8b2f24';
+        g.fillRect(cx, cy, cw, ch * 0.24);
+        g.fillStyle = '#fff5e4';
+        g.font = '700 28px "Gowun Batang", serif';
+        g.textAlign = 'center';
+        g.fillText(yearText, cx + cw * 0.5, cy + ch * 0.175);
+
+        g.fillStyle = '#261b12';
+        g.font = '700 46px "Gowun Batang", serif';
+        g.fillText('8. 15', cx + cw * 0.5, cy + ch * 0.64);
+        g.font = '700 18px "Gowun Batang", serif';
+        g.fillStyle = '#6c4b2a';
+        g.fillText(state.puzzles.radioSolved ? '대한민국 정부 수립' : '광복의 날', cx + cw * 0.5, cy + ch * 0.86);
+        g.restore();
+
+        if (closeness > 0.65) {
+          g.fillStyle = `rgba(255, 224, 130, ${(closeness - 0.65) * 0.55})`;
+          g.fillRect(0, 0, w, h);
+        }
+      }
+
+      function updateRadioFromClientX(clientX) {
+        if (state.puzzles.radioSolved) return;
+        const trackEl = document.getElementById('radio-tuner-track') || radioTunerBar;
+        const rect = trackEl.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        state.puzzles.radioFreq = Number((76 + pct * 32).toFixed(1));
+        syncRadioUI();
+      }
+
+      function syncRadioUI() {
+        const pct = ((state.puzzles.radioFreq - 76) / 32) * 100;
+        radioNeedle.style.left = `${pct}%`;
+        radioFreqText.textContent = `${state.puzzles.radioFreq.toFixed(1)} MHz`;
+        const closeness = Math.max(0, 1 - Math.abs(state.puzzles.radioFreq - 81.5) / 5.0);
+        Sound.updateRadioAudio(closeness);
+        renderRadioCanvas();
+      }
+
+      function openRadioModal() {
+        state.activeModal = 'RADIO';
+        modalRadio.classList.add('open');
+        state.puzzles.radioHoldSec = 0;
+        syncRadioUI();
+        if (!state.puzzles.radioSolved) {
+          Sound.startRadioAudio();
+          clearInterval(radioTimerId);
+          radioTimerId = setInterval(() => {
+            if (state.activeModal !== 'RADIO' || state.puzzles.radioSolved) return;
+            if (Math.abs(state.puzzles.radioFreq - 81.5) <= 0.65) {
+              state.puzzles.radioHoldSec += 0.1;
+              if (state.puzzles.radioHoldSec >= 0.8) {
+                state.puzzles.radioSolved = true;
+                state.puzzles.radioFreq = 81.5;
+                Sound.stopRadioAudio();
+                Sound.harpChime();
+                syncRadioUI();
+                clearInterval(radioTimerId);
+                setTimeout(() => {
+                  closeRadioModal();
+                  openArchiveModal('ARC-C1-03', () => {
+                    state.clues.arc03 = true;
+                    updateHUD();
+                    updateButterflyTarget();
+                    say([
+                      { speaker: '미지의 목소리', text: '광복 3년 뒤, 같은 8월 15일에 마침내 우리 대한민국이 세워졌단다.', echo: true },
+                      { speaker: '루', text: '세 장의 사진이 다 모였어! 정면 중앙의 큰 액자가 빛나고 있어!' }
+                    ]);
+                  });
+                }, 650);
+              }
+            } else {
+              state.puzzles.radioHoldSec = Math.max(0, state.puzzles.radioHoldSec - 0.15);
+            }
+          }, 100);
+        }
+        updateHUD();
+      }
+
+      function closeRadioModal() {
+        clearInterval(radioTimerId);
+        Sound.stopRadioAudio();
+        modalRadio.classList.remove('open');
+        state.activeModal = null;
+        updateHUD();
+      }
+
+      radioTunerBar.addEventListener('pointerdown', (e) => {
+        radioDragging = true;
+        radioTunerBar.setPointerCapture(e.pointerId);
+        updateRadioFromClientX(e.clientX);
+      });
+      radioTunerBar.addEventListener('pointermove', (e) => {
+        if (radioDragging) updateRadioFromClientX(e.clientX);
+      });
+      radioTunerBar.addEventListener('pointerup', () => {
+        radioDragging = false;
+      });
+      document.getElementById('btn-close-radio').addEventListener('click', closeRadioModal);
+
+      /* =====================================================================
+       * 13. PHO-01 최종 복원 시네마틱 모달 (C1-S07) & 앨범 / 1950년 예고 (C1-S08)
+       * ===================================================================== */
+      function renderRestoreModal() {
+        const mergedCount = state.puzzles.restoreMerged.filter(Boolean).length;
+        const clarity = 0.15 + (mergedCount / 3) * 0.85;
+        drawPho01Scene(restoreCanvas.getContext('2d'), restoreCanvas.width, restoreCanvas.height, clarity);
+
+        shardBtns.forEach((btn, idx) => {
+          btn.classList.toggle('merged', state.puzzles.restoreMerged[idx]);
+          const c = btn.querySelector('canvas');
+          drawArchivePhotoContent(c.getContext('2d'), HISTORY_CARDS[idx].assetKey, 0, 0, c.width, c.height);
+        });
+      }
+
+      function openRestoreModal() {
+        state.activeModal = 'RESTORE';
+        modalRestore.classList.add('open');
+        renderRestoreModal();
+        updateHUD();
+      }
+
+      shardBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          if (state.puzzles.restoreMerged[idx]) return;
+          state.puzzles.restoreMerged[idx] = true;
+          Sound.harpChime();
+          renderRestoreModal();
+
+          if (state.puzzles.restoreMerged.every(Boolean) && !state.puzzles.pho01Restored) {
+            state.puzzles.pho01Restored = true;
+            Sound.restoreClimax();
+            if (window.BgmManager) BgmManager.play('BGM-03');
+            setTimeout(() => {
+              say([
+                { speaker: '미지의 목소리', text: '고마워…… 그날의 빛을 기억해 주었구나.', echo: true },
+                { speaker: '루', text: '사진 속 사람들의 얼굴이…… 모두 돌아왔어!' },
+                { speaker: '루', text: '기억을 되찾으면…… 나도 돌아올 수 있는 거야!' }
+              ], () => {
+                modalRestore.classList.remove('open');
+                state.activeModal = null;
+                openAlbumModal(true);
+              });
+            }, 450);
+          }
+        });
+      });
+
+      function renderAlbumModal() {
+        drawPho01Scene(
+          albumPho01Canvas.getContext('2d'),
+          albumPho01Canvas.width,
+          albumPho01Canvas.height,
+          state.puzzles.pho01Restored ? 1.0 : 0.2
+        );
+
+        albumCardsList.innerHTML = '';
+        HISTORY_CARDS.forEach((card) => {
+          const unlocked = Boolean(state.clues[card.id]);
+          const el = document.createElement('div');
+          el.className = 'history-card' + (unlocked ? '' : ' locked');
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'history-thumb';
+          const tc = document.createElement('canvas');
+          tc.width = 224;
+          tc.height = 168;
+          if (unlocked) {
+            drawArchivePhotoContent(tc.getContext('2d'), card.assetKey, 0, 0, tc.width, tc.height);
+          } else {
+            const tg = tc.getContext('2d');
+            tg.fillStyle = '#2d241b';
+            tg.fillRect(0, 0, tc.width, tc.height);
+            tg.fillStyle = '#8b7355';
+            tg.font = '700 42px "Gowun Batang", serif';
+            tg.textAlign = 'center';
+            tg.fillText('?', tc.width * 0.5, tc.height * 0.62);
+          }
+          thumbWrap.appendChild(tc);
+
+          const meta = document.createElement('div');
+          meta.className = 'history-meta';
+          if (unlocked) {
+            meta.innerHTML = `
+              <h4>${card.title} (${card.dateStamp})</h4>
+              <p><strong>언제:</strong> ${card.when}</p>
+              <p><strong>무슨 일이:</strong> ${card.what}</p>
+              <p><strong>왜 중요할까:</strong> ${card.why}</p>
+            `;
+            el.addEventListener('click', () => openArchiveModal(card.assetKey));
+          } else {
+            meta.innerHTML = `
+              <h4>아직 찾지 못한 기억</h4>
+              <p>등불의 빛으로 거리의 흔적을 비추어 실제 역사 사진을 찾아보세요.</p>
+            `;
+          }
+
+          el.appendChild(thumbWrap);
+          el.appendChild(meta);
+          albumCardsList.appendChild(el);
+        });
+
+        btnNextMemory.classList.toggle('visible', state.puzzles.pho01Restored);
+      }
+
+      function openAlbumModal(fromEnding = false) {
+        if (state.activeModal === 'ALBUM') {
+          closeAlbumModal();
+          return;
+        }
+        state.previousModalBeforeArchive = state.activeModal;
+        state.activeModal = 'ALBUM';
+        renderAlbumModal();
+        modalAlbum.classList.add('open');
+        if (fromEnding) Sound.harpChime();
+      }
+
+      function closeAlbumModal() {
+        modalAlbum.classList.remove('open');
+        const prev = state.previousModalBeforeArchive;
+        state.previousModalBeforeArchive = null;
+        state.activeModal = prev && prev !== 'ALBUM' ? prev : null;
+        updateHUD();
+      }
+
+      btnAlbum.addEventListener('click', () => openAlbumModal(false));
+      document.getElementById('btn-close-album').addEventListener('click', closeAlbumModal);
+
+      const snowFlakes = Array.from({ length: 70 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.5 + Math.random() * 3.2,
+        vy: 0.08 + Math.random() * 0.14,
+        vx: -0.03 + Math.random() * 0.06
+      }));
+
+      function startOutroSequence() {
+        closeAlbumModal();
+        try { localStorage.setItem('memoryRoom_ch1_cleared', 'true'); } catch (_) { }
+        state.outroRunning = true;
+        outroScreen.classList.add('open');
+        Sound.trainWhistle();
+        requestAnimationFrame(() => outroScreen.classList.add('visible'));
+      }
+
+      btnNextMemory.addEventListener('click', startOutroSequence);
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        window.location.reload();
+      });
+
+      /* =====================================================================
+       * 14. 메인 캔버스 렌더링 (배경, 핫스팟 VFX, 나비, 등불 광원, 우측 하단 축소 등불 손)
+       * ===================================================================== */
+      function drawSparkle(x, y, scale = 1) {
+        const pulse = 0.72 + Math.sin(state.time * 3.8 + x * 0.02) * 0.28;
+        const r = 18 * scale * pulse;
+        ctx.save();
+        const grd = ctx.createRadialGradient(x, y, 1, x, y, r);
+        grd.addColorStop(0, 'rgba(255, 248, 212, 0.95)');
+        grd.addColorStop(0.45, 'rgba(245, 190, 88, 0.55)');
+        grd.addColorStop(1, 'rgba(245, 190, 88, 0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 245, 210, 0.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.55, y); ctx.lineTo(x + r * 0.55, y);
+        ctx.moveTo(x, y - r * 0.55); ctx.lineTo(x, y + r * 0.55);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFloatingPhotoIcon(x, y) {
+        const bob = Math.sin(state.time * 3.4) * 5;
+        ctx.save();
+        ctx.translate(x, y + bob);
+        const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 38);
+        halo.addColorStop(0, 'rgba(255, 232, 150, 0.9)');
+        halo.addColorStop(1, 'rgba(245, 185, 84, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(-0.08);
+        ctx.fillStyle = '#f8f0df';
+        ctx.fillRect(-18, -14, 36, 28);
+        ctx.fillStyle = '#473625';
+        ctx.fillRect(-14, -10, 28, 17);
+        ctx.strokeStyle = '#d49a3a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-18, -14, 36, 28);
+        ctx.restore();
+      }
+
+      function drawEntryRing(wx, wy, w, h) {
+        const pt = worldToScreen(wx, wy, w, h);
+        const pulse = (state.time * 0.8) % 1;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 228, 148, ${(1 - pulse) * 0.85})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 18 + pulse * 24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 238, 178, 0.9)';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawButterfly(w, h) {
+        const b = state.butterfly;
+        const pt = worldToScreen(b.x, b.y, w, h);
+        const flutter = Math.sin(state.time * 11 + b.phase);
+        const wingScaleX = 0.42 + Math.abs(flutter) * 0.58;
+        const bobY = Math.sin(state.time * 3.2) * 6;
+        const img = Assets.get('CHR-04');
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y + bobY);
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
+        glow.addColorStop(0, 'rgba(255, 235, 165, 0.65)');
+        glow.addColorStop(1, 'rgba(255, 220, 120, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(wingScaleX, 1);
+        if (img) {
+          const sz = Math.max(38, w * 0.052);
+          ctx.drawImage(img, -sz * 0.5, -sz * 0.5, sz, sz);
+        } else {
+          ctx.fillStyle = '#fff6dc';
+          ctx.strokeStyle = '#d4a353';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-18, -14);
+          ctx.lineTo(-14, 10);
+          ctx.closePath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(18, -14);
+          ctx.lineTo(14, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 전 챕터 공통 규칙: 평상시 양손 삭제, 등불 ON일 때만 우측 하단 수직면에 축소 배치
+      function drawLanternAndHand(w, h) {
+        if (state.lanternVis <= 0.01) return;
+
+        // 1) 손가락(또는 우측 하단) 추적 호박색 등불 광원
+        if (state.lanternActive && !state.activeModal) {
+          const lx = state.pointer.isDown ? state.pointer.x : w * 0.86;
+          const ly = state.pointer.isDown ? state.pointer.y : h * 0.72;
+          const rad = Math.max(w, h) * (0.16 + state.lanternHold.progress * 0.06);
+
+          ctx.save();
+          const grd = ctx.createRadialGradient(lx, ly, rad * 0.08, lx, ly, rad);
+          grd.addColorStop(0, `rgba(255, 234, 165, ${0.42 + state.lanternHold.progress * 0.25})`);
+          grd.addColorStop(0.5, 'rgba(245, 180, 74, 0.20)');
+          grd.addColorStop(1, 'rgba(245, 180, 74, 0)');
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.lanternHold.progress > 0.02) {
+            ctx.strokeStyle = 'rgba(255, 232, 150, 0.92)';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(
+              lx,
+              ly,
+              32,
+              -Math.PI * 0.5,
+              -Math.PI * 0.5 + state.lanternHold.progress * Math.PI * 2
+            );
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 2) 오른쪽 수직면에 걸쳐 나오는 컴팩트 등불 든 손 (높이 최대 24%, 너비 최대 16%)
+        const handImg = Assets.get('CHR-03');
+        const swayY = Math.sin(state.time * 2.4) * 2.2;
+
+        ctx.save();
+        ctx.globalAlpha = state.lanternVis;
+
+        if (handImg) {
+          const nw = handImg.naturalWidth || handImg.width;
+          const nh = handImg.naturalHeight || handImg.height;
+          const aspect = nw && nh ? nw / nh : 0.78;
+
+          let drawH = h * 0.24;
+          let drawW = drawH * aspect;
+          if (drawW > w * 0.16) {
+            drawW = w * 0.16;
+            drawH = drawW / aspect;
+          }
+          const slideX = (1 - state.lanternVis) * (drawW * 0.65);
+          const drawX = w - drawW + drawW * 0.04 + slideX;
+          const drawY = h - drawH - h * 0.03 + swayY;
+          ctx.drawImage(handImg, drawX, drawY, drawW, drawH);
+        } else {
+          const drawH = h * 0.24;
+          const drawW = drawH * 0.75;
+          const slideX = (1 - state.lanternVis) * (drawW * 0.65);
+          const drawX = w - drawW + drawW * 0.04 + slideX;
+          const drawY = h - drawH - h * 0.03 + swayY;
+          const lx = drawX + drawW * 0.42;
+          const ly = drawY + drawH * 0.56;
+
+          const lanternGlow = ctx.createRadialGradient(lx, ly, 4, lx, ly, drawW * 0.55);
+          lanternGlow.addColorStop(0, 'rgba(255, 236, 165, 0.88)');
+          lanternGlow.addColorStop(0.5, 'rgba(245, 175, 65, 0.34)');
+          lanternGlow.addColorStop(1, 'rgba(245, 175, 65, 0)');
+          ctx.fillStyle = lanternGlow;
+          ctx.beginPath();
+          ctx.arc(lx, ly, drawW * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#4e351e';
+          ctx.fillRect(lx - 13, ly - 20, 26, 6);
+          ctx.fillStyle = '#ffe294';
+          ctx.fillRect(lx - 10, ly - 14, 20, 24);
+          ctx.fillStyle = '#4e351e';
+          ctx.fillRect(lx - 13, ly + 10, 26, 6);
+
+          ctx.fillStyle = '#f2cfb0';
+          ctx.beginPath();
+          ctx.ellipse(drawX + drawW * 0.62, drawY + drawH * 0.26, 16, 10, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#5f4632';
+          ctx.fillRect(drawX + drawW * 0.72, drawY + drawH * 0.17, drawW * 0.36, drawH * 0.18);
+        }
+        ctx.restore();
+      }
+
+      function renderMainScene(w, h) {
+        const px = state.cameraX * w * PARALLAX_FACTOR;
+
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.zone === 'STREET_MAIN') {
+          const bg = Assets.get('BG-02');
+          if (bg) {
+            drawImageCover(ctx, bg, -w * 0.08 - px, -h * 0.02, w * 1.16, h * 1.04);
+          } else {
+            const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+            sky.addColorStop(0, '#85b3cb');
+            sky.addColorStop(0.65, '#f2d39b');
+            sky.addColorStop(1, '#f8e6bd');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#b99b76';
+            ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+            ctx.fillStyle = '#735437';
+            ctx.fillRect(-w * 0.05 - px, h * 0.24, w * 0.34, h * 0.42);
+            ctx.fillStyle = '#5a3f27';
+            ctx.fillRect(w * 0.68 - px, h * 0.20, w * 0.38, h * 0.46);
+
+            for (let i = 0; i < 8; i++) {
+              const cx = w * (0.12 + i * 0.085) - px;
+              const cy = h * (0.64 + (i % 2) * 0.04);
+              ctx.fillStyle = i % 2 ? '#59422f' : '#7a5c41';
+              ctx.beginPath();
+              ctx.arc(cx, cy, w * 0.018, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillRect(cx - w * 0.018, cy + h * 0.02, w * 0.036, h * 0.16);
+              if (i % 2 === 0) {
+                drawCompleteTaegeukgi(ctx, cx + w * 0.01, cy - h * 0.08, w * 0.05, h * 0.055);
+              }
+            }
+          }
+
+          // CHR-05 미적용 · 왼쪽 첫 번째와 두 번째 건물 사이 골목 입구에 진입 링 배치
+          drawEntryRing(0.255, 0.62, w, h);
+        } else if (state.zone === 'ALLEY_EXTERIOR') {
+          const bg = Assets.get('BG-C1-01');
+          if (bg) {
+            drawImageCover(ctx, bg, -w * 0.08 - px, -h * 0.02, w * 1.16, h * 1.04);
+          } else {
+            const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+            sky.addColorStop(0, '#8db4c9');
+            sky.addColorStop(1, '#f4d9a3');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#bfa17c';
+            ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+            ctx.fillStyle = '#9c866d';
+            ctx.fillRect(w * 0.01 - px, h * 0.26, w * 0.34, h * 0.54);
+            ctx.fillStyle = '#efe4cc';
+            ctx.fillRect(w * 0.065 - px, h * 0.36, w * 0.10, h * 0.28);
+
+            ctx.fillStyle = '#533923';
+            ctx.fillRect(w * 0.265 - px, h * 0.04, w * 0.055, h * 0.88);
+            ctx.fillStyle = '#e5d8be';
+            ctx.fillRect(w * 0.272 - px, h * 0.40, w * 0.045, h * 0.18);
+
+            ctx.fillStyle = '#7d5633';
+            ctx.fillRect(w * 0.42 - px, h * 0.74, w * 0.10, h * 0.14);
+            ctx.fillStyle = '#f6f0e2';
+            ctx.fillRect(w * 0.48 - px, h * 0.74, w * 0.035, h * 0.07);
+
+            ctx.fillStyle = '#6c4b31';
+            ctx.fillRect(w * 0.67 - px, h * 0.18, w * 0.34, h * 0.64);
+            ctx.fillStyle = '#f3e5c8';
+            ctx.fillRect(w * 0.71 - px, h * 0.22, w * 0.24, h * 0.09);
+            ctx.strokeStyle = '#472f1a';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(w * 0.71 - px, h * 0.22, w * 0.24, h * 0.09);
+            ctx.fillStyle = '#362212';
+            ctx.font = `700 ${Math.round(w * 0.024)}px "Gowun Batang", serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('빛나라 사진관', w * 0.83 - px, h * 0.28);
+
+            if (!state.puzzles.taegeukSolved) {
+              ctx.fillStyle = '#4a311e';
+              ctx.fillRect(w * 0.74 - px, h * 0.36, w * 0.14, h * 0.44);
+              ctx.strokeStyle = '#8b6543';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(w * 0.755 - px, h * 0.40, w * 0.11, h * 0.18);
+            }
+
+            ctx.fillStyle = '#5a381d';
+            ctx.fillRect(w * 0.895 - px, h * 0.45, w * 0.065, h * 0.11);
+            drawTaegeukSymbol(ctx, w * 0.927 - px, h * 0.505, w * 0.015);
+          }
+
+          if (state.puzzles.taegeukSolved) {
+            const doorPt = worldToScreen(bg ? 0.86 : 0.81, bg ? 0.62 : 0.56, w, h);
+            ctx.save();
+            const spill = ctx.createRadialGradient(doorPt.x, doorPt.y, w * 0.02, doorPt.x, doorPt.y, w * 0.22);
+            spill.addColorStop(0, 'rgba(255, 232, 155, 0.78)');
+            spill.addColorStop(0.45, 'rgba(245, 182, 72, 0.36)');
+            spill.addColorStop(1, 'rgba(245, 182, 72, 0)');
+            ctx.fillStyle = spill;
+            ctx.beginPath();
+            ctx.arc(doorPt.x, doorPt.y, w * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            drawEntryRing(bg ? 0.86 : 0.81, bg ? 0.62 : 0.56, w, h);
+          } else {
+            const lockPt = worldToScreen(bg ? 0.73 : 0.91, bg ? 0.57 : 0.51, w, h);
+            drawSparkle(lockPt.x, lockPt.y, state.clues.arc02 ? 1.25 : 0.75);
+          }
+
+          const c1Pt = worldToScreen(0.115, 0.51, w, h);
+          if (state.revealed.arc01 && !state.clues.arc01) {
+            drawFloatingPhotoIcon(c1Pt.x, c1Pt.y);
+          } else if (!state.clues.arc01) {
+            drawSparkle(c1Pt.x, c1Pt.y, 0.9);
+          }
+
+          const c2Pt = worldToScreen(0.295, 0.49, w, h);
+          if (state.revealed.arc02 && !state.clues.arc02) {
+            drawFloatingPhotoIcon(c2Pt.x, c2Pt.y);
+          } else if (!state.clues.arc02) {
+            drawSparkle(c2Pt.x, c2Pt.y, 0.9);
+          }
+        } else if (state.zone === 'STUDIO_HALL') {
+          const bg = Assets.get('BG-C1-02');
+          if (bg) {
+            drawImageCover(ctx, bg, -w * 0.08 - px, -h * 0.02, w * 1.16, h * 1.04);
+          } else {
+            const wall = ctx.createLinearGradient(0, 0, 0, h);
+            wall.addColorStop(0, '#5a3f28');
+            wall.addColorStop(0.7, '#3f2a19');
+            wall.addColorStop(1, '#2a1b10');
+            ctx.fillStyle = wall;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#6c1c1c';
+            ctx.fillRect(w * 0.02 - px, h * 0.16, w * 0.18, h * 0.72);
+            ctx.strokeStyle = '#99332b';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 4; i++) {
+              ctx.beginPath();
+              ctx.moveTo(w * (0.05 + i * 0.04) - px, h * 0.16);
+              ctx.lineTo(w * (0.05 + i * 0.04) - px, h * 0.88);
+              ctx.stroke();
+            }
+
+            ctx.fillStyle = '#332215';
+            ctx.fillRect(w * 0.25 - px, h * 0.45, w * 0.08, h * 0.11);
+            ctx.strokeStyle = '#3d2817';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.29 - px, h * 0.56); ctx.lineTo(w * 0.25 - px, h * 0.86);
+            ctx.moveTo(w * 0.29 - px, h * 0.56); ctx.lineTo(w * 0.33 - px, h * 0.86);
+            ctx.stroke();
+
+            ctx.fillStyle = '#4e3119';
+            ctx.fillRect(w * 0.38 - px, h * 0.20, w * 0.24, h * 0.32);
+            ctx.fillStyle = '#24180f';
+            ctx.fillRect(w * 0.40 - px, h * 0.23, w * 0.20, h * 0.26);
+
+            ctx.fillStyle = '#5a3a20';
+            ctx.fillRect(w * 0.71 - px, h * 0.58, w * 0.22, h * 0.30);
+            ctx.fillStyle = '#7c4c26';
+            ctx.fillRect(w * 0.75 - px, h * 0.45, w * 0.14, h * 0.14);
+            ctx.fillStyle = '#f2e6cf';
+            ctx.fillRect(w * 0.78 - px, h * 0.22, w * 0.09, h * 0.16);
+          }
+
+          const framePt = worldToScreen(bg ? 0.52 : 0.50, 0.36, w, h);
+          if (countClues() === 3 && !state.puzzles.pho01Restored) {
+            drawSparkle(framePt.x, framePt.y, 1.55);
+          } else if (state.puzzles.pho01Restored) {
+            drawSparkle(framePt.x, framePt.y, 1.1);
+          }
+
+          if (!state.puzzles.darkroomDone) {
+            drawEntryRing(bg ? 0.21 : 0.12, bg ? 0.75 : 0.54, w, h);
+          }
+          if (state.puzzles.darkroomDone && !state.clues.arc03) {
+            const radPt = worldToScreen(bg ? 0.915 : 0.82, bg ? 0.64 : 0.52, w, h);
+            drawSparkle(radPt.x, radPt.y, 1.35);
+          }
+        } else if (state.zone === 'DARKROOM') {
+          const bg = Assets.get('BG-C1-03');
+          if (bg) {
+            drawImageCover(ctx, bg, -w * 0.08 - px, -h * 0.02, w * 1.16, h * 1.04);
+          } else {
+            const dr = ctx.createRadialGradient(w * 0.5, h * 0.15, 16, w * 0.5, h * 0.5, w * 0.75);
+            dr.addColorStop(0, '#6e1616');
+            dr.addColorStop(0.5, '#2b0909');
+            dr.addColorStop(1, '#120404');
+            ctx.fillStyle = dr;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#ff4b4b';
+            ctx.beginPath();
+            ctx.arc(w * 0.5 - px, h * 0.14, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#3c1e16';
+            ctx.fillRect(w * 0.16 - px, h * 0.64, w * 0.68, h * 0.32);
+            ctx.fillStyle = '#572424';
+            ctx.fillRect(w * 0.28 - px, h * 0.68, w * 0.44, h * 0.22);
+            ctx.fillStyle = state.puzzles.darkroomDone ? '#e7c38f' : '#f0e2d6';
+            ctx.fillRect(w * 0.36 - px, h * 0.72, w * 0.28, h * 0.14);
+          }
+
+          const trayPt = worldToScreen(0.50, 0.76, w, h);
+          drawSparkle(trayPt.x, trayPt.y, state.puzzles.darkroomDone ? 0.8 : 1.35);
+        }
+
+        ctx.save();
+        state.dustMotes.forEach((m) => {
+          ctx.fillStyle = `rgba(255, 236, 185, ${m.a})`;
+          ctx.beginPath();
+          ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        state.ripples.forEach((rp) => {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 228, 148, ${rp.alpha})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        drawButterfly(w, h);
+        drawLanternAndHand(w, h);
+      }
+
+      /* =====================================================================
+       * 15. 순수 터치 입력 엔진 (좌우 스와이프 시차, 구역 탭, 등불 1.5초 유지)
+       * ===================================================================== */
+      function handleSceneTap(sx, sy) {
+        const { wx, wy } = screenToWorld(sx, sy);
+        state.ripples.push({ x: sx, y: sy, r: 8, alpha: 0.9 });
+
+        if (state.zone === 'STREET_MAIN') {
+          if (wx >= 0.17 && wx <= 0.35 && wy >= 0.35 && wy <= 0.88) {
+            enterZone('ALLEY_EXTERIOR');
+          } else if (wy >= 0.42 && wy <= 0.90) {
+            say([{ speaker: '루', text: '사람들이 모두 태극기를 흔들며 기뻐하고 있어…… 1945년 8월 15일이야.' }]);
+          }
+          return;
+        }
+
+        if (state.zone === 'ALLEY_EXTERIOR') {
+          if (wx >= 0.58 && wy >= 0.16 && wy <= 0.92) {
+            if (state.puzzles.taegeukSolved) {
+              enterZone('STUDIO_HALL');
+            } else {
+              openTaegeukModal();
+            }
+            return;
+          }
+
+          if (wx >= -0.07 && wx <= 0.235 && wy >= 0.28 && wy <= 0.76) {
+            if (state.revealed.arc01) {
+              if (!state.clues.arc01 && !state.lanternActive) {
+                say([{ speaker: '루', text: '어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.' }]);
+                return;
+              }
+              openArchiveModal('ARC-C1-01', () => {
+                if (!state.clues.arc01) {
+                  state.clues.arc01 = true;
+                  updateHUD();
+                  updateButterflyTarget();
+                  say([
+                    { speaker: '미지의 목소리', text: '드디어…… 아버지가 돌아오시는 날이었어.', echo: true },
+                    { speaker: '루', text: '진짜 사진이야…… 다들 정말 기뻐 보여.' }
+                  ]);
+                }
+              });
+            } else {
+              say([{ speaker: '루', text: '오래된 벽보가 희미하게 바래 있어……' }]);
+            }
+            return;
+          }
+
+          if (wx > 0.235 && wx <= 0.40 && wy >= 0.28 && wy <= 0.72) {
+            if (state.revealed.arc02) {
+              if (!state.clues.arc02 && !state.lanternActive) {
+                say([{ speaker: '루', text: '어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.' }]);
+                return;
+              }
+              openArchiveModal('ARC-C1-02', () => {
+                if (!state.clues.arc02) {
+                  state.clues.arc02 = true;
+                  updateHUD();
+                  updateButterflyTarget();
+                  say([
+                    { speaker: '미지의 목소리', text: '숨겨 두었던 태극기를 꺼내 들었지. 우리 말과 이름을 되찾은 날이야.', echo: true },
+                    { speaker: '루', text: '태극기 무늬가…… 아주 선명하게 보여.' }
+                  ]);
+                }
+              });
+            } else {
+              say([{ speaker: '루', text: '전봇대에 찢어진 벽보가 붙어 있어.' }]);
+            }
+            return;
+          }
+
+          if (wx > 0.40 && wx < 0.58 && wy >= 0.65 && wy <= 0.96) {
+            say([{ speaker: '루', text: '나무 상자 안에 접힌 흰 천과 붓이 놓여 있어.' }]);
+          }
+          return;
+        }
+
+        if (state.zone === 'STUDIO_HALL') {
+          const hasStudioBg = Boolean(Assets.get('BG-C1-02'));
+          // BG-C1-02 기준: 왼쪽 끝 카메라(wx < 0.13, wy >= 0.44), 붉은 커튼/암실 문(wx 0.13~0.31)
+          if (hasStudioBg && wx < 0.13 && wy >= 0.44 && wy <= 0.94) {
+            say([{ speaker: '루', text: '아주 오래된 주름상자 카메라야. 그날의 웃음들을 담아냈겠지.' }]);
+            return;
+          }
+          if (wx <= (hasStudioBg ? 0.31 : 0.24) && wy >= 0.12 && wy <= 0.92) {
+            enterZone('DARKROOM');
+            return;
+          }
+
+          if (wx >= 0.66 && wy >= 0.18 && wy <= 0.95) {
+            if (!state.puzzles.darkroomDone) {
+              say([{ speaker: '루', text: '낡은 진공관 라디오야. 아직은 아무 소리도 나지 않아.' }]);
+            } else if (!state.clues.arc03 && !state.lanternActive) {
+              say([{ speaker: '루', text: '어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.' }]);
+            } else {
+              openRadioModal();
+            }
+            return;
+          }
+
+          if (wx >= 0.32 && wx <= 0.65 && wy >= 0.14 && wy <= 0.62) {
+            if (state.puzzles.pho01Restored) {
+              openAlbumModal(false);
+            } else if (countClues() === 3) {
+              openRestoreModal();
+            } else {
+              say([{ speaker: '루', text: `커다란 빈 액자야. 기억의 사진이 더 모이면 채워질 것 같아. (${countClues()}/3)` }]);
+            }
+            return;
+          }
+
+          if (!hasStudioBg && wx > 0.24 && wx < 0.36 && wy >= 0.40 && wy <= 0.88) {
+            say([{ speaker: '루', text: '아주 오래된 주름상자 카메라야. 그날의 웃음들을 담아냈겠지.' }]);
+          }
+          return;
+        }
+
+        if (state.zone === 'DARKROOM') {
+          if (wx >= 0.18 && wx <= 0.84 && wy >= 0.52 && wy <= 0.95) {
+            openDarkroomModal();
+          } else {
+            say([{ speaker: '루', text: '붉은 암실등 아래 현상액 쟁반이 놓여 있어.' }]);
+          }
+        }
+      }
+
+      function updateLanternHold(dt) {
+        if (!state.lanternActive || !state.pointer.isDown || state.activeModal || state.zone !== 'ALLEY_EXTERIOR') {
+          state.lanternHold.progress = Math.max(0, state.lanternHold.progress - dt * 2.2);
+          return;
+        }
+        const { wx, wy } = screenToWorld(state.pointer.x, state.pointer.y);
+
+        let target = null;
+        if (!state.revealed.arc01 && wx >= -0.07 && wx <= 0.235 && wy >= 0.28 && wy <= 0.76) {
+          target = 'arc01';
+        } else if (!state.revealed.arc02 && wx > 0.235 && wx <= 0.40 && wy >= 0.28 && wy <= 0.72) {
+          target = 'arc02';
+        }
+
+        if (target && state.lanternHold.target === target) {
+          state.lanternHold.progress = Math.min(1, state.lanternHold.progress + dt / 1.5);
+          if (state.lanternHold.progress >= 1) {
+            state.revealed[target] = true;
+            state.lanternHold.progress = 0;
+            state.lanternHold.target = null;
+            Sound.harpChime();
+            state.ripples.push({ x: state.pointer.x, y: state.pointer.y, r: 12, alpha: 1 });
+          }
+        } else if (target) {
+          state.lanternHold.target = target;
+          state.lanternHold.progress = 0.04;
+        } else {
+          state.lanternHold.target = null;
+          state.lanternHold.progress = Math.max(0, state.lanternHold.progress - dt * 2.5);
+        }
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.started || state.activeModal || state.transitioning) return;
+        Sound.ensure();
+        const pt = getCanvasPoint(e);
+        state.pointer.isDown = true;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.downX = pt.x;
+        state.pointer.downY = pt.y;
+        state.pointer.movedDist = 0;
+        state.pointer.startCamX = state.targetCameraX;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointer.isDown) return;
+        const pt = getCanvasPoint(e);
+        const dx = pt.x - state.pointer.downX;
+        const dy = pt.y - state.pointer.downY;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.movedDist = Math.max(state.pointer.movedDist, Math.hypot(dx, dy));
+
+        if (!state.lanternActive && !state.activeModal) {
+          const rect = canvas.getBoundingClientRect();
+          const deltaCam = -(dx / Math.max(1, rect.width)) * 2.2;
+          state.targetCameraX = Math.max(-1, Math.min(1, state.pointer.startCamX + deltaCam));
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!state.pointer.isDown) return;
+        const pt = getCanvasPoint(e);
+        const moved = state.pointer.movedDist;
+        state.pointer.isDown = false;
+
+        if (!state.activeModal && !state.transitioning && moved < 20) {
+          handleSceneTap(pt.x, pt.y);
+        }
+      });
+
+      /* =====================================================================
+       * 16. UI 버튼 바인딩 & 리사이즈 & 메인 루프
+       * ===================================================================== */
+      function refreshOpenViews() {
+        if (state.activeModal === 'ARCHIVE') renderArchiveModalCanvas();
+        if (state.activeModal === 'TAEGEUK') {
+          renderTrigramMapGrid();
+          renderTaegeukBoard();
+        }
+        if (state.activeModal === 'DARKROOM') drawDarkroomBaseCanvases();
+        if (state.activeModal === 'RADIO') renderRadioCanvas();
+        if (state.activeModal === 'RESTORE') renderRestoreModal();
+        if (state.activeModal === 'ALBUM') renderAlbumModal();
+      }
+
+      btnLantern.addEventListener('click', () => {
+        state.lanternActive = !state.lanternActive;
+        Sound.lanternToggle(state.lanternActive);
+        updateHUD();
+      });
+
+      btnBackZone.addEventListener('click', goBackZone);
+      btnAlleyEnterStudio.addEventListener('click', () => {
+        if (state.zone === 'ALLEY_EXTERIOR' && state.puzzles.taegeukSolved) {
+          enterZone('STUDIO_HALL');
+        }
+      });
+
+      const openFilePicker = () => fileInputAssets.click();
+      document.getElementById('btn-title-assets').addEventListener('click', openFilePicker);
+      document.getElementById('btn-hud-assets').addEventListener('click', openFilePicker);
+      fileInputAssets.addEventListener('change', (e) => {
+        Assets.loadFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-start').addEventListener('click', () => {
+        Sound.ensure();
+        if (window.BgmManager) BgmManager.play('BGM-02');
+        state.started = true;
+        titleScreen.classList.add('hidden');
+        hudEl.classList.add('visible');
+        albumWrapEl.classList.add('visible');
+        updateButterflyTarget();
+        updateHUD();
+        say([
+          { speaker: '미지의 목소리', text: '그 사진을…… 찾아줘.', echo: true },
+          { speaker: '루', text: '종이 나비가 왼쪽 골목으로 날아가고 있어. 따라가 보자!' }
+        ]);
+      });
+
+      function resizeAllCanvases() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(320, Math.round(rect.width * dpr));
+        canvas.height = Math.max(180, Math.round(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        outroSnowCanvas.width = Math.max(320, Math.round(rect.width));
+        outroSnowCanvas.height = Math.max(180, Math.round(rect.height));
+
+        if (state.activeModal === 'TAEGEUK') renderTaegeukBoard();
+      }
+
+      let lastTs = performance.now();
+      function gameLoop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.time += dt;
+
+        state.cameraX += (state.targetCameraX - state.cameraX) * Math.min(1, dt * 7.5);
+        const targetLanternVis = state.lanternActive && !state.activeModal ? 1 : 0;
+        state.lanternVis += (targetLanternVis - state.lanternVis) * Math.min(1, dt * 10);
+
+        state.butterfly.x += (state.butterfly.tx - state.butterfly.x) * Math.min(1, dt * 2.2);
+        state.butterfly.y += (state.butterfly.ty - state.butterfly.y) * Math.min(1, dt * 2.2);
+
+        state.dustMotes.forEach((m) => {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+          if (m.x < -0.02) m.x = 1.02;
+          if (m.x > 1.02) m.x = -0.02;
+        });
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          state.ripples[i].r += dt * 115;
+          state.ripples[i].alpha -= dt * 1.9;
+          if (state.ripples[i].alpha <= 0) state.ripples.splice(i, 1);
+        }
+
+        updateLanternHold(dt);
+
+        const rect = stageWrap.getBoundingClientRect();
+        ctx.save();
+        renderMainScene(rect.width, rect.height);
+        ctx.restore();
+
+        if (state.outroRunning) {
+          const sg = outroSnowCanvas.getContext('2d');
+          const sw = outroSnowCanvas.width;
+          const sh = outroSnowCanvas.height;
+          sg.clearRect(0, 0, sw, sh);
+          sg.fillStyle = 'rgba(235, 245, 255, 0.78)';
+          snowFlakes.forEach((f) => {
+            f.y += f.vy * dt;
+            f.x += f.vx * dt;
+            if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+            if (f.x < 0) f.x = 1;
+            if (f.x > 1) f.x = 0;
+            sg.beginPath();
+            sg.arc(f.x * sw, f.y * sh, f.r, 0, Math.PI * 2);
+            sg.fill();
+          });
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      /* =====================================================================
+       * 17. 초기화 & 시작
+       * ===================================================================== */
+      window.addEventListener('resize', resizeAllCanvases);
+      window.addEventListener('orientationchange', () => setTimeout(resizeAllCanvases, 200));
+
+      loadSavedTaegeukLayout();
+      resizeAllCanvases();
+      Assets.tryAutoloadSameFolder();
+      updateHUD();
+      lastTs = performance.now();
+      requestAnimationFrame(gameLoop);
+    })();
+  </script>
+  <script src="./assets/common/bgm_manager.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>기억의 방 — CHAPTER 02: 1950년, 오래된 기차역</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0c121c;
+      font-family: 'Gowun Batang', 'Noto Serif KR', serif;
+      color: #f8f4ea;
+    }
+
+    .font-hand {
+      font-family: 'Nanum Pen Script', 'Gowun Batang', cursive;
+    }
+
+    #stage-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #182234 0%, #090d14 100%);
+    }
+
+    #game-frame {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      overflow: hidden;
+      border-radius: 10px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78);
+      background: #141d2b;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hud-btn {
+      background: rgba(16, 24, 38, 0.62);
+      border: 1px solid rgba(255, 232, 185, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fdf6e3;
+      border-radius: 9999px;
+      transition: transform 0.16s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(28, 40, 62, 0.8);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active {
+      background: rgba(245, 179, 66, 0.32);
+      border-color: rgba(255, 224, 130, 0.9);
+      box-shadow: 0 0 20px rgba(255, 196, 86, 0.55);
+      color: #fff8db;
+    }
+
+    .subtitle-text {
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 18px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      position: relative;
+      border-radius: 6px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    .poster-card:active {
+      cursor: grabbing;
+    }
+
+    .poster-card.selected {
+      box-shadow: 0 0 0 3px #fbbf24, 0 0 22px rgba(251, 191, 36, 0.7);
+      transform: scale(1.03);
+    }
+
+    .poster-card.matched {
+      box-shadow: 0 0 0 3px #fde68a, 0 0 28px rgba(253, 224, 71, 0.9);
+    }
+
+    @keyframes pulseGlow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      }
+
+      50% {
+        box-shadow: 0 0 24px rgba(251, 191, 36, 0.85);
+      }
+    }
+
+    .glow-pulse {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+
+    /* Custom scrollbar for album modal */
+    .soft-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .soft-scroll::-webkit-scrollbar-thumb {
+      background: rgba(217, 180, 120, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="stage-wrap">
+    <div id="game-frame">
+      <!-- 메인 2D 회화풍 게임 캔버스 -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 상단 HUD -->
+      <div id="hud-layer" class="absolute inset-0 pointer-events-none z-20 opacity-0 transition-opacity duration-500">
+        <!-- 좌상단: 앨범 + 에셋 로더 -->
+        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 pointer-events-auto">
+          <button id="btn-album"
+            class="hud-btn px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+            <span>📖</span>
+            <span>앨범</span>
+            <span id="album-badge" class="hidden w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]"></span>
+          </button>
+          <button id="btn-assets-hud"
+            class="hud-btn px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm">
+            <span>🖼️</span>
+            <span class="hidden sm:inline">에셋</span>
+          </button>
+          <a href="./index.html"
+            class="hud-btn px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm"
+            title="기억의 방 메인 목록으로">
+            <span>🏠</span>
+            <span class="hidden sm:inline">목록</span>
+          </a>
+        </div>
+
+        <!-- 우상단: 등불 토글 + 단서 슬롯 + 음소거 -->
+        <div class="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2 pointer-events-auto">
+          <button id="btn-lantern"
+            class="hud-btn px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+            <span>🏮</span>
+            <span>등불</span>
+          </button>
+          <div id="clue-pill"
+            class="hud-btn px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm pointer-events-none">
+            <span>📷</span>
+            <span id="clue-count">단서 0/3</span>
+          </div>
+          <button id="btn-mute" class="hud-btn w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-sm"
+            title="소리 켜기/끄기">
+            🔊
+          </button>
+        </div>
+
+        <!-- 좌하단: 이전 구역 복귀 버튼 (필요 시만 표시) -->
+        <button id="btn-back"
+          class="hidden absolute bottom-4 left-4 hud-btn w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center text-lg sm:text-xl pointer-events-auto">
+          ←
+        </button>
+      </div>
+
+      <!-- 하단 중앙 자막 레이어 (최소화된 배경, 고대비 그림자) -->
+      <div id="subtitle-layer"
+        class="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 w-[86%] max-w-2xl text-center pointer-events-none z-50 transition-opacity duration-300 opacity-0">
+        <div id="subtitle-speaker"
+          class="text-xs sm:text-sm text-amber-200/95 tracking-widest mb-1 subtitle-text font-semibold"></div>
+        <div id="subtitle-text"
+          class="text-sm sm:text-lg md:text-xl text-white leading-relaxed subtitle-text font-medium"></div>
+      </div>
+
+      <!-- 다중 에셋 파일 입력 (숨김) -->
+      <input id="asset-file-input" type="file" multiple accept="image/*" class="hidden" />
+
+      <!-- 타이틀 오버레이 -->
+      <div id="title-overlay"
+        class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#0d1626]/90 via-[#152238]/85 to-[#0b111d]/95 text-center p-6 transition-opacity duration-700">
+        <div class="text-amber-200/80 text-xs sm:text-sm tracking-[0.35em] mb-2">CHAPTER 02 · THE SECOND MEMORY</div>
+        <h1
+          class="text-2xl sm:text-4xl md:text-5xl font-bold text-amber-50 tracking-wide mb-2 drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
+          1950년, 오래된 기차역
+        </h1>
+        <p class="text-sm sm:text-lg text-slate-200/90 italic mb-7">
+          헤어짐 속에서도 놓지 않은 손
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-start"
+            class="px-7 py-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-bold text-sm sm:text-base shadow-[0_8px_28px_rgba(245,158,11,0.45)] hover:brightness-110 active:scale-95 transition">
+            기억 속으로 들어가기
+          </button>
+          <button id="btn-assets-title" class="hud-btn px-5 py-3 text-xs sm:text-sm flex items-center gap-2">
+            <span>🖼️</span>
+            <span>에셋 일괄 불러오기</span>
+          </button>
+        </div>
+        <div id="asset-status-title" class="mt-4 text-xs text-amber-200/80 min-h-[18px]"></div>
+        <a href="./index.html"
+          class="mt-4 text-xs text-amber-200/75 hover:text-amber-100 underline underline-offset-4 transition">
+          ← 전체 챕터 목록으로 돌아가기
+        </a>
+      </div>
+
+      <!-- 모달 1: 실제 역사 아카이브 사진 뷰어 -->
+      <div id="modal-archive" class="modal-backdrop">
+        <div class="relative w-[88%] max-w-2xl flex flex-col items-center">
+          <button id="btn-close-archive"
+            class="absolute -top-3 -right-2 z-20 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
+          <div id="archive-frame-box"
+            class="relative w-full aspect-[4/3] rounded-lg overflow-hidden shadow-2xl bg-[#efe4ce] flex items-center justify-center p-4 sm:p-6">
+            <canvas id="archive-canvas" class="w-full h-full rounded shadow-inner"></canvas>
+            <img id="archive-frame-overlay"
+              class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none" alt="frame" />
+            <div id="archive-stamp"
+              class="absolute bottom-5 left-6 sm:bottom-7 sm:left-8 text-xs sm:text-sm font-bold tracking-widest text-amber-950/80 bg-[#f6ecd6]/85 px-2.5 py-0.5 rounded shadow">
+            </div>
+          </div>
+          <div id="archive-caption" class="mt-3 text-center text-sm sm:text-base text-amber-100 subtitle-text"></div>
+        </div>
+      </div>
+
+      <!-- 모달 2: C2-S04 열차 안내판 퍼즐 & 열린 분실물 보관함 -->
+      <div id="modal-train-board" class="modal-backdrop">
+        <div class="relative w-[90%] max-w-2xl">
+          <button id="btn-close-board"
+            class="absolute -top-3 -right-2 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
+
+          <!-- 단계 A: 열차 안내판 -->
+          <div id="board-puzzle-view"
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-2xl border-2 border-amber-200/30 bg-[#1e2c26]">
+            <canvas id="board-bg-canvas" class="absolute inset-0 w-full h-full"></canvas>
+            <!-- 3개 인터랙티브 슬롯 (텍스트 힌트 없음) -->
+            <div class="absolute inset-0 flex items-center justify-around px-[6%] py-[14%] gap-3 sm:gap-5">
+              <!-- 슬롯 1: 행선지 -->
+              <button id="slot-dest"
+                class="w-[33%] h-[46%] rounded-lg bg-[#15211c]/85 border-2 border-amber-200/45 shadow-inner flex flex-col items-center justify-center hover:border-amber-300 active:scale-95 transition">
+                <span id="slot-dest-text"
+                  class="text-2xl sm:text-4xl font-bold text-amber-100 tracking-widest">서울</span>
+              </button>
+              <!-- 슬롯 2: 승강장 번호 -->
+              <button id="slot-plat"
+                class="w-[24%] h-[46%] rounded-lg bg-[#15211c]/85 border-2 border-amber-200/45 shadow-inner flex flex-col items-center justify-center hover:border-amber-300 active:scale-95 transition">
+                <span id="slot-plat-text" class="text-3xl sm:text-5xl font-bold text-amber-200">1</span>
+              </button>
+              <!-- 슬롯 3: 출발 시각 시계 -->
+              <div id="slot-clock-wrap" class="w-[32%] aspect-square relative rounded-full cursor-pointer">
+                <canvas id="clock-canvas" class="w-full h-full"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 단계 B: 열린 분실물 보관함 & 약속의 편지 -->
+          <div id="locker-open-view"
+            class="hidden relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-2xl border-2 border-amber-300/50 bg-[#231b15]">
+            <canvas id="locker-bg-canvas" class="absolute inset-0 w-full h-full"></canvas>
+            <!-- 접힌 편지 클릭 영역 -->
+            <button id="btn-read-letter"
+              class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-5 py-3 rounded-lg bg-amber-100/90 text-amber-950 border-2 border-amber-700/40 shadow-xl glow-pulse hover:scale-105 active:scale-95 transition">
+              <span class="text-2xl sm:text-3xl">✉️</span>
+            </button>
+            <!-- 펼쳐진 손글씨 편지 카드 -->
+            <div id="letter-paper"
+              class="hidden absolute inset-6 sm:inset-10 rounded-lg bg-[#f5e8cc] text-[#3a2818] p-5 sm:p-8 shadow-2xl border border-amber-900/25 flex flex-col justify-between">
+              <div class="flex justify-between items-start border-b border-amber-900/20 pb-2">
+                <span class="text-xs sm:text-sm tracking-widest text-amber-900/70">1950. 12.</span>
+                <span class="text-lg">🦋</span>
+              </div>
+              <div class="font-hand text-2xl sm:text-4xl leading-snug sm:leading-normal text-center my-auto px-2">
+                “동생 영희에게 —<br />
+                고향 평양에서 함께 떠난 언니 순자가.<br />
+                부산에서 꼭 다시 만나자.”
+              </div>
+              <div class="flex justify-end">
+                <button id="btn-letter-done"
+                  class="px-4 py-1.5 rounded-full bg-amber-800 text-amber-50 text-xs sm:text-sm font-semibold hover:bg-amber-700">
+                  간직하기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 3: C2-S06 엇갈린 가족의 이름 잇기 (6장 벽보 퍼즐) -->
+      <div id="modal-posters" class="modal-backdrop">
+        <div
+          class="relative w-[94%] max-w-3xl aspect-[16/10] rounded-xl overflow-hidden shadow-2xl border border-amber-200/30 bg-[#3a2a1e] p-3 sm:p-5 flex flex-col">
+          <button id="btn-close-posters"
+            class="absolute top-2.5 right-2.5 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
+          <!-- 벽보 6장 3x2 그리드 -->
+          <div id="poster-grid" class="relative w-full h-full grid grid-cols-3 grid-rows-2 gap-2.5 sm:gap-4 p-1 sm:p-2">
+            <!-- JS에서 6장 동적 생성 -->
+          </div>
+          <!-- 황금빛 실(VFX-C2-THREAD) 드래그 캔버스 -->
+          <canvas id="thread-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+          <!-- 벽보 확대 읽기 팝업 -->
+          <div id="poster-zoom" class="hidden absolute inset-0 z-40 bg-black/70 flex items-center justify-center p-6">
+            <div
+              class="relative max-w-md w-full rounded-lg bg-[#f4e7c8] text-[#2f2014] p-6 shadow-2xl border-2 border-amber-900/30">
+              <div id="poster-zoom-body" class="font-hand text-3xl sm:text-4xl leading-relaxed text-center py-4"></div>
+              <div class="mt-2 flex justify-center">
+                <button id="btn-close-poster-zoom"
+                  class="px-5 py-1.5 rounded-full bg-amber-900 text-amber-50 text-xs sm:text-sm">닫기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 4: C2-S07 PHO-02 복원 클라이맥스 -->
+      <div id="modal-restore" class="modal-backdrop">
+        <div class="relative w-[90%] max-w-2xl flex flex-col items-center">
+          <div id="restore-frame-wrap"
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden border-4 border-amber-200/70 shadow-[0_0_45px_rgba(251,191,36,0.35)] bg-[#1b2434]">
+            <canvas id="restore-canvas" class="w-full h-full"></canvas>
+          </div>
+          <!-- 3개 실제 사진 빛 조각 -->
+          <div id="restore-shards" class="mt-4 flex items-center justify-center gap-3 sm:gap-5">
+            <!-- JS 동적 생성 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 5: 앨범 (실제 사진 단서 & 역사 카드) -->
+      <div id="modal-album" class="modal-backdrop">
+        <div
+          class="relative w-[92%] max-w-3xl max-h-[88%] rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-200/35 bg-[#2a1f18] flex flex-col">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-amber-200/20 bg-[#201711]">
+            <div class="flex items-center gap-2">
+              <span>📖</span>
+              <span class="font-bold text-amber-100 text-sm sm:text-base">기억의 앨범 · CHAPTER 02</span>
+            </div>
+            <button id="btn-close-album" class="hud-btn w-8 h-8 flex items-center justify-center text-sm">✕</button>
+          </div>
+          <div id="album-content" class="p-4 sm:p-6 overflow-y-auto soft-scroll space-y-4">
+            <!-- JS 동적 렌더링 -->
+          </div>
+          <div id="album-footer" class="hidden px-5 py-3 border-t border-amber-200/20 bg-[#201711] flex justify-end">
+            <button id="btn-album-next"
+              class="px-6 py-2 rounded-full bg-amber-400 text-slate-950 font-bold text-sm hover:brightness-110 active:scale-95 transition">
+              다음으로
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- C2-S08 다음 기억(CHAPTER 03) 예고 오버레이 -->
+      <div id="outro-overlay"
+        class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center text-center p-6 bg-gradient-to-b from-[#2b1a12]/80 via-[#5a311a]/75 to-[#1b120d]/90 opacity-0 transition-opacity duration-1000">
+        <div class="text-amber-200/90 text-xs sm:text-sm tracking-[0.35em] mb-3">NEXT MEMORY</div>
+        <h2 class="text-2xl sm:text-4xl font-bold text-amber-50 mb-3 drop-shadow-[0_4px_16px_rgba(0,0,0,0.75)]">
+          1970년대, 작은 공장과 밤의 학교
+        </h2>
+        <p class="text-xs sm:text-base text-amber-100/85 mb-8">
+          기차 바퀴 소리가 재봉틀 소리와 저녁 학교 종소리로 이어집니다…
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a id="btn-next-chapter" href="./ep4_chapter3_1970.html"
+            class="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-bold text-sm shadow-lg hover:brightness-110 active:scale-95 transition">
+            CHAPTER 03으로 이어가기 →
+          </a>
+          <button id="btn-replay"
+            class="hud-btn px-6 py-2.5 rounded-full text-amber-100 font-semibold text-sm shadow-lg hover:brightness-110 active:scale-95 transition">
+            CHAPTER 02 다시 플레이
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+       * 1. Web Audio API 합성 사운드 엔진 (외부 파일 불필요)
+       * ========================================================= */
+      const Sound = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => { });
+          }
+        },
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        },
+        playTone(freq, duration = 0.25, type = 'sine', gainVal = 0.12, delay = 0) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        },
+        playStep() {
+          this.playTone(130, 0.08, 'triangle', 0.08, 0);
+          this.playTone(105, 0.09, 'triangle', 0.06, 0.12);
+        },
+        playClick() {
+          this.playTone(520, 0.07, 'sine', 0.08);
+        },
+        playClack() {
+          this.playTone(210, 0.07, 'square', 0.06);
+          this.playTone(320, 0.05, 'triangle', 0.05, 0.04);
+        },
+        playEchoChime() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => this.playTone(f, 0.55, 'sine', 0.08, i * 0.09));
+        },
+        playHarpGlissando() {
+          const notes = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+          notes.forEach((f, i) => this.playTone(f, 0.7, 'sine', 0.09, i * 0.065));
+        },
+        playTrainWhistle() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [293.66, 349.23, 440].forEach((f) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.linearRampToValueAtTime(f * 0.96, now + 1.4);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.55);
+          });
+        },
+        playPaperRustle() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const bufferSize = this.ctx.sampleRate * 0.35;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1800;
+          const gain = this.ctx.createGain();
+          gain.gain.value = 0.09;
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        },
+        playSewingAndBell() {
+          // 재봉틀 리듬 + 저녁 학교 종소리
+          for (let i = 0; i < 8; i++) {
+            this.playTone(180 + (i % 2) * 35, 0.05, 'square', 0.04, i * 0.11);
+          }
+          const bell = [659.25, 523.25, 587.33, 392.0];
+          bell.forEach((f, i) => this.playTone(f, 0.75, 'sine', 0.09, 0.9 + i * 0.32));
+        }
+      };
+
+      /* =========================================================
+       * 2. 다중 에셋 일괄 로더 & 안전 이미지 처리
+       * ========================================================= */
+      const Assets = {
+        map: {},
+        posterTiles: [],
+        loadedCount: 0,
+
+        normalizeName(filename) {
+          return String(filename)
+            .split('/').pop().split('\\').pop()
+            .replace(/\.[^/.]+$/, '')
+            .toUpperCase()
+            .replace(/[\s\-]+/g, '_');
+        },
+
+        resolveKey(filename) {
+          const n = this.normalizeName(filename);
+          const table = {
+            BG_C2_01: 'BG-C2-01',
+            BG_C2_02: 'BG-C2-02',
+            BG_C2_03_1950: 'BG-C2-03_1950',
+            BG_C2_03_1983: 'BG-C2-03_1983',
+            OBJ_C2_01_BOARD: 'OBJ-C2-01_BOARD',
+            OBJ_C2_01: 'OBJ-C2-01_BOARD',
+            OBJ_C2_02_LOCKER: 'OBJ-C2-02_LOCKER',
+            OBJ_C2_02: 'OBJ-C2-02_LOCKER',
+            OBJ_C2_03_TICKET: 'OBJ-C2-03_TICKET',
+            OBJ_C2_03: 'OBJ-C2-03_TICKET',
+            OBJ_C2_04_POSTERS: 'OBJ-C2-04_POSTERS',
+            OBJ_C2_04: 'OBJ-C2-04_POSTERS',
+            ARC_C2_01: 'ARC-C2-01',
+            ARC_C2_02: 'ARC-C2-02',
+            ARC_C2_03: 'ARC-C2-03',
+            PHO_02: 'PHO-02',
+            CHR_01: 'CHR-01',
+            CHR_01_CLEAR: 'CHR-01_CLEAR',
+            CHR_01_ARM: 'CHR-01_ARM',
+            CHR_02: 'CHR-02',
+            CHR_02_CLEAR: 'CHR-02_CLEAR',
+            CHR_02_ARM: 'CHR-02_ARM',
+            CHR_03: 'CHR-03',
+            CHR_04: 'CHR-04',
+            CHR_SHADOW: 'CHR-SHADOW',
+            UI_ARCH_FRAME: 'UI-ARCH-FRAME',
+            UI_05: 'UI-05'
+          };
+          return table[n] || null;
+        },
+
+        // 투명 여백 타이트 크롭 (손목이 화면 바닥에서 뜨지 않도록)
+        trimTransparentEdges(canvas) {
+          try {
+            const w = canvas.width;
+            const h = canvas.height;
+            const ctx = canvas.getContext('2d');
+            const data = ctx.getImageData(0, 0, w, h).data;
+            let minX = w, minY = h, maxX = 0, maxY = 0;
+            let found = false;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] > 18) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                  found = true;
+                }
+              }
+            }
+            if (!found) return canvas;
+            const cw = Math.max(1, maxX - minX + 1);
+            const ch = Math.max(1, maxY - minY + 1);
+            const out = document.createElement('canvas');
+            out.width = cw;
+            out.height = ch;
+            out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
+            return out;
+          } catch (e) {
+            return canvas;
+          }
+        },
+
+        // 캐릭터 손/팔/나비 외곽선 플러드 필 안전 누끼 + 타이트 크롭
+        processCharacterSprite(img) {
+          try {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+
+            // 이미 투명 픽셀이 충분하면 누끼 생략 후 크롭만 수행
+            let transparentCount = 0;
+            for (let i = 3; i < d.length; i += 4) {
+              if (d[i] < 20) transparentCount++;
+            }
+            if (transparentCount > w * h * 0.08) {
+              return this.trimTransparentEdges(c);
+            }
+
+            // 좌상단/우상단 기준 배경색 추정
+            const bgR = d[0], bgG = d[1], bgB = d[2];
+            const isNearWhite = bgR > 225 && bgG > 225 && bgB > 225;
+            const isNearBlack = bgR < 30 && bgG < 30 && bgB < 30;
+            if (!isNearWhite && !isNearBlack) return img;
+
+            const visited = new Uint8Array(w * h);
+            const stack = [];
+            const pushIfBg = (x, y) => {
+              const idx = y * w + x;
+              if (visited[idx]) return;
+              const p = idx * 4;
+              const dist = Math.abs(d[p] - bgR) + Math.abs(d[p + 1] - bgG) + Math.abs(d[p + 2] - bgB);
+              if (dist < 78) {
+                visited[idx] = 1;
+                stack.push(idx);
+              }
+            };
+            for (let x = 0; x < w; x++) {
+              pushIfBg(x, 0);
+              pushIfBg(x, h - 1);
+            }
+            for (let y = 0; y < h; y++) {
+              pushIfBg(0, y);
+              pushIfBg(w - 1, y);
+            }
+
+            let removed = 0;
+            while (stack.length > 0) {
+              const idx = stack.pop();
+              d[idx * 4 + 3] = 0;
+              removed++;
+              const x = idx % w;
+              const y = (idx / w) | 0;
+              if (x > 0) pushIfBg(x - 1, y);
+              if (x < w - 1) pushIfBg(x + 1, y);
+              if (y > 0) pushIfBg(x, y - 1);
+              if (y < h - 1) pushIfBg(x, y + 1);
+            }
+
+            // 픽셀이 과도하게 지워졌다면 원본 폴백
+            if (removed > w * h * 0.94) return img;
+            ctx.putImageData(imgData, 0, 0);
+            return this.trimTransparentEdges(c);
+          } catch (e) {
+            return img;
+          }
+        },
+
+        // UI-ARCH-FRAME 초록색(#00FF00) 크로마키 중앙 투명화
+        processGreenChromaKey(img) {
+          try {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              if (g > 150 && g > r * 1.35 && g > b * 1.35) {
+                d[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return c.toDataURL('image/png');
+          } catch (e) {
+            return img.src;
+          }
+        },
+
+        // OBJ-C2-04_POSTERS 3x2 격자 자동 6분할 크롭
+        slicePosterSheet(img) {
+          try {
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            const cellW = Math.floor(w / 3);
+            const cellH = Math.floor(h / 2);
+            const tiles = [];
+            for (let r = 0; r < 2; r++) {
+              for (let c = 0; c < 3; c++) {
+                const tc = document.createElement('canvas');
+                tc.width = cellW;
+                tc.height = cellH;
+                const tctx = tc.getContext('2d');
+                tctx.drawImage(img, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
+                tiles.push(tc.toDataURL('image/png'));
+              }
+            }
+            this.posterTiles = tiles;
+          } catch (e) {
+            this.posterTiles = [];
+          }
+        },
+
+        processImage(key, img) {
+          if (key === 'UI-ARCH-FRAME') {
+            this.map[key] = this.processGreenChromaKey(img);
+          } else if (key === 'OBJ-C2-04_POSTERS') {
+            this.map[key] = img;
+            this.slicePosterSheet(img);
+          } else if (key.startsWith('CHR-')) {
+            this.map[key] = this.processCharacterSprite(img);
+          } else {
+            this.map[key] = img;
+          }
+          this.loadedCount = Object.keys(this.map).length;
+          updateAssetStatusUI();
+          if (key.startsWith('BG-C2-') || key === 'OBJ-C2-03_TICKET') {
+            if (typeof updateButterflyTarget === 'function') updateButterflyTarget();
+          }
+        },
+
+        loadFiles(fileList) {
+          Array.from(fileList).forEach((file) => {
+            const key = this.resolveKey(file.name);
+            if (!key) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => this.processImage(key, img);
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        },
+
+        tryAutoloadSameFolder() {
+          const candidates = [
+            './assets/ep3/bg_c2_01.png', './assets/ep3/bg_c2_02.png', './assets/ep3/bg_c2_03_1950.png', './assets/ep3/bg_c2_03_1983.png',
+            './assets/ep3/obj_c2_01_board.png', './assets/ep3/obj_c2_02_locker.png', './assets/ep3/obj_c2_03_ticket.png', './assets/ep3/obj_c2_04_posters.png',
+            './assets/ep3/arc_c2_01.jpg', './assets/ep3/arc_c2_02.jpg', './assets/ep3/arc_c2_03.jpg',
+            './assets/common/pho_02.jpg', './assets/ep3/chr_01_arm.png', './assets/ep3/chr_02_arm.png',
+            './assets/common/chr_01_clear.png', './assets/common/chr_02_clear.png',
+            './assets/common/chr_03.png', './assets/common/chr_04.png', './assets/ep3/chr_shadow.png',
+            './assets/common/ui_arch_frame.jpg', './assets/common/ui_05.jpg'
+          ];
+          candidates.forEach((fname) => {
+            const key = this.resolveKey(fname);
+            if (!key) return;
+            const img = new Image();
+            img.onload = () => {
+              if (!this.map[key]) this.processImage(key, img);
+            };
+            img.onerror = () => { };
+            img.src = fname;
+          });
+        }
+      };
+
+      /* =========================================================
+       * 3. 챕터 2 역사 카드 및 퍼즐 데이터
+       * ========================================================= */
+      const ARCHIVE_DATA = {
+        arc01: {
+          id: 'arc01',
+          assetKey: 'ARC-C2-01',
+          stamp: '1950. 12.',
+          title: '부산행 피난 열차 지붕 위 사람들',
+          caption: '1950~51년 · 부산행 피난 열차',
+          when: '1950년 6월 25일 이후',
+          what: '6·25 전쟁이 일어나자 수많은 사람들이 안전한 남쪽(부산 등)으로 피난을 떠나기 위해 기차 지붕에까지 올라탔습니다.',
+          why: '전쟁이 평범한 사람들의 일상을 얼마나 크게 흔들어 놓았는지 알 수 있습니다.',
+          voice: '“전쟁이 나고, 따뜻한 남쪽으로 떠나기 위해 수많은 사람이 기차에 몸을 실었지.”',
+          luReply: '“기차 지붕 위에까지 사람들이…… 얼마나 급하고 무서웠을까.”'
+        },
+        arc02: {
+          id: 'arc02',
+          assetKey: 'ARC-C2-02',
+          stamp: '1950. 12.',
+          title: '대동강 철교 피난 행렬',
+          caption: '1950년 12월 · 대동강 철교 피난 행렬',
+          when: '1950년 겨울',
+          what: '혹독한 추위 속에서도 가족을 지키기 위해 무너진 철교를 건너며 힘겨운 피난길에 올랐습니다.',
+          why: '수많은 가족이 이 과정에서 흩어졌고, 평화가 얼마나 소중한지 되새기게 합니다.',
+          voice: '“차가운 겨울바람을 뚫고, 그저 가족과 다시 만나겠다는 마음 하나로 강을 건넜단다.”',
+          luReply: '“서로 손을 꼭 붙잡고 있어…… 꼭 다시 만났어야 할 텐데.”'
+        },
+        arc03: {
+          id: 'arc03',
+          assetKey: 'ARC-C2-03',
+          stamp: '1983. 6.',
+          title: '이산가족 찾기 벽보와 팻말',
+          caption: '1983년 6월 · 여의도 광장 이산가족 찾기',
+          when: '1983년',
+          what: '전쟁으로 헤어진 가족을 찾기 위해 전국의 사람들이 광장에 모여 벽보를 붙이고 생방송으로 서로의 이름을 불렀습니다.',
+          why: '남북 분단으로 인한 이산가족의 아픔은 오늘날까지 이어지고 있습니다.',
+          voice: '“전쟁이 멈춘 뒤에도 삼십 년 넘게…… 사람들은 서로의 이름을 부르며 기다렸어.”',
+          luReply: '“벽면이 온통 가족을 찾는 글씨로 가득해…… 30년이 지나도 잊지 않은 거야.”'
+        }
+      };
+
+      const POSTER_CARDS = [
+        { id: 0, text: '평양 출신 언니 순자를 찾습니다\n— 동생 영희', pair: true, color: '#f3e5c3' },
+        { id: 1, text: '함흥에서 헤어진 형 철수야\n대전역에서 기다린다 — 동생 민수', pair: false, color: '#efe2c6' },
+        { id: 2, text: '개성 고향 어머니를 찾습니다\n1950년 겨울 이별 — 딸 옥순', pair: false, color: '#f6ebd2' },
+        { id: 3, text: '인천 부두에서 놓친 동생 길동아\n꼭 연락 다오 — 누나 명자', pair: false, color: '#e9dcc0' },
+        { id: 4, text: '부산에서 헤어진 동생 영희야\n기다리고 있어 — 언니 순자', pair: true, color: '#f4e4bf' },
+        { id: 5, text: '원산에서 떠난 아버지를 찾습니다\n아들 정호가 서울에서', pair: false, color: '#e8e0cf' }
+      ];
+
+      /* =========================================================
+       * 4. 게임 상태 머신
+       * ========================================================= */
+      const state = {
+        started: false,
+        zone: 'HALL', // 'HALL' | 'TICKET_BOOTH' | 'PLATFORM' | 'NOTICE_BOARD'
+        zoneHistory: [],
+        cameraX: 0,
+        targetCameraX: 0,
+        lanternActive: false,
+        lanternVis: 0,
+
+        // 포인터 상태
+        pointer: { x: 0.5, y: 0.5, isDown: false, startX: 0, startY: 0, moved: false },
+
+        // 수집 및 진행도
+        clues: { arc01: false, arc02: false, arc03: false },
+        echoFound: { ticket: false, bundle: false },
+        echoProgress: { ticket: 0, bundle: 0 },
+        puzzles: {
+          boardSolved: false,
+          letterRead: false,
+          noticeRevealed: false,
+          postersSolved: false,
+          pho02Restored: false
+        },
+
+        // 열차 안내판 퍼즐 상태
+        trainBoard: {
+          destIdx: 0, // ['서울', '대전', '부산', '인천'] -> 2 ('부산')
+          platIdx: 0, // [1, 2, 3, 4] -> 2 (3)
+          clockHour: 12 // 1~12 -> 4
+        },
+
+        // PHO-02 복원 조각 상태
+        restoreShards: [false, false, false],
+
+        // 시네마틱 상태
+        cinematic: null, // null | 'ARM_SHADOW' | 'OUTRO'
+        cinematicTimer: 0,
+        armRestored: false,
+
+        // VFX
+        snow: [],
+        echoWaves: [],
+        tapRipples: [],
+        butterfly: { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35, phase: 0 },
+        time: 0,
+        subtitleTimer: null,
+        activeModal: null
+      };
+
+      // 눈발 초기화
+      for (let i = 0; i < 65; i++) {
+        state.snow.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1.2 + Math.random() * 2.4,
+          vy: 0.04 + Math.random() * 0.08,
+          vx: -0.015 + Math.random() * 0.03,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 1950 -> 1983 게시판 알파 마스크 오프스크린 캔버스
+      const noticeMaskCanvas = document.createElement('canvas');
+      noticeMaskCanvas.width = 480;
+      noticeMaskCanvas.height = 270;
+      const noticeMaskCtx = noticeMaskCanvas.getContext('2d');
+      let noticeScratchCount = 0;
+
+      function resetNoticeMask() {
+        noticeMaskCtx.globalCompositeOperation = 'source-over';
+        noticeMaskCtx.clearRect(0, 0, noticeMaskCanvas.width, noticeMaskCanvas.height);
+        noticeScratchCount = 0;
+      }
+
+      /* =========================================================
+       * 5. DOM 요소 참조
+       * ========================================================= */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const hudLayer = document.getElementById('hud-layer');
+      const titleOverlay = document.getElementById('title-overlay');
+      const btnStart = document.getElementById('btn-start');
+      const btnAlbum = document.getElementById('btn-album');
+      const albumBadge = document.getElementById('album-badge');
+      const btnLantern = document.getElementById('btn-lantern');
+      const clueCountEl = document.getElementById('clue-count');
+      const btnBack = document.getElementById('btn-back');
+      const assetInput = document.getElementById('asset-file-input');
+      const subtitleLayer = document.getElementById('subtitle-layer');
+      const subtitleSpeaker = document.getElementById('subtitle-speaker');
+      const subtitleText = document.getElementById('subtitle-text');
+
+      function updateAssetStatusUI() {
+        const el = document.getElementById('asset-status-title');
+        if (el && Assets.loadedCount > 0) {
+          el.textContent = `에셋 ${Assets.loadedCount}개 연결됨`;
+        }
+      }
+
+      function showSubtitle(speaker, text, duration = 4200) {
+        if (state.subtitleTimer) clearTimeout(state.subtitleTimer);
+        subtitleSpeaker.textContent = speaker || '';
+        subtitleText.textContent = text;
+        subtitleLayer.style.opacity = '1';
+        state.subtitleTimer = setTimeout(() => {
+          subtitleLayer.style.opacity = '0';
+        }, duration);
+      }
+
+      function getClueCount() {
+        return (state.clues.arc01 ? 1 : 0) + (state.clues.arc02 ? 1 : 0) + (state.clues.arc03 ? 1 : 0);
+      }
+
+      function updateHUD() {
+        clueCountEl.textContent = `단서 ${getClueCount()}/3`;
+        btnLantern.classList.toggle('active', state.lanternActive);
+        if (state.zone === 'HALL' || state.cinematic) {
+          btnBack.classList.add('hidden');
+        } else {
+          btnBack.classList.remove('hidden');
+        }
+      }
+
+      function moveToZone(newZone, pushHistory = true) {
+        if (pushHistory && state.zone !== newZone) {
+          state.zoneHistory.push(state.zone);
+        }
+        state.zone = newZone;
+        state.cameraX = 0;
+        state.targetCameraX = 0;
+        Sound.playStep();
+        updateHUD();
+        updateButterflyTarget();
+
+        if (newZone === 'TICKET_BOOTH' && !state.echoFound.ticket) {
+          showSubtitle('루', '“창구 선반에 찢어진 기차표가 놓여 있어.”', 4000);
+        } else if (newZone === 'PLATFORM' && !state.echoFound.bundle) {
+          showSubtitle('루', '“벤치 위에 누군가 두고 간 보따리가 있어.”', 4000);
+        } else if (newZone === 'NOTICE_BOARD' && !state.puzzles.noticeRevealed) {
+          showSubtitle('루', '“텅 빈 나무 게시판이야…… 조용한 바람이 지나가고 있어.”', 4000);
+        }
+      }
+
+      function goBackZone() {
+        if (state.zoneHistory.length > 0) {
+          const prev = state.zoneHistory.pop();
+          moveToZone(prev, false);
+        } else {
+          moveToZone('HALL', false);
+        }
+      }
+
+      function updateButterflyTarget() {
+        if (state.zone === 'HALL') {
+          const hasHallBg = Boolean(Assets.map['BG-C2-01']);
+          if (!state.clues.arc01) {
+            state.butterfly.tx = hasHallBg ? 0.51 : 0.50;
+            state.butterfly.ty = hasHallBg ? 0.54 : 0.42; // 중앙 매표소 창구
+          } else if (!state.puzzles.letterRead) {
+            state.butterfly.tx = 0.84;
+            state.butterfly.ty = hasHallBg ? 0.56 : 0.50; // 우측 개찰구 출입구
+          } else if (!state.puzzles.postersSolved) {
+            state.butterfly.tx = hasHallBg ? 0.105 : 0.16;
+            state.butterfly.ty = hasHallBg ? 0.41 : 0.44; // 좌측 기다림의 게시판 중앙
+          } else if (!state.puzzles.pho02Restored) {
+            state.butterfly.tx = 0.50;
+            state.butterfly.ty = 0.30; // 중앙 PHO-02 부유 액자 바로 위
+          } else {
+            state.butterfly.tx = 0.78; state.butterfly.ty = 0.25;
+          }
+        } else if (state.zone === 'TICKET_BOOTH') {
+          const hasTicketBg = Boolean(Assets.map['OBJ-C2-03_TICKET']);
+          state.butterfly.tx = hasTicketBg ? 0.41 : 0.52;
+          state.butterfly.ty = hasTicketBg ? 0.61 : 0.58; // 찢어진 기차표 정중앙 위
+        } else if (state.zone === 'PLATFORM') {
+          const hasPlatBg = Boolean(Assets.map['BG-C2-02']);
+          if (!state.clues.arc02) {
+            state.butterfly.tx = hasPlatBg ? 0.68 : 0.46;
+            state.butterfly.ty = hasPlatBg ? 0.66 : 0.62; // 우측 벤치 위 보따리 바로 위
+          } else if (!state.puzzles.letterRead) {
+            state.butterfly.tx = hasPlatBg ? 0.76 : 0.78;
+            state.butterfly.ty = 0.46; // 열차 시간 안내판 정중앙
+          } else {
+            state.butterfly.tx = 0.09; state.butterfly.ty = 0.84; // 좌하단 돌아가기 버튼 안내
+          }
+        } else if (state.zone === 'NOTICE_BOARD') {
+          state.butterfly.tx = 0.50; state.butterfly.ty = 0.48; // 게시판 중앙
+        }
+      }
+
+      /* =========================================================
+       * 6. 모달 제어: 실제 역사 사진 아카이브 뷰어
+       * ========================================================= */
+      const modalArchive = document.getElementById('modal-archive');
+      const archiveCanvas = document.getElementById('archive-canvas');
+      const archiveFrameOverlay = document.getElementById('archive-frame-overlay');
+      const archiveStamp = document.getElementById('archive-stamp');
+      const archiveCaption = document.getElementById('archive-caption');
+
+      function drawArchivePlaceholder(actx, w, h, id) {
+        // 흑백 역사 사진 스타일 고품질 플레이스홀더
+        const grad = actx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#c9c2b2');
+        grad.addColorStop(1, '#787165');
+        actx.fillStyle = grad;
+        actx.fillRect(0, 0, w, h);
+
+        actx.save();
+        if (id === 'arc01') {
+          // 부산행 피난 열차 지붕 위 사람들
+          actx.fillStyle = '#33302b';
+          actx.fillRect(w * 0.08, h * 0.52, w * 0.84, h * 0.32);
+          actx.fillStyle = '#201e1b';
+          for (let i = 0; i < 6; i++) {
+            actx.fillRect(w * (0.14 + i * 0.125), h * 0.57, w * 0.08, h * 0.12);
+          }
+          // 지붕 위 사람들 실루엣
+          actx.fillStyle = '#262420';
+          for (let i = 0; i < 16; i++) {
+            const px = w * (0.12 + i * 0.048);
+            const py = h * (0.43 + (i % 3) * 0.02);
+            actx.beginPath();
+            actx.arc(px, py, w * 0.016, 0, Math.PI * 2);
+            actx.fill();
+            actx.fillRect(px - w * 0.018, py + w * 0.015, w * 0.036, h * 0.09);
+          }
+          // 행선지 팻말 '부산'
+          actx.fillStyle = '#ebe4d3';
+          actx.fillRect(w * 0.41, h * 0.72, w * 0.18, h * 0.09);
+          actx.fillStyle = '#1f1c18';
+          actx.font = `bold ${Math.round(h * 0.065)}px "Gowun Batang", serif`;
+          actx.textAlign = 'center';
+          actx.fillText('부 산 행', w * 0.5, h * 0.785);
+        } else if (id === 'arc02') {
+          // 대동강 철교 피난 행렬
+          actx.strokeStyle = '#2c2924';
+          actx.lineWidth = 4;
+          actx.beginPath();
+          actx.moveTo(0, h * 0.72);
+          actx.lineTo(w * 0.55, h * 0.46);
+          actx.lineTo(w, h * 0.64);
+          actx.stroke();
+          for (let i = 0; i < 9; i++) {
+            const x1 = i * (w / 9);
+            actx.beginPath();
+            actx.moveTo(x1, h * 0.72);
+            actx.lineTo(x1 + w * 0.07, h * 0.48);
+            actx.lineTo(x1 + w * 0.14, h * 0.72);
+            actx.stroke();
+          }
+          // 서로 손잡은 피난민 실루엣
+          actx.fillStyle = '#1e1c18';
+          for (let i = 0; i < 14; i++) {
+            const px = w * (0.1 + i * 0.06);
+            const py = h * (0.58 - Math.sin(i * 0.25) * 0.08);
+            actx.beginPath();
+            actx.arc(px, py, w * 0.013, 0, Math.PI * 2);
+            actx.fill();
+            actx.fillRect(px - w * 0.012, py + w * 0.012, w * 0.024, h * 0.075);
+          }
+        } else {
+          // 1983 이산가족 찾기 벽보
+          actx.fillStyle = '#5d5549';
+          actx.fillRect(w * 0.05, h * 0.08, w * 0.9, h * 0.82);
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 6; c++) {
+              actx.fillStyle = (r + c) % 2 === 0 ? '#ede5d2' : '#dfd4bc';
+              const px = w * (0.08 + c * 0.142);
+              const py = h * (0.12 + r * 0.185);
+              actx.fillRect(px, py, w * 0.125, h * 0.155);
+              actx.fillStyle = '#363028';
+              actx.fillRect(px + 6, py + 10, w * 0.08, 3);
+              actx.fillRect(px + 6, py + 20, w * 0.06, 2);
+              actx.fillRect(px + 6, py + 28, w * 0.09, 2);
+            }
+          }
+        }
+        // 필름 그레인 & 비네팅
+        const vig = actx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.65);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(20,15,10,0.45)');
+        actx.fillStyle = vig;
+        actx.fillRect(0, 0, w, h);
+        actx.restore();
+      }
+
+      function openArchiveModal(clueId) {
+        const info = ARCHIVE_DATA[clueId];
+        if (!info) return;
+        const newlyCollected = !state.clues[clueId];
+        state.clues[clueId] = true;
+        updateHUD();
+        updateButterflyTarget();
+        if (newlyCollected) {
+          albumBadge.classList.remove('hidden');
+          Sound.playEchoChime();
+        }
+
+        archiveCanvas.width = 800;
+        archiveCanvas.height = 600;
+        const actx = archiveCanvas.getContext('2d');
+        const img = Assets.map[info.assetKey];
+        if (img) {
+          actx.clearRect(0, 0, 800, 600);
+          actx.drawImage(img, 0, 0, 800, 600);
+        } else {
+          drawArchivePlaceholder(actx, 800, 600, clueId);
+        }
+
+        if (Assets.map['UI-ARCH-FRAME']) {
+          archiveFrameOverlay.src = Assets.map['UI-ARCH-FRAME'];
+          archiveFrameOverlay.classList.remove('hidden');
+        } else {
+          archiveFrameOverlay.classList.add('hidden');
+        }
+
+        archiveStamp.textContent = info.stamp;
+        archiveCaption.textContent = info.caption;
+        state.activeModal = 'ARCHIVE';
+        modalArchive.classList.add('open');
+
+        showSubtitle('어린 소녀의 목소리', info.voice, 4000);
+        setTimeout(() => {
+          if (state.activeModal === 'ARCHIVE') {
+            showSubtitle('루', info.luReply, 3800);
+          }
+        }, 4100);
+      }
+
+      document.getElementById('btn-close-archive').addEventListener('click', () => {
+        modalArchive.classList.remove('open');
+        state.activeModal = null;
+        Sound.playClick();
+        // 단서 3/3 달성 직후 게시판이라면 벽보 잇기 퍼즐로 자연스럽게 전환
+        if (state.zone === 'NOTICE_BOARD' && state.clues.arc03 && !state.puzzles.postersSolved) {
+          setTimeout(() => openPostersPuzzle(), 450);
+        }
+      });
+
+      /* =========================================================
+       * 7. 모달 2: C2-S04 열차 안내판 퍼즐 & 분실물 보관함
+       * ========================================================= */
+      const modalTrainBoard = document.getElementById('modal-train-board');
+      const boardPuzzleView = document.getElementById('board-puzzle-view');
+      const lockerOpenView = document.getElementById('locker-open-view');
+      const boardBgCanvas = document.getElementById('board-bg-canvas');
+      const lockerBgCanvas = document.getElementById('locker-bg-canvas');
+      const slotDestBtn = document.getElementById('slot-dest');
+      const slotDestText = document.getElementById('slot-dest-text');
+      const slotPlatBtn = document.getElementById('slot-plat');
+      const slotPlatText = document.getElementById('slot-plat-text');
+      const clockCanvas = document.getElementById('clock-canvas');
+      const btnReadLetter = document.getElementById('btn-read-letter');
+      const letterPaper = document.getElementById('letter-paper');
+      const btnLetterDone = document.getElementById('btn-letter-done');
+
+      const DEST_LIST = ['서울', '대전', '부산', '인천'];
+      const PLAT_LIST = ['1', '2', '3', '4'];
+
+      function renderTrainBoardBg() {
+        boardBgCanvas.width = 800;
+        boardBgCanvas.height = 600;
+        const bctx = boardBgCanvas.getContext('2d');
+        const img = Assets.map['OBJ-C2-01_BOARD'];
+        if (img) {
+          bctx.drawImage(img, 0, 0, 800, 600);
+        } else {
+          const g = bctx.createLinearGradient(0, 0, 0, 600);
+          g.addColorStop(0, '#273a32');
+          g.addColorStop(1, '#18241f');
+          bctx.fillStyle = g;
+          bctx.fillRect(0, 0, 800, 600);
+          bctx.strokeStyle = 'rgba(220, 195, 145, 0.45)';
+          bctx.lineWidth = 10;
+          bctx.strokeRect(20, 20, 760, 560);
+        }
+      }
+
+      function renderLockerBg() {
+        lockerBgCanvas.width = 800;
+        lockerBgCanvas.height = 600;
+        const lctx = lockerBgCanvas.getContext('2d');
+        const img = Assets.map['OBJ-C2-02_LOCKER'];
+        if (img) {
+          lctx.drawImage(img, 0, 0, 800, 600);
+        } else {
+          const g = lctx.createRadialGradient(400, 300, 40, 400, 300, 420);
+          g.addColorStop(0, '#6a4829');
+          g.addColorStop(1, '#1d140e');
+          lctx.fillStyle = g;
+          lctx.fillRect(0, 0, 800, 600);
+          lctx.strokeStyle = 'rgba(255, 210, 140, 0.35)';
+          lctx.lineWidth = 8;
+          lctx.strokeRect(48, 48, 704, 504);
+        }
+      }
+
+      function renderClock() {
+        clockCanvas.width = 260;
+        clockCanvas.height = 260;
+        const cctx = clockCanvas.getContext('2d');
+        const cx = 130, cy = 130, r = 114;
+        cctx.clearRect(0, 0, 260, 260);
+
+        // 시계판
+        cctx.beginPath();
+        cctx.arc(cx, cy, r, 0, Math.PI * 2);
+        cctx.fillStyle = '#f4ead2';
+        cctx.fill();
+        cctx.lineWidth = 8;
+        cctx.strokeStyle = '#7c5d36';
+        cctx.stroke();
+
+        // 숫자 1~12
+        cctx.fillStyle = '#2d2217';
+        cctx.font = 'bold 22px "Gowun Batang", serif';
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        for (let h = 1; h <= 12; h++) {
+          const ang = (h / 12) * Math.PI * 2 - Math.PI / 2;
+          cctx.fillText(String(h), cx + Math.cos(ang) * (r - 24), cy + Math.sin(ang) * (r - 24));
+        }
+
+        // 분침 (12시 고정)
+        cctx.strokeStyle = '#3d2d1d';
+        cctx.lineWidth = 4;
+        cctx.lineCap = 'round';
+        cctx.beginPath();
+        cctx.moveTo(cx, cy);
+        cctx.lineTo(cx, cy - r * 0.68);
+        cctx.stroke();
+
+        // 시침 (회전 가능)
+        const hAng = (state.trainBoard.clockHour / 12) * Math.PI * 2 - Math.PI / 2;
+        cctx.strokeStyle = '#b45309';
+        cctx.lineWidth = 7;
+        cctx.beginPath();
+        cctx.moveTo(cx, cy);
+        cctx.lineTo(cx + Math.cos(hAng) * (r * 0.5), cy + Math.sin(hAng) * (r * 0.5));
+        cctx.stroke();
+
+        // 중심 축
+        cctx.beginPath();
+        cctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        cctx.fillStyle = '#78350f';
+        cctx.fill();
+      }
+
+      function checkTrainBoardSolved() {
+        if (
+          state.trainBoard.destIdx === 2 &&
+          state.trainBoard.platIdx === 2 &&
+          state.trainBoard.clockHour === 4
+        ) {
+          state.puzzles.boardSolved = true;
+          Sound.playEchoChime();
+          setTimeout(() => {
+            boardPuzzleView.classList.add('hidden');
+            lockerOpenView.classList.remove('hidden');
+            renderLockerBg();
+            showSubtitle('루', '“안내판 아래 보관함이 열렸어!”', 3000);
+          }, 350);
+        }
+      }
+
+      function openTrainBoardModal() {
+        state.activeModal = 'TRAIN_BOARD';
+        if (state.puzzles.boardSolved) {
+          boardPuzzleView.classList.add('hidden');
+          lockerOpenView.classList.remove('hidden');
+          renderLockerBg();
+        } else {
+          boardPuzzleView.classList.remove('hidden');
+          lockerOpenView.classList.add('hidden');
+          letterPaper.classList.add('hidden');
+          renderTrainBoardBg();
+          slotDestText.textContent = DEST_LIST[state.trainBoard.destIdx];
+          slotPlatText.textContent = PLAT_LIST[state.trainBoard.platIdx];
+          renderClock();
+        }
+        modalTrainBoard.classList.add('open');
+      }
+
+      slotDestBtn.addEventListener('click', () => {
+        if (state.puzzles.boardSolved) return;
+        state.trainBoard.destIdx = (state.trainBoard.destIdx + 1) % DEST_LIST.length;
+        slotDestText.textContent = DEST_LIST[state.trainBoard.destIdx];
+        Sound.playClack();
+        checkTrainBoardSolved();
+      });
+
+      slotPlatBtn.addEventListener('click', () => {
+        if (state.puzzles.boardSolved) return;
+        state.trainBoard.platIdx = (state.trainBoard.platIdx + 1) % PLAT_LIST.length;
+        slotPlatText.textContent = PLAT_LIST[state.trainBoard.platIdx];
+        Sound.playClack();
+        checkTrainBoardSolved();
+      });
+
+      let clockDragging = false;
+      function updateClockFromPointer(ev) {
+        const rect = clockCanvas.getBoundingClientRect();
+        const dx = ev.clientX - (rect.left + rect.width / 2);
+        const dy = ev.clientY - (rect.top + rect.height / 2);
+        let angle = Math.atan2(dy, dx) + Math.PI / 2;
+        if (angle < 0) angle += Math.PI * 2;
+        let hr = Math.round((angle / (Math.PI * 2)) * 12);
+        if (hr === 0) hr = 12;
+        if (hr !== state.trainBoard.clockHour) {
+          state.trainBoard.clockHour = hr;
+          Sound.playClick();
+          renderClock();
+          checkTrainBoardSolved();
+        }
+      }
+      clockCanvas.addEventListener('pointerdown', (ev) => {
+        if (state.puzzles.boardSolved) return;
+        clockDragging = true;
+        updateClockFromPointer(ev);
+      });
+      window.addEventListener('pointermove', (ev) => {
+        if (clockDragging) updateClockFromPointer(ev);
+      });
+      window.addEventListener('pointerup', () => {
+        clockDragging = false;
+      });
+
+      btnReadLetter.addEventListener('click', () => {
+        Sound.playPaperRustle();
+        letterPaper.classList.remove('hidden');
+        state.puzzles.letterRead = true;
+        updateButterflyTarget();
+        showSubtitle('루', '“영희와 순자…… 서로를 애타게 찾고 있었구나!”', 4200);
+      });
+
+      btnLetterDone.addEventListener('click', () => {
+        Sound.playClick();
+        modalTrainBoard.classList.remove('open');
+        state.activeModal = null;
+      });
+
+      document.getElementById('btn-close-board').addEventListener('click', () => {
+        Sound.playClick();
+        modalTrainBoard.classList.remove('open');
+        state.activeModal = null;
+      });
+
+      /* =========================================================
+       * 8. 모달 3: C2-S06 엇갈린 가족의 이름 잇기 (6장 벽보 퍼즐)
+       * ========================================================= */
+      const modalPosters = document.getElementById('modal-posters');
+      const posterGrid = document.getElementById('poster-grid');
+      const threadCanvas = document.getElementById('thread-canvas');
+      const posterZoom = document.getElementById('poster-zoom');
+      const posterZoomBody = document.getElementById('poster-zoom-body');
+      const btnClosePosterZoom = document.getElementById('btn-close-poster-zoom');
+
+      let dragPosterStartId = null;
+      let dragStartPos = null;
+      let dragCurrPos = null;
+      let dragMovedDist = 0;
+      let selectedPosterId = null;
+
+      function tryConnectPosters(idA, idB) {
+        if (idA === idB || state.puzzles.postersSolved) return;
+        const c1 = POSTER_CARDS.find((c) => c.id === idA);
+        const c2 = POSTER_CARDS.find((c) => c.id === idB);
+        if (c1 && c2 && c1.pair && c2.pair) {
+          state.puzzles.postersSolved = true;
+          selectedPosterId = null;
+          Sound.playHarpGlissando();
+          document.querySelectorAll('.poster-card').forEach((el) => {
+            const id = Number(el.dataset.id);
+            if (id === idA || id === idB) el.classList.add('matched');
+          });
+          showSubtitle('재회의 목소리', '“언니……!” / “영희야……! 잘 있었구나, 정말 잘 있었구나!”', 3800);
+          setTimeout(() => {
+            modalPosters.classList.remove('open');
+            state.activeModal = null;
+            moveToZone('HALL', false);
+            state.echoWaves.push({ x: 0.5, y: 0.4, r: 16, alpha: 1, color: 'rgba(253, 224, 71, ALPHA)' });
+            showSubtitle('루', '“이어졌어……! 대합실 가운데에 오래된 기차역 액자가 떠올랐어!”', 4400);
+          }, 2400);
+        } else {
+          Sound.playClack();
+          selectedPosterId = null;
+          document.querySelectorAll('.poster-card').forEach((el) => el.classList.remove('selected'));
+        }
+      }
+
+      function renderPosterGrid() {
+        posterGrid.innerHTML = '';
+        selectedPosterId = null;
+        POSTER_CARDS.forEach((card, idx) => {
+          const el = document.createElement('div');
+          el.className = 'poster-card p-2.5 sm:p-4 flex items-center justify-center text-center text-[#2e2014]';
+          el.dataset.id = card.id;
+          if (Assets.posterTiles[idx]) {
+            el.style.backgroundImage = `url(${Assets.posterTiles[idx]})`;
+            el.style.backgroundSize = 'cover';
+            el.style.backgroundPosition = 'center';
+          } else {
+            el.style.background = card.color;
+          }
+          el.innerHTML = `
+            <div class="absolute top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber-900/70 shadow pointer-events-none"></div>
+            <button type="button" class="btn-zoom-poster absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-amber-950/20 hover:bg-amber-950/35 text-xs flex items-center justify-center" title="크게 보기">🔍</button>
+            <div class="font-hand text-base sm:text-xl md:text-2xl leading-snug whitespace-pre-line pointer-events-none">${card.text}</div>
+          `;
+          el.querySelector('.btn-zoom-poster').addEventListener('pointerdown', (ev) => {
+            ev.stopPropagation();
+          });
+          el.querySelector('.btn-zoom-poster').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            Sound.playPaperRustle();
+            posterZoomBody.textContent = card.text;
+            posterZoom.classList.remove('hidden');
+          });
+          el.addEventListener('pointerdown', (ev) => {
+            if (state.puzzles.postersSolved) return;
+            ev.stopPropagation();
+            const rect = threadCanvas.getBoundingClientRect();
+            dragPosterStartId = card.id;
+            dragStartPos = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+            dragCurrPos = { ...dragStartPos };
+            dragMovedDist = 0;
+            el.classList.add('selected');
+            drawThreadOverlay();
+          });
+          posterGrid.appendChild(el);
+        });
+      }
+
+      function drawThreadOverlay() {
+        const rect = modalPosters.querySelector('.aspect-\\[16\\/10\\]').getBoundingClientRect();
+        threadCanvas.width = rect.width;
+        threadCanvas.height = rect.height;
+        const tctx = threadCanvas.getContext('2d');
+        tctx.clearRect(0, 0, threadCanvas.width, threadCanvas.height);
+
+        if (dragPosterStartId !== null && dragStartPos && dragCurrPos && dragMovedDist > 12) {
+          tctx.save();
+          tctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
+          tctx.lineWidth = 4;
+          tctx.shadowColor = '#fbbf24';
+          tctx.shadowBlur = 16;
+          tctx.beginPath();
+          tctx.moveTo(dragStartPos.x, dragStartPos.y);
+          const mx = (dragStartPos.x + dragCurrPos.x) / 2;
+          const my = (dragStartPos.y + dragCurrPos.y) / 2 + 18;
+          tctx.quadraticCurveTo(mx, my, dragCurrPos.x, dragCurrPos.y);
+          tctx.stroke();
+
+          tctx.fillStyle = '#fef08a';
+          tctx.beginPath();
+          tctx.arc(dragCurrPos.x, dragCurrPos.y, 6, 0, Math.PI * 2);
+          tctx.fill();
+          tctx.restore();
+        }
+      }
+
+      window.addEventListener('pointermove', (ev) => {
+        if (dragPosterStartId === null) return;
+        const rect = threadCanvas.getBoundingClientRect();
+        const nx = ev.clientX - rect.left;
+        const ny = ev.clientY - rect.top;
+        dragMovedDist += Math.hypot(nx - dragCurrPos.x, ny - dragCurrPos.y);
+        dragCurrPos = { x: nx, y: ny };
+        drawThreadOverlay();
+      });
+
+      window.addEventListener('pointerup', (ev) => {
+        if (dragPosterStartId === null) return;
+        const startId = dragPosterStartId;
+        const dist = dragMovedDist;
+        dragPosterStartId = null;
+        drawThreadOverlay();
+
+        // 짧은 탭이면 순차 선택 연결 지원 (첫 번째 탭 선택 -> 두 번째 탭 연결)
+        if (dist < 18) {
+          Sound.playClick();
+          if (selectedPosterId === null) {
+            selectedPosterId = startId;
+            document.querySelectorAll('.poster-card').forEach((el) => {
+              el.classList.toggle('selected', Number(el.dataset.id) === startId);
+            });
+          } else if (selectedPosterId === startId) {
+            selectedPosterId = null;
+            document.querySelectorAll('.poster-card').forEach((el) => el.classList.remove('selected'));
+          } else {
+            tryConnectPosters(selectedPosterId, startId);
+          }
+          return;
+        }
+
+        document.querySelectorAll('.poster-card').forEach((el) => el.classList.remove('selected'));
+        selectedPosterId = null;
+
+        // 드래그 끝점의 카드 판정
+        const targetEl = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.poster-card');
+        if (targetEl) {
+          const endId = Number(targetEl.dataset.id);
+          if (endId !== startId) {
+            tryConnectPosters(startId, endId);
+          }
+        }
+      });
+
+      btnClosePosterZoom.addEventListener('click', () => {
+        Sound.playClick();
+        posterZoom.classList.add('hidden');
+      });
+
+      function openPostersPuzzle() {
+        state.activeModal = 'POSTERS';
+        renderPosterGrid();
+        modalPosters.classList.add('open');
+      }
+
+      document.getElementById('btn-close-posters').addEventListener('click', () => {
+        Sound.playClick();
+        modalPosters.classList.remove('open');
+        state.activeModal = null;
+      });
+
+      /* =========================================================
+       * 9. 모달 4: C2-S07 PHO-02 복원 클라이맥스
+       * ========================================================= */
+      const modalRestore = document.getElementById('modal-restore');
+      const restoreCanvas = document.getElementById('restore-canvas');
+      const restoreShardsEl = document.getElementById('restore-shards');
+
+      function renderRestoreCanvas() {
+        restoreCanvas.width = 800;
+        restoreCanvas.height = 600;
+        const rctx = restoreCanvas.getContext('2d');
+        const count = state.restoreShards.filter(Boolean).length;
+        const ratio = count / 3;
+
+        const img = Assets.map['PHO-02'];
+        rctx.save();
+        if (img) {
+          rctx.filter = `blur(${(1 - ratio) * 14}px) grayscale(${(1 - ratio) * 90}%) brightness(${0.65 + ratio * 0.4})`;
+          rctx.drawImage(img, 0, 0, 800, 600);
+        } else {
+          // PHO-02 오래된 기차역과 손잡은 가족 플레이스홀더
+          const g = rctx.createLinearGradient(0, 0, 0, 600);
+          g.addColorStop(0, ratio > 0.8 ? '#5d4a3c' : '#2a3444');
+          g.addColorStop(1, ratio > 0.8 ? '#2e221b' : '#151c27');
+          rctx.fillStyle = g;
+          rctx.fillRect(0, 0, 800, 600);
+          rctx.fillStyle = `rgba(255, 224, 150, ${0.15 + ratio * 0.55})`;
+          rctx.beginPath();
+          rctx.arc(400, 260, 140 + ratio * 60, 0, Math.PI * 2);
+          rctx.fill();
+          rctx.fillStyle = `rgba(245, 232, 200, ${0.3 + ratio * 0.7})`;
+          rctx.font = 'bold 28px "Gowun Batang", serif';
+          rctx.textAlign = 'center';
+          rctx.fillText('1950 · 오래된 기차역의 약속', 400, 520);
+        }
+        rctx.restore();
+      }
+
+      function openRestoreModal() {
+        state.activeModal = 'RESTORE';
+        renderRestoreCanvas();
+        restoreShardsEl.innerHTML = '';
+        const labels = ['부산행 피난 열차', '대동강 철교', '1983 이산가족 벽보'];
+        labels.forEach((label, idx) => {
+          const btn = document.createElement('button');
+          const used = state.restoreShards[idx];
+          btn.className = `px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition ${used
+            ? 'bg-amber-300/20 text-amber-200/50 border border-amber-200/20'
+            : 'bg-amber-400/90 text-slate-950 shadow-[0_0_20px_rgba(251,191,36,0.65)] hover:scale-105 active:scale-95'
+            }`;
+          btn.textContent = used ? `✓ ${label}` : `✨ ${label}`;
+          btn.disabled = used;
+          btn.addEventListener('click', () => {
+            state.restoreShards[idx] = true;
+            Sound.playEchoChime();
+            renderRestoreCanvas();
+            openRestoreModal();
+            if (state.restoreShards.every(Boolean)) {
+              state.puzzles.pho02Restored = true;
+              Sound.playHarpGlissando();
+              showSubtitle('어린 소녀의 목소리', '“아무리 멀리 떨어져 있어도…… 기억하고 있으면 마음은 이어져 있단다.”', 3800);
+              setTimeout(() => {
+                modalRestore.classList.remove('open');
+                state.activeModal = null;
+                startArmShadowCinematic();
+              }, 3400);
+            }
+          });
+          restoreShardsEl.appendChild(btn);
+        });
+        modalRestore.classList.add('open');
+      }
+
+      function startArmShadowCinematic() {
+        state.cinematic = 'ARM_SHADOW';
+        state.cinematicTimer = 0;
+        state.armRestored = true;
+        hudLayer.style.opacity = '0';
+        updateHUD();
+        Sound.playHarpGlissando();
+        showSubtitle('루', '“봐……! 팔까지 선명해졌어. 바닥에 내 그림자도 다시 생겼어!”', 4600);
+
+        setTimeout(() => {
+          state.cinematic = null;
+          hudLayer.style.opacity = '1';
+          openAlbumModal(true);
+        }, 4800);
+      }
+
+      /* =========================================================
+       * 10. 모달 5: 앨범 (역사 카드 & C2-S08 해금)
+       * ========================================================= */
+      const modalAlbum = document.getElementById('modal-album');
+      const albumContent = document.getElementById('album-content');
+      const albumFooter = document.getElementById('album-footer');
+
+      function openAlbumModal(isEndingUnlock = false) {
+        state.activeModal = 'ALBUM';
+        albumBadge.classList.add('hidden');
+        albumContent.innerHTML = '';
+
+        // 복원된 대표 사진 (PHO-02) 카드
+        const phoCard = document.createElement('div');
+        phoCard.className = 'rounded-xl p-4 border border-amber-300/30 bg-[#231912]/90 flex flex-col sm:flex-row gap-4 items-center';
+        if (state.puzzles.pho02Restored) {
+          phoCard.innerHTML = `
+            <div class="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center border border-amber-300/45">
+              ${Assets.map['PHO-02'] ? `<img src="${Assets.map['PHO-02'].src}" class="w-full h-full object-cover" />` : `<span class="text-amber-200 text-xs font-bold">🚂 1950 · 오래된 기차역</span>`}
+            </div>
+            <div class="flex-1 text-left space-y-1 text-xs sm:text-sm">
+              <div class="text-amber-300 font-bold text-sm sm:text-base">두 번째 기억 사진 복원 완료 · PHO-02</div>
+              <div class="text-amber-50/90">1950년 겨울 기차역에서 서로의 손을 꼭 잡았던 가족들의 약속이 선명하게 되살아났습니다.</div>
+            </div>
+          `;
+        } else {
+          phoCard.innerHTML = `
+            <div class="w-full py-2 text-center text-amber-200/50 text-xs sm:text-sm">
+              🚂 두 번째 기억 사진 (PHO-02) — 실제 역사 사진 3장을 모아 복원하세요 (${getClueCount()}/3)
+            </div>
+          `;
+        }
+        albumContent.appendChild(phoCard);
+
+        const keys = ['arc01', 'arc02', 'arc03'];
+        keys.forEach((k, i) => {
+          const info = ARCHIVE_DATA[k];
+          const unlocked = state.clues[k];
+          const card = document.createElement('div');
+          card.className = 'rounded-xl p-4 border border-amber-200/20 bg-[#1c140f]/80 flex flex-col sm:flex-row gap-4 items-center';
+          if (unlocked) {
+            card.innerHTML = `
+              <div class="w-full sm:w-40 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center text-amber-200 text-xs font-bold border border-amber-200/30 cursor-pointer" data-open="${k}">
+                ${Assets.map[info.assetKey] ? `<img src="${Assets.map[info.assetKey].src}" class="w-full h-full object-cover" />` : `<span>📷 ${info.stamp}</span>`}
+              </div>
+              <div class="flex-1 text-left space-y-1.5 text-xs sm:text-sm">
+                <div class="text-amber-300 font-bold text-sm sm:text-base">${i + 1}. ${info.title} <span class="text-xs text-amber-200/70">(${info.stamp})</span></div>
+                <div class="text-amber-50/90"><strong class="text-amber-200">언제:</strong> ${info.when}</div>
+                <div class="text-amber-50/90"><strong class="text-amber-200">무슨 일이:</strong> ${info.what}</div>
+                <div class="text-amber-50/90"><strong class="text-amber-200">왜 중요할까:</strong> ${info.why}</div>
+              </div>
+            `;
+            card.querySelector('[data-open]').addEventListener('click', () => {
+              modalAlbum.classList.remove('open');
+              openArchiveModal(k);
+            });
+          } else {
+            card.innerHTML = `
+              <div class="w-full py-3 text-center text-amber-200/40 text-xs sm:text-sm">
+                🔒 아직 발견하지 못한 기억의 사진 (${i + 1}/3)
+              </div>
+            `;
+          }
+          albumContent.appendChild(card);
+        });
+
+        if (isEndingUnlock) {
+          albumFooter.classList.remove('hidden');
+        } else {
+          albumFooter.classList.add('hidden');
+        }
+        modalAlbum.classList.add('open');
+      }
+
+      document.getElementById('btn-close-album').addEventListener('click', () => {
+        Sound.playClick();
+        modalAlbum.classList.remove('open');
+        state.activeModal = null;
+      });
+
+      document.getElementById('btn-album-next').addEventListener('click', () => {
+        modalAlbum.classList.remove('open');
+        state.activeModal = null;
+        startOutroCinematic();
+      });
+
+      function startOutroCinematic() {
+        try {
+          localStorage.setItem('memoryRoom_ch2_cleared', 'true');
+        } catch (e) { }
+        state.cinematic = 'OUTRO';
+        hudLayer.style.opacity = '0';
+        Sound.playSewingAndBell();
+        const outro = document.getElementById('outro-overlay');
+        outro.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          outro.style.opacity = '1';
+        });
+      }
+
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        window.location.reload();
+      });
+
+      /* =========================================================
+       * 11. 캔버스 렌더링 (배경, 오브젝트, VFX, 루의 양팔·그림자)
+       * ========================================================= */
+      function resizeCanvas() {
+        const frame = document.getElementById('game-frame');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(frame.clientWidth * dpr);
+        canvas.height = Math.floor(frame.clientHeight * dpr);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function drawCoverImage(img, offsetX = 0, scale = 1.06) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const baseScale = Math.max(w / iw, h / ih) * scale;
+        const dw = iw * baseScale;
+        const dh = ih * baseScale;
+        const dx = (w - dw) / 2 + offsetX;
+        const dy = (h - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+
+      function drawZoneBackground(w, h) {
+        const px = state.cameraX * w * 0.045;
+        if (state.zone === 'HALL') {
+          if (Assets.map['BG-C2-01']) {
+            drawCoverImage(Assets.map['BG-C2-01'], px);
+          } else {
+            // 1950년 겨울 서울역 대합실 2D 회화풍 플레이스홀더
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#1e2f47');
+            g.addColorStop(0.55, '#2b3e58');
+            g.addColorStop(1, '#1a2330');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+
+            // 아치형 천장 창문
+            ctx.fillStyle = 'rgba(195, 220, 248, 0.16)';
+            ctx.beginPath();
+            ctx.arc(w * 0.5 + px * 0.5, h * 0.22, w * 0.24, Math.PI, 0);
+            ctx.fill();
+
+            // 중앙 멈춘 큰 시계
+            const cx = w * 0.5 + px;
+            ctx.beginPath();
+            ctx.arc(cx, h * 0.25, h * 0.095, 0, Math.PI * 2);
+            ctx.fillStyle = '#e8dec5';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#8b6a3e';
+            ctx.stroke();
+            // 4시 멈춘 바늘
+            ctx.strokeStyle = '#2d241b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx, h * 0.25);
+            ctx.lineTo(cx, h * 0.19);
+            ctx.moveTo(cx, h * 0.25);
+            ctx.lineTo(cx + h * 0.04, h * 0.275);
+            ctx.stroke();
+
+            // 매표소 창구
+            ctx.fillStyle = '#3c2d23';
+            ctx.fillRect(cx - w * 0.11, h * 0.4, w * 0.22, h * 0.28);
+            ctx.fillStyle = 'rgba(255, 200, 110, 0.18)';
+            ctx.fillRect(cx - w * 0.08, h * 0.44, w * 0.16, h * 0.16);
+
+            // 좌측 기다림의 게시판
+            ctx.fillStyle = '#473324';
+            ctx.fillRect(w * 0.08 + px, h * 0.34, w * 0.15, h * 0.26);
+            ctx.strokeStyle = '#6d5039';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(w * 0.08 + px, h * 0.34, w * 0.15, h * 0.26);
+
+            // 좌측 벤치 & 털장갑
+            ctx.fillStyle = '#4a3525';
+            ctx.fillRect(w * 0.16 + px * 1.15, h * 0.67, w * 0.22, h * 0.09);
+            ctx.fillStyle = '#b94a3e';
+            ctx.beginPath();
+            ctx.arc(w * 0.27 + px * 1.15, h * 0.66, h * 0.022, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 우측 승강장 개찰구
+            ctx.fillStyle = 'rgba(210, 232, 255, 0.22)';
+            ctx.fillRect(w * 0.77 + px, h * 0.3, w * 0.16, h * 0.42);
+            ctx.strokeStyle = '#323e4d';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(w * 0.77 + px, h * 0.3, w * 0.16, h * 0.42);
+          }
+
+          // C2-S07 PHO-02 중앙 액자 부유 (벽보 퍼즐 완료 후)
+          if (state.puzzles.postersSolved && !state.puzzles.pho02Restored) {
+            const fx = w * 0.5 + px;
+            const fy = h * 0.41 + Math.sin(state.time * 2.4) * 9;
+            const fw = w * 0.19;
+            const fh = fw * 0.75;
+            const pulse = 0.5 + 0.5 * Math.sin(state.time * 3.4);
+
+            ctx.save();
+            // 넓은 황금빛 후광
+            const halo = ctx.createRadialGradient(fx, fy, fw * 0.15, fx, fy, fw * 1.15);
+            halo.addColorStop(0, `rgba(254, 240, 138, ${0.52 + pulse * 0.25})`);
+            halo.addColorStop(0.55, `rgba(251, 191, 36, ${0.22 + pulse * 0.14})`);
+            halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(fx, fy, fw * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 맥동하는 바깥 빛 고리
+            ctx.strokeStyle = `rgba(254, 243, 199, ${0.45 + pulse * 0.45})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(fx, fy, fw * (0.64 + pulse * 0.08), 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 액자 외곽 프레임
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 32;
+            ctx.fillStyle = '#f5e7c6';
+            ctx.beginPath();
+            ctx.roundRect(fx - fw / 2, fy - fh / 2, fw, fh, 10);
+            ctx.fill();
+
+            // 액자 내부 (PHO-02 흐린 미리보기 또는 플레이스홀더)
+            const pad = fw * 0.075;
+            ctx.shadowBlur = 0;
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(fx - fw / 2 + pad, fy - fh / 2 + pad, fw - pad * 2, fh - pad * 2, 6);
+            ctx.clip();
+            if (Assets.map['PHO-02']) {
+              ctx.filter = 'blur(4px) grayscale(65%) brightness(0.95)';
+              ctx.drawImage(Assets.map['PHO-02'], fx - fw / 2 + pad, fy - fh / 2 + pad, fw - pad * 2, fh - pad * 2);
+            } else {
+              const ig = ctx.createLinearGradient(fx, fy - fh / 2, fx, fy + fh / 2);
+              ig.addColorStop(0, '#3b4f6b');
+              ig.addColorStop(1, '#1e293b');
+              ctx.fillStyle = ig;
+              ctx.fillRect(fx - fw / 2 + pad, fy - fh / 2 + pad, fw - pad * 2, fh - pad * 2);
+            }
+            ctx.restore();
+
+            // 중앙 반짝임 아이콘
+            ctx.font = `${Math.round(fh * 0.28)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✨', fx, fy);
+            ctx.restore();
+          } else if (getClueCount() === 3 && !state.puzzles.postersSolved) {
+            // 단서 3/3 달성했으나 벽보 퍼즐 미완료 시 좌측 게시판 강조 펄스
+            const hasHallBg = Boolean(Assets.map['BG-C2-01']);
+            const bx = w * (hasHallBg ? 0.105 : 0.155) + px;
+            const by = h * (hasHallBg ? 0.41 : 0.46);
+            const pulse = 0.5 + 0.5 * Math.sin(state.time * 3.6);
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${0.4 + pulse * 0.55})`;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(bx, by, w * (0.045 + pulse * 0.015), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (state.zone === 'TICKET_BOOTH') {
+          if (Assets.map['OBJ-C2-03_TICKET']) {
+            drawCoverImage(Assets.map['OBJ-C2-03_TICKET'], 0, 1.02);
+          } else {
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#1e2736');
+            g.addColorStop(1, '#2b1e16');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+            // 창구 선반
+            ctx.fillStyle = '#473222';
+            ctx.fillRect(0, h * 0.56, w, h * 0.44);
+            // 찢어진 기차표
+            ctx.save();
+            ctx.translate(w * 0.5, h * 0.62);
+            ctx.rotate(-0.08);
+            ctx.fillStyle = '#efe2c2';
+            ctx.fillRect(-w * 0.09, -h * 0.06, w * 0.18, h * 0.12);
+            ctx.strokeStyle = '#8b6f4e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-w * 0.082, -h * 0.05, w * 0.164, h * 0.1);
+            ctx.restore();
+          }
+          // 기차표 반짝임 힌트 & 사진 아이콘 점등 (ARC-C2-01)
+          const hasTicketBg = Boolean(Assets.map['OBJ-C2-03_TICKET']);
+          const tx = w * (hasTicketBg ? 0.41 : 0.50);
+          const ty = h * (hasTicketBg ? 0.68 : 0.62);
+          if (!state.echoFound.ticket) {
+            drawClueSparkle(tx, ty, Math.min(1, state.echoProgress.ticket / 0.35));
+          } else {
+            drawFloatingPhotoIcon(tx, h * (hasTicketBg ? 0.50 : 0.42), state.clues.arc01);
+          }
+        } else if (state.zone === 'PLATFORM') {
+          if (Assets.map['BG-C2-02']) {
+            drawCoverImage(Assets.map['BG-C2-02'], px);
+          } else {
+            const g = ctx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#1b2940');
+            g.addColorStop(1, '#232c3b');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+            // 좌측 증기기관차 실루엣
+            ctx.fillStyle = '#141922';
+            ctx.fillRect(0, h * 0.34, w * 0.36 + px, h * 0.44);
+            // 중앙 벤치 & 보따리
+            ctx.fillStyle = '#4d3726';
+            ctx.fillRect(w * 0.37 + px, h * 0.66, w * 0.24, h * 0.1);
+            ctx.fillStyle = '#8c5347';
+            ctx.beginPath();
+            ctx.arc(w * 0.47 + px, h * 0.63, h * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+            // 우측 열차 안내판 & 보관함
+            ctx.fillStyle = '#243830';
+            ctx.fillRect(w * 0.72 + px, h * 0.32, w * 0.18, h * 0.25);
+            ctx.fillStyle = '#4a3525';
+            ctx.fillRect(w * 0.72 + px, h * 0.59, w * 0.18, h * 0.22);
+          }
+          // 벤치 보따리 반짝임 힌트 & 사진 아이콘 점등 (ARC-C2-02)
+          const hasPlatBg = Boolean(Assets.map['BG-C2-02']);
+          const bx = w * (hasPlatBg ? 0.68 : 0.47) + px;
+          const by = h * (hasPlatBg ? 0.74 : 0.63);
+          if (!state.echoFound.bundle) {
+            drawClueSparkle(bx, by, Math.min(1, state.echoProgress.bundle / 0.35));
+          } else {
+            drawFloatingPhotoIcon(bx, h * (hasPlatBg ? 0.58 : 0.46), state.clues.arc02);
+          }
+        } else if (state.zone === 'NOTICE_BOARD') {
+          // 1950년 빈 나무판
+          if (Assets.map['BG-C2-03_1950']) {
+            drawCoverImage(Assets.map['BG-C2-03_1950'], 0, 1.02);
+          } else {
+            ctx.fillStyle = '#3b291d';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#5c412e';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(w * 0.06, h * 0.08, w * 0.88, h * 0.84);
+          }
+
+          // 등불 드래그 마스크로 1983년 벽보 가득한 상태 드러내기
+          ctx.save();
+          const temp = document.createElement('canvas');
+          temp.width = w;
+          temp.height = h;
+          const tctx = temp.getContext('2d');
+          if (Assets.map['BG-C2-03_1983']) {
+            const img = Assets.map['BG-C2-03_1983'];
+            const sc = Math.max(w / img.width, h / img.height);
+            tctx.drawImage(img, (w - img.width * sc) / 2, (h - img.height * sc) / 2, img.width * sc, img.height * sc);
+          } else {
+            tctx.fillStyle = '#4e3725';
+            tctx.fillRect(0, 0, w, h);
+            for (let r = 0; r < 5; r++) {
+              for (let c = 0; c < 8; c++) {
+                tctx.fillStyle = (r + c) % 2 === 0 ? '#f1e5c8' : '#e2d2b0';
+                tctx.fillRect(w * (0.09 + c * 0.105), h * (0.12 + r * 0.155), w * 0.088, h * 0.13);
+              }
+            }
+          }
+          tctx.globalCompositeOperation = 'destination-in';
+          if (state.puzzles.noticeRevealed) {
+            tctx.fillStyle = '#fff';
+            tctx.fillRect(0, 0, w, h);
+          } else {
+            tctx.drawImage(noticeMaskCanvas, 0, 0, w, h);
+          }
+          ctx.drawImage(temp, 0, 0);
+          ctx.restore();
+
+          if (state.puzzles.noticeRevealed) {
+            drawFloatingPhotoIcon(w * 0.5, h * 0.45, state.clues.arc03);
+          }
+        }
+      }
+
+      function drawClueSparkle(x, y, progress = 0) {
+        const pulse = 0.65 + 0.35 * Math.sin(state.time * 3.8);
+        const r = 20 + pulse * 10;
+        ctx.save();
+        const grd = ctx.createRadialGradient(x, y, 2, x, y, r * 1.4);
+        grd.addColorStop(0, 'rgba(255, 246, 200, 0.92)');
+        grd.addColorStop(0.5, 'rgba(251, 191, 36, 0.42)');
+        grd.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(254, 243, 199, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.6, y); ctx.lineTo(x + r * 0.6, y);
+        ctx.moveTo(x, y - r * 0.6); ctx.lineTo(x, y + r * 0.6);
+        ctx.stroke();
+
+        if (progress > 0.02) {
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, progress));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawFloatingPhotoIcon(x, y, collected) {
+        const bob = Math.sin(state.time * 3.2) * 6;
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.shadowColor = collected ? '#93c5fd' : '#fbbf24';
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = collected ? 'rgba(226, 232, 240, 0.9)' : '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('📷', 0, 1);
+        ctx.restore();
+      }
+
+      function drawSnow(w, h, dt) {
+        if (state.zone === 'NOTICE_BOARD') return;
+        ctx.save();
+        ctx.fillStyle = 'rgba(235, 244, 255, 0.72)';
+        state.snow.forEach((s) => {
+          s.y += s.vy * dt;
+          s.x += (s.vx + Math.sin(state.time * 1.4 + s.phase) * 0.012) * dt;
+          if (s.y > 1.02) {
+            s.y = -0.02;
+            s.x = Math.random();
+          }
+          if (s.x < -0.02) s.x = 1.02;
+          if (s.x > 1.02) s.x = -0.02;
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawEchoWaves(w, h, dt) {
+        if (state.echoWaves.length === 0) return;
+        ctx.save();
+        for (let i = state.echoWaves.length - 1; i >= 0; i--) {
+          const wave = state.echoWaves[i];
+          wave.r += dt * 115;
+          wave.alpha -= dt * 0.85;
+          if (wave.alpha <= 0) {
+            state.echoWaves.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = wave.color.replace('ALPHA', wave.alpha.toFixed(2));
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(wave.x * w, wave.y * h, wave.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawButterfly(w, h, dt) {
+        if (state.cinematic === 'OUTRO') return;
+        const b = state.butterfly;
+        b.x += (b.tx - b.x) * Math.min(1, dt * 2.4);
+        b.y += (b.ty - b.y) * Math.min(1, dt * 2.4);
+        b.phase += dt * 7.5;
+
+        const px = (state.zone === 'HALL' || state.zone === 'PLATFORM') ? state.cameraX * w * 0.045 : 0;
+        const bx = b.x * w + px + Math.sin(state.time * 2.1) * 10;
+        const by = b.y * h + Math.cos(state.time * 2.7) * 7;
+        const flap = 0.68 + Math.abs(Math.sin(b.phase)) * 0.32;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.85)';
+        ctx.shadowBlur = 18;
+
+        const img = Assets.map['CHR-04'];
+        if (img) {
+          const size = Math.min(w, h) * 0.075;
+          ctx.scale(flap, 1);
+          ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        } else {
+          ctx.scale(flap, 1);
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.ellipse(-10, -4, 12, 8, -0.45, 0, Math.PI * 2);
+          ctx.ellipse(10, -4, 12, 8, 0.45, 0, Math.PI * 2);
+          ctx.ellipse(-7, 6, 8, 6, 0.4, 0, Math.PI * 2);
+          ctx.ellipse(7, 6, 8, 6, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawLanternGlow(w, h) {
+        if (!state.lanternActive || state.activeModal || state.cinematic) return;
+        const gx = state.pointer.x * w;
+        const gy = state.pointer.y * h;
+        const radius = Math.min(w, h) * 0.34;
+
+        ctx.save();
+        const grad = ctx.createRadialGradient(gx, gy, radius * 0.06, gx, gy, radius);
+        grad.addColorStop(0, 'rgba(255, 236, 179, 0.42)');
+        grad.addColorStop(0.45, 'rgba(245, 179, 66, 0.18)');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(gx, gy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // C2-S07 클라이맥스 간접 연출: 대합실 바닥 소녀 그림자 & 복원 시네마틱 전용 팔
+      function drawClimaxShadowAndArms(w, h) {
+        // C2-S07 바닥 그림자 (복원 후 대합실 바닥에 은은하게 유지)
+        if (state.armRestored && state.zone === 'HALL') {
+          ctx.save();
+          const shadowAlpha = state.cinematic === 'ARM_SHADOW'
+            ? Math.min(0.72, state.cinematicTimer * 0.28)
+            : 0.36;
+          ctx.globalAlpha = shadowAlpha;
+          if (Assets.map['CHR-SHADOW']) {
+            const sh = Assets.map['CHR-SHADOW'];
+            const sw = w * 0.24;
+            const shH = sw * (sh.height / sh.width);
+            const sx = w * 0.5 - sw * 0.42;
+            const sy = h - shH * 0.84; // 신발은 하단 밖으로 숨기고 발목부터 화면 가운데 바닥에 드러나도록 배치
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.drawImage(sh, sx, sy, sw, shH);
+          } else {
+            ctx.fillStyle = 'rgba(12, 18, 30, 0.72)';
+            ctx.beginPath();
+            ctx.ellipse(w * 0.5, h * 0.93, w * 0.065, h * 0.11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(w * 0.5, h * 0.79, h * 0.042, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 일반 양팔 연출은 전 챕터 통일 규칙에 따라 제거 (등불을 잡은 손만 우측 수직면에 표시)
+      }
+
+      // 전 챕터 공통 표준: 등불 ON 시에만 오른쪽 수직면에 걸쳐 축소 배치되는 등불 든 손
+      function drawLanternHand(w, h) {
+        const lanternVis = state.lanternVis;
+        if (lanternVis <= 0.01) return;
+
+        const swayY = Math.sin(state.time * 2.4) * 2.2;
+        const handImg = Assets.map['CHR-03'];
+
+        ctx.save();
+        ctx.globalAlpha = lanternVis;
+
+        if (handImg) {
+          const nw = handImg.naturalWidth || handImg.width;
+          const nh = handImg.naturalHeight || handImg.height;
+          const aspect = nw && nh ? nw / nh : 0.78;
+
+          let drawH = h * 0.24;
+          let drawW = drawH * aspect;
+          if (drawW > w * 0.16) {
+            drawW = w * 0.16;
+            drawH = drawW / aspect;
+          }
+          const slideX = (1 - lanternVis) * (drawW * 0.65);
+          const drawX = w - drawW + drawW * 0.04 + slideX;
+          const drawY = h - drawH - h * 0.03 + swayY;
+          ctx.drawImage(handImg, drawX, drawY, drawW, drawH);
+        } else {
+          // CHR-03 미로드 시 동일한 오른쪽 수직면 축소 규격의 회화풍 등불 손 플레이스홀더
+          const aspect = 0.75;
+          let drawH = h * 0.24;
+          let drawW = drawH * aspect;
+          if (drawW > w * 0.16) {
+            drawW = w * 0.16;
+            drawH = drawW / aspect;
+          }
+          const slideX = (1 - lanternVis) * (drawW * 0.65);
+          const drawX = w - drawW + drawW * 0.04 + slideX;
+          const drawY = h - drawH - h * 0.03 + swayY;
+
+          // 은은한 호박색 후광
+          const lx = drawX + drawW * 0.44;
+          const ly = drawY + drawH * 0.42;
+          const glow = ctx.createRadialGradient(lx, ly, drawW * 0.05, lx, ly, drawW * 0.55);
+          glow.addColorStop(0, 'rgba(255, 224, 130, 0.75)');
+          glow.addColorStop(0.55, 'rgba(245, 158, 11, 0.25)');
+          glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, ly, drawW * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 등불 고리 & 황동 본체
+          ctx.strokeStyle = '#785028';
+          ctx.lineWidth = Math.max(2, drawW * 0.025);
+          ctx.beginPath();
+          ctx.arc(lx, drawY + drawH * 0.19, drawW * 0.14, Math.PI, 0);
+          ctx.stroke();
+
+          ctx.fillStyle = '#4a321d';
+          ctx.beginPath();
+          ctx.roundRect(lx - drawW * 0.17, drawY + drawH * 0.22, drawW * 0.34, drawH * 0.08, 4);
+          ctx.fill();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.roundRect(lx - drawW * 0.14, drawY + drawH * 0.30, drawW * 0.28, drawH * 0.24, 6);
+          ctx.fill();
+
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.ellipse(lx, drawY + drawH * 0.43, drawW * 0.055, drawH * 0.075, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#4a321d';
+          ctx.beginPath();
+          ctx.roundRect(lx - drawW * 0.18, drawY + drawH * 0.54, drawW * 0.36, drawH * 0.08, 4);
+          ctx.fill();
+
+          // 우측 하단 수직면에 밀착된 소매와 손
+          ctx.fillStyle = '#5c4a3e';
+          ctx.beginPath();
+          ctx.roundRect(drawX + drawW * 0.52, drawY + drawH * 0.52, drawW * 0.52, drawH * 0.56, 14);
+          ctx.fill();
+
+          ctx.fillStyle = '#ecc5a8';
+          ctx.beginPath();
+          ctx.ellipse(drawX + drawW * 0.56, drawY + drawH * 0.32, drawW * 0.16, drawH * 0.11, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /* =========================================================
+       * 12. 순수 터치/마우스 입력 처리 (Pointer Events)
+       * ========================================================= */
+      function getNormPos(ev) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height))
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (!state.started || state.activeModal || state.cinematic) return;
+        Sound.init();
+        const p = getNormPos(ev);
+        state.pointer.isDown = true;
+        state.pointer.x = p.x;
+        state.pointer.y = p.y;
+        state.pointer.startX = p.x;
+        state.pointer.startY = p.y;
+        state.pointer.moved = false;
+      });
+
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!state.started || state.activeModal || state.cinematic) return;
+        const p = getNormPos(ev);
+        const dx = p.x - state.pointer.x;
+        const dy = p.y - state.pointer.y;
+        state.pointer.x = p.x;
+        state.pointer.y = p.y;
+
+        if (!state.pointer.isDown) return;
+        if (Math.hypot(p.x - state.pointer.startX, p.y - state.pointer.startY) > 0.02) {
+          state.pointer.moved = true;
+        }
+
+        // 등불 OFF 상태: 빈 공간 좌우 스와이프 패럴랙스
+        if (!state.lanternActive && (state.zone === 'HALL' || state.zone === 'PLATFORM')) {
+          state.targetCameraX = Math.max(-1, Math.min(1, state.targetCameraX + dx * 2.2));
+          return;
+        }
+
+        // 등불 ON 상태: 2단계 능력 (소리 잔상 문지르기 & 1983 게시판 드러내기)
+        if (state.lanternActive) {
+          const moveDist = Math.hypot(dx, dy);
+          const normPx = state.zone === 'PLATFORM' ? state.cameraX * 0.045 : 0;
+          const hasTicketBg = Boolean(Assets.map['OBJ-C2-03_TICKET']);
+          const hasPlatBg = Boolean(Assets.map['BG-C2-02']);
+          const inTicketArea = hasTicketBg
+            ? (p.x > 0.22 && p.x < 0.64 && p.y > 0.44 && p.y < 0.88)
+            : (p.x > 0.28 && p.x < 0.72 && p.y > 0.40 && p.y < 0.82);
+          const inBundleArea = hasPlatBg
+            ? (p.x > 0.56 + normPx && p.x < 0.80 + normPx && p.y > 0.58 && p.y < 0.88)
+            : (p.x > 0.32 + normPx && p.x < 0.62 + normPx && p.y > 0.48 && p.y < 0.82);
+
+          if (state.zone === 'TICKET_BOOTH' && inTicketArea) {
+            state.echoProgress.ticket += moveDist * 2.6;
+            if (Math.random() < 0.28) {
+              state.echoWaves.push({ x: p.x, y: p.y, r: 10, alpha: 0.85, color: 'rgba(253, 224, 71, ALPHA)' });
+            }
+            if (!state.echoFound.ticket && state.echoProgress.ticket >= 0.35) {
+              state.echoFound.ticket = true;
+              Sound.playEchoChime();
+              showSubtitle('목소리 잔상', '“서둘러! 3번 승강장, 오후 4시 부산행 마지막 열차야! 손 놓지 마!”', 5000);
+            }
+          } else if (state.zone === 'PLATFORM' && inBundleArea) {
+            state.echoProgress.bundle += moveDist * 2.6;
+            if (Math.random() < 0.28) {
+              state.echoWaves.push({ x: p.x, y: p.y, r: 10, alpha: 0.85, color: 'rgba(251, 146, 60, ALPHA)' });
+            }
+            if (!state.echoFound.bundle && state.echoProgress.bundle >= 0.35) {
+              state.echoFound.bundle = true;
+              Sound.playEchoChime();
+              showSubtitle('목소리 잔상', '“언니! 내 손 놓치지 마……!” / “부산 역 앞 큰 시계 아래서 만나자!”', 5200);
+            }
+          } else if (state.zone === 'NOTICE_BOARD' && !state.puzzles.noticeRevealed) {
+            noticeMaskCtx.globalCompositeOperation = 'source-over';
+            noticeMaskCtx.fillStyle = '#fff';
+            noticeMaskCtx.beginPath();
+            noticeMaskCtx.arc(p.x * noticeMaskCanvas.width, p.y * noticeMaskCanvas.height, 36, 0, Math.PI * 2);
+            noticeMaskCtx.fill();
+            noticeScratchCount++;
+            if (noticeScratchCount % 12 === 0) Sound.playPaperRustle();
+            if (noticeScratchCount >= 42) {
+              state.puzzles.noticeRevealed = true;
+              Sound.playPaperRustle();
+              Sound.playEchoChime();
+              if (window.BgmManager) BgmManager.play('BGM-05');
+              showSubtitle('루', '“벽면에 수백 장의 쪽지들이 피어올랐어……!”', 3800);
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (!state.started || state.activeModal || state.cinematic) return;
+        const wasTap = !state.pointer.moved;
+        state.pointer.isDown = false;
+        if (wasTap) handleTap(state.pointer.x, state.pointer.y);
+      });
+
+      function handleTap(x, y) {
+        if (state.zone === 'HALL') {
+          const normPx = state.cameraX * 0.045;
+          // C2-S07 PHO-02 액자 복원 (패럴랙스 보정 포함 최우선 판정)
+          if (
+            state.puzzles.postersSolved &&
+            !state.puzzles.pho02Restored &&
+            Math.abs(x - (0.5 + normPx)) < 0.14 &&
+            Math.abs(y - 0.41) < 0.18
+          ) {
+            Sound.playClick();
+            openRestoreModal();
+            return;
+          }
+          // 중앙 멈춘 시계 & 매표소 창구
+          if (x > 0.36 && x < 0.64 && y > 0.16 && y < 0.72) {
+            moveToZone('TICKET_BOOTH');
+            if (state.echoFound.ticket) {
+              showSubtitle('목소리 잔상', '“서둘러! 3번 승강장, 오후 4시 부산행 마지막 열차야! 손 놓지 마!”', 4500);
+            }
+            return;
+          }
+          // 우측 개찰구 -> 승강장
+          if (x > 0.72 && y > 0.22 && y < 0.78) {
+            moveToZone('PLATFORM');
+            return;
+          }
+          // 좌측 기다림의 게시판
+          if (x < 0.24 && y > 0.18 && y < 0.64) {
+            moveToZone('NOTICE_BOARD');
+            return;
+          }
+          // 벤치 위 털장갑·보따리 짧은 독백
+          if (x > 0.10 && x < 0.36 && y > 0.66 && y < 0.98) {
+            Sound.playClick();
+            showSubtitle('루', '“누군가 급히 떠나면서 털장갑 한 짝을 두고 갔나 봐.”', 3200);
+          }
+        } else if (state.zone === 'TICKET_BOOTH') {
+          const hasTicketBg = Boolean(Assets.map['OBJ-C2-03_TICKET']);
+          const hitPhoto = hasTicketBg
+            ? (x > 0.26 && x < 0.56 && y > 0.34 && y < 0.64)
+            : (x > 0.36 && x < 0.64 && y > 0.28 && y < 0.58);
+          const hitTicket = hasTicketBg
+            ? (x > 0.22 && x < 0.62 && y > 0.50 && y < 0.88)
+            : (x > 0.28 && x < 0.72 && y > 0.48 && y < 0.82);
+
+          if (!state.echoFound.ticket && (hitTicket || hitPhoto)) {
+            if (state.lanternActive) {
+              state.echoProgress.ticket = 0.35;
+              state.echoFound.ticket = true;
+              state.echoWaves.push({ x, y, r: 14, alpha: 0.9, color: 'rgba(253, 224, 71, ALPHA)' });
+              Sound.playEchoChime();
+              showSubtitle('목소리 잔상', '“서둘러! 3번 승강장, 오후 4시 부산행 마지막 열차야! 손 놓지 마!”', 5000);
+            } else {
+              Sound.playClick();
+              showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+            }
+            return;
+          }
+          if (state.echoFound.ticket && (hitPhoto || (!state.clues.arc01 && hitTicket))) {
+            if (!state.clues.arc01 && !state.lanternActive) {
+              Sound.playClick();
+              showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+              return;
+            }
+            openArchiveModal('arc01');
+          } else if (state.echoFound.ticket && hitTicket) {
+            Sound.playEchoChime();
+            showSubtitle('목소리 잔상', '“서둘러! 3번 승강장, 오후 4시 부산행 마지막 열차야! 손 놓지 마!”', 4500);
+          }
+        } else if (state.zone === 'PLATFORM') {
+          const normPx = state.cameraX * 0.045;
+          const hasPlatBg = Boolean(Assets.map['BG-C2-02']);
+          const hitBundlePhoto = hasPlatBg
+            ? (x > 0.58 + normPx && x < 0.78 + normPx && y > 0.46 && y < 0.70)
+            : (x > 0.36 + normPx && x < 0.58 + normPx && y > 0.34 && y < 0.58);
+          const hitBundle = hasPlatBg
+            ? (x > 0.56 + normPx && x < 0.80 + normPx && y > 0.62 && y < 0.88)
+            : (x > 0.32 + normPx && x < 0.62 + normPx && y > 0.50 && y < 0.82);
+
+          // 1) 보따리(ARC-C2-02) 우선 판정 — 열차 안내판과 영역 충돌 방지
+          if (!state.echoFound.bundle && hitBundle) {
+            if (state.lanternActive) {
+              state.echoProgress.bundle = 0.35;
+              state.echoFound.bundle = true;
+              state.echoWaves.push({ x, y, r: 14, alpha: 0.9, color: 'rgba(251, 146, 60, ALPHA)' });
+              Sound.playEchoChime();
+              showSubtitle('목소리 잔상', '“언니! 내 손 놓치지 마……!” / “부산 역 앞 큰 시계 아래서 만나자!”', 5200);
+            } else {
+              Sound.playClick();
+              showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+            }
+            return;
+          }
+          if (state.echoFound.bundle && (hitBundlePhoto || (!state.clues.arc02 && hitBundle))) {
+            if (!state.clues.arc02 && !state.lanternActive) {
+              Sound.playClick();
+              showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+              return;
+            }
+            openArchiveModal('arc02');
+            return;
+          }
+          // 2) 우측 열차 안내판(TRAIN SCHEDULE: y 0.26~0.63) 또는 보관함(x > 0.84)
+          const hitBoard = x > 0.68 + normPx && x <= 0.84 + normPx && y > 0.26 && y < 0.63;
+          const hitLocker = x > 0.84 + normPx && y > 0.26 && y < 0.96;
+          if (hitBoard || hitLocker) {
+            Sound.playClick();
+            openTrainBoardModal();
+          }
+        } else if (state.zone === 'NOTICE_BOARD') {
+          if (state.puzzles.noticeRevealed) {
+            if (!state.clues.arc03) {
+              if (!state.lanternActive) {
+                Sound.playClick();
+                showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+                return;
+              }
+              openArchiveModal('arc03');
+            } else if (!state.puzzles.postersSolved) {
+              openPostersPuzzle();
+            } else {
+              openArchiveModal('arc03');
+            }
+          } else if (!state.lanternActive) {
+            Sound.playClick();
+            showSubtitle('루', '“어두워서 잘 보이지 않아…… 따뜻한 빛이 필요해.”', 3600);
+          }
+        }
+      }
+
+      /* =========================================================
+       * 13. HUD & 시작 버튼 이벤트
+       * ========================================================= */
+      btnStart.addEventListener('click', () => {
+        Sound.init();
+        Sound.playTrainWhistle();
+        state.started = true;
+        titleOverlay.style.opacity = '0';
+        setTimeout(() => titleOverlay.classList.add('hidden'), 700);
+        hudLayer.style.opacity = '1';
+        updateHUD();
+        updateButterflyTarget();
+        showSubtitle('루', '“추워…… 여긴 기차역인가 봐. 다들 어디로 급히 떠난 걸까?”', 4200);
+        if (window.BgmManager) BgmManager.play('BGM-04');
+      });
+
+      btnLantern.addEventListener('click', () => {
+        Sound.playClick();
+        state.lanternActive = !state.lanternActive;
+        updateHUD();
+      });
+
+      btnAlbum.addEventListener('click', () => {
+        Sound.playClick();
+        openAlbumModal(false);
+      });
+
+      btnBack.addEventListener('click', () => {
+        goBackZone();
+      });
+
+      const btnMute = document.getElementById('btn-mute');
+      btnMute.addEventListener('click', () => {
+        const muted = Sound.toggleMute();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('btn-assets-title').addEventListener('click', () => assetInput.click());
+      document.getElementById('btn-assets-hud').addEventListener('click', () => assetInput.click());
+      assetInput.addEventListener('change', (ev) => {
+        if (ev.target.files && ev.target.files.length > 0) {
+          Assets.loadFiles(ev.target.files);
+        }
+      });
+
+      /* =========================================================
+       * 14. 메인 루프
+       * ========================================================= */
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        state.time += dt;
+        state.cameraX += (state.targetCameraX - state.cameraX) * Math.min(1, dt * 6);
+        if (state.cinematic === 'ARM_SHADOW') state.cinematicTimer += dt;
+
+        // 등불 든 손 부드러운 표시/숨김 보간 (등불 ON + 모달/시네마틱 없음)
+        const targetLanternVis = (state.lanternActive && !state.activeModal && !state.cinematic) ? 1 : 0;
+        state.lanternVis += (targetLanternVis - state.lanternVis) * Math.min(1, dt * 9);
+        if (Math.abs(state.lanternVis - targetLanternVis) < 0.004) {
+          state.lanternVis = targetLanternVis;
+        }
+
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        drawZoneBackground(w, h);
+        drawSnow(w, h, dt);
+        drawEchoWaves(w, h, dt);
+        drawButterfly(w, h, dt);
+        drawLanternGlow(w, h);
+        drawClimaxShadowAndArms(w, h);
+        drawLanternHand(w, h);
+
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resetNoticeMask();
+        Assets.tryAutoloadSameFolder();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+  <script src="./assets/common/bgm_manager.js"></script>
+</body>
+
+</html>
