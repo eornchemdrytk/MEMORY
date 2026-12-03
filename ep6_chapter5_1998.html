@@ -530,7 +530,6 @@
   <div id="hud-layer" class="hidden">
     <div id="hud-top-left">
       <button id="btn-album" class="hud-btn">📖 앨범</button>
-      <button id="btn-assets" class="hud-btn">🖼️ 에셋</button>
       <a href="./index.html" class="hud-btn" style="text-decoration:none; display:inline-flex; align-items:center;" title="기억의 방 메인 목록으로">🏠 목록</a>
     </div>
     <div id="zone-chip">1998년 1월 · 서울 도심 은행가 거리</div>
@@ -770,9 +769,7 @@
     <div class="cover-sub">1997년 IMF 외환위기와 금 모으기 운동</div>
     <div class="cover-actions">
       <button id="btn-start" class="gold-btn" style="padding:12px 28px; font-size:16px;">기억 속으로 들어가기</button>
-      <button id="btn-cover-assets" class="hud-btn" style="padding:11px 20px; font-size:14px;">🖼️ 에셋 · 실제 사진 일괄 불러오기</button>
     </div>
-    <div id="asset-status">1000061554.jpg · 1000061555.webp · 1000061556.jpg 원본 파일명 자동 매핑 지원</div>
     <a href="./index.html" style="margin-top:14px; font-size:12px; color:#f4dcb0; opacity:0.8; text-decoration:underline; text-underline-offset:4px;">← 전체 챕터 목록으로 돌아가기</a>
   </div>
 
@@ -3625,9 +3622,7 @@
   });
 
   const fileInput = document.getElementById('asset-file-input');
-  document.getElementById('btn-assets').addEventListener('click', () => fileInput.click());
-  document.getElementById('btn-cover-assets').addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', e => Assets.loadFiles(e.target.files));
+  if (fileInput) fileInput.addEventListener('change', e => Assets.loadFiles(e.target.files));
 
   btnLantern.addEventListener('click', () => {
     state.lanternActive = !state.lanternActive;
@@ -3676,6 +3671,7 @@
   requestAnimationFrame(tick);
 })();
 </script>
+<script src="./assets/common/chapter_lock.js"></script>
 <script src="./assets/common/bgm_manager.js"></script>
 </body>
 </html>

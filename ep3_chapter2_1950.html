@@ -178,11 +178,6 @@
             <span>앨범</span>
             <span id="album-badge" class="hidden w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]"></span>
           </button>
-          <button id="btn-assets-hud"
-            class="hud-btn px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm">
-            <span>🖼️</span>
-            <span class="hidden sm:inline">에셋</span>
-          </button>
           <a href="./index.html"
             class="hud-btn px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm"
             title="기억의 방 메인 목록으로">
@@ -244,12 +239,7 @@
             class="px-7 py-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-bold text-sm sm:text-base shadow-[0_8px_28px_rgba(245,158,11,0.45)] hover:brightness-110 active:scale-95 transition">
             기억 속으로 들어가기
           </button>
-          <button id="btn-assets-title" class="hud-btn px-5 py-3 text-xs sm:text-sm flex items-center gap-2">
-            <span>🖼️</span>
-            <span>에셋 일괄 불러오기</span>
-          </button>
         </div>
-        <div id="asset-status-title" class="mt-4 text-xs text-amber-200/80 min-h-[18px]"></div>
         <a href="./index.html"
           class="mt-4 text-xs text-amber-200/75 hover:text-amber-100 underline underline-offset-4 transition">
           ← 전체 챕터 목록으로 돌아가기
@@ -2578,13 +2568,13 @@
         btnMute.textContent = muted ? '🔇' : '🔊';
       });
 
-      document.getElementById('btn-assets-title').addEventListener('click', () => assetInput.click());
-      document.getElementById('btn-assets-hud').addEventListener('click', () => assetInput.click());
-      assetInput.addEventListener('change', (ev) => {
-        if (ev.target.files && ev.target.files.length > 0) {
-          Assets.loadFiles(ev.target.files);
-        }
-      });
+      if (assetInput) {
+        assetInput.addEventListener('change', (ev) => {
+          if (ev.target.files && ev.target.files.length > 0) {
+            Assets.loadFiles(ev.target.files);
+          }
+        });
+      }
 
       /* =========================================================
        * 14. 메인 루프
@@ -2626,6 +2616,7 @@
       });
     })();
   </script>
+  <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
 

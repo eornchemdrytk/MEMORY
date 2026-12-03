@@ -476,15 +476,6 @@
             <span class="text-xs sm:text-sm font-semibold">기억 조각 <span id="frag-count">0</span>/3</span>
           </div>
 
-          <!-- 로컬 에셋 일괄 불러오기 버튼 (다중 선택 지원) -->
-          <label for="bg-file-input"
-            title="생성한 에셋 이미지들을 한 번에 선택해 적용합니다"
-            class="pointer-events-auto glass-hud cursor-pointer rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm text-amber-200 hover:bg-amber-900/60 active:scale-95 transition">
-            <span>🖼️</span>
-            <span class="hidden sm:inline">에셋 불러오기</span>
-            <span id="asset-count-badge" class="hidden px-1.5 py-0.5 rounded-md bg-amber-400/90 text-amber-950 text-[10px] font-bold">0</span>
-          </label>
-
           <!-- 통합 챕터 목록으로 돌아가기 -->
           <a href="./index.html" title="기억의 방 메인 목록으로"
             class="pointer-events-auto glass-hud rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center gap-1.5 text-xs sm:text-sm text-amber-100 hover:bg-amber-900/60 active:scale-95 transition">
@@ -501,9 +492,6 @@
           </button>
         </div>
       </div>
-
-      <!-- 로컬 배경/에셋 이미지 일괄 선택용 숨김 파일 입력 (다중 선택 지원) -->
-      <input id="bg-file-input" type="file" accept="image/*" multiple class="hidden" />
 
       <!-- 하단 자막 / 대사 레이어 (확대 사진 및 모달 위에서도 보이도록 z-index 상향, 항상 pointer-events: none) -->
       <div id="dialogue-layer"
@@ -1381,13 +1369,16 @@
     function updateAssetStatusUI() {
       const loadedKeys = Object.keys(state.assets).filter(k => !!state.assets[k]);
       const count = loadedKeys.length;
-      if (count > 0) {
-        assetCountBadge.textContent = String(count);
-        assetCountBadge.classList.remove('hidden');
-        if (titleAssetStatus) titleAssetStatus.textContent = `✓ 에셋 ${count}종이 게임에 연동되었습니다.`;
-      } else {
-        assetCountBadge.classList.add('hidden');
-        if (titleAssetStatus) titleAssetStatus.textContent = '';
+      if (assetCountBadge) {
+        if (count > 0) {
+          assetCountBadge.textContent = String(count);
+          assetCountBadge.classList.remove('hidden');
+        } else {
+          assetCountBadge.classList.add('hidden');
+        }
+      }
+      if (titleAssetStatus) {
+        titleAssetStatus.textContent = count > 0 ? `✓ 에셋 ${count}종이 게임에 연동되었습니다.` : '';
       }
       syncLanternModalVisual();
     }
@@ -1476,7 +1467,7 @@
       tryAutoLoadAsset('uiAlbumBg', ['./assets/common/ui_05.jpg']);
     }
 
-    bgFileInput.addEventListener('change', (e) => {
+    if (bgFileInput) bgFileInput.addEventListener('change', (e) => {
       const files = Array.from(e.target.files || []);
       if (files.length === 0) return;
 

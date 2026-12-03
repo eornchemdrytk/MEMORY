@@ -197,10 +197,6 @@
           class="hud-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg">
           <span>🏮</span><span>등불</span>
         </button>
-        <button id="btn-load-assets-hud"
-          class="hud-btn rounded-xl px-2.5 py-2 text-xs flex items-center gap-1 shadow-lg" title="이미지 에셋 일괄 불러오기">
-          <span>🖼️</span><span class="hidden md:inline">에셋 불러오기</span>
-        </button>
         <a href="./index.html" class="hud-btn rounded-xl px-2.5 py-2 text-xs flex items-center gap-1 shadow-lg"
           title="기억의 방 메인 목록으로">
           <span>🏠</span><span class="hidden md:inline">목록</span>
@@ -263,12 +259,6 @@
           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold text-base shadow-lg transition active:scale-95">
           🏮 기억 속으로 들어가기
         </button>
-        <button id="btn-load-assets-title"
-          class="w-full py-2.5 rounded-2xl bg-[#efe3cc] hover:bg-[#e7d6b7] border border-amber-900/25 text-[#3e2f1e] font-semibold text-xs sm:text-sm transition active:scale-95">
-          🖼️ 에셋 이미지 일괄 불러오기 (다중 선택)
-        </button>
-        <p id="asset-load-status" class="text-[11px] text-amber-900/70 min-h-[16px]">이미지를 불러오지 않아도 수채화 일러스트로 바로 플레이할 수
-          있습니다.</p>
         <a href="./index.html"
           class="mt-1 text-xs text-amber-900/75 hover:text-amber-950 underline underline-offset-4 transition">
           ← 전체 챕터 목록으로 돌아가기
@@ -2911,11 +2901,11 @@
     });
 
     const fileInput = document.getElementById('asset-file-input');
-    document.getElementById('btn-load-assets-title').addEventListener('click', () => fileInput.click());
-    document.getElementById('btn-load-assets-hud').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', e => {
-      if (e.target.files && e.target.files.length) Assets.loadFiles(e.target.files);
-    });
+    if (fileInput) {
+      fileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files.length) Assets.loadFiles(e.target.files);
+      });
+    }
 
     document.getElementById('btn-lantern').addEventListener('click', () => {
       state.lanternActive = !state.lanternActive;
@@ -2939,6 +2929,7 @@
     document.getElementById('btn-outro-restart').addEventListener('click', () => location.reload());
     Assets.tryAutoLoad();
   </script>
+  <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
 

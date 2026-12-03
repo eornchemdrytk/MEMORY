@@ -253,6 +253,94 @@
       color: var(--cleared);
     }
 
+    .status-badge.locked {
+      background: rgba(30, 24, 20, 0.88);
+      border-color: rgba(180, 160, 130, 0.28);
+      color: #9e8d75;
+    }
+
+    .chapter-card.locked {
+      opacity: 0.62;
+      cursor: not-allowed;
+      border-color: rgba(180, 155, 120, 0.18);
+    }
+
+    .chapter-card.locked:hover {
+      transform: none;
+      border-color: rgba(180, 155, 120, 0.28);
+      box-shadow: none;
+    }
+
+    .chapter-card.locked .card-thumb img {
+      filter: grayscale(0.88) brightness(0.45);
+      transform: none !important;
+    }
+
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(10, 8, 6, 0.42);
+      color: #f2dfc0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    .lock-overlay .lock-icon {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .chapter-card.locked .play-link {
+      color: #9e8d75;
+    }
+
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .chapter-card.shake {
+      animation: lockShake 0.36s ease;
+    }
+
+    .lock-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 120;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: rgba(20, 14, 9, 0.94);
+      border: 1.5px solid rgba(245, 201, 107, 0.55);
+      color: #ffe9b8;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .lock-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     .era-label {
       position: absolute;
       bottom: 10px;
@@ -358,7 +446,7 @@
       <div class="progress-bar-wrap">
         <div class="progress-head">
           <span>전체 기억 복원 진행도</span>
-          <strong id="progress-text">0 / 6 완료</strong>
+          <strong id="progress-text">0 / 7 완료</strong>
         </div>
         <div class="progress-track">
           <div id="progress-fill" class="progress-fill"></div>
@@ -369,10 +457,11 @@
     <section id="chapter-grid" class="chapter-grid" aria-label="챕터 목록"></section>
 
     <footer class="footer-tools">
-      <span>각 챕터 엔딩에서 다음 장으로 자동 연결되며, 플레이 중 상단 <strong>🏠 목록</strong> 버튼으로 언제든 돌아올 수 있습니다.</span>
+      <span>이전 챕터를 완료하면 다음 챕터가 열리며, 플레이 중 상단 <strong>🏠 목록</strong> 버튼으로 언제든 돌아올 수 있습니다.</span>
       <button id="btn-reset-progress" type="button" class="reset-btn">진행 기록 초기화</button>
     </footer>
   </main>
+  <div id="lock-toast" class="lock-toast" role="status" aria-live="polite"></div>
 
   <script>
     const CHAPTERS = [
@@ -384,7 +473,7 @@
         href: './ep1_prologue.html',
         thumb: './assets/ep1/bg_01.png',
         storageKey: 'memoryRoom_prol_cleared',
-        assetNote: '전용 에셋 24종 자동 연동'
+        assetNote: 'EPISODE 01 · 프롤로그'
       },
       {
         code: 'CHAPTER 01',
@@ -394,7 +483,7 @@
         href: './ep2_chapter1_1945.html',
         thumb: './assets/ep2/bg_c1_01.png',
         storageKey: 'memoryRoom_ch1_cleared',
-        assetNote: '전용 에셋 19종 자동 연동'
+        assetNote: 'EPISODE 02 · 광복의 기억'
       },
       {
         code: 'CHAPTER 02',
@@ -404,7 +493,7 @@
         href: './ep3_chapter2_1950.html',
         thumb: './assets/ep3/bg_c2_01.png',
         storageKey: 'memoryRoom_ch2_cleared',
-        assetNote: '전용 에셋 21종 자동 연동'
+        assetNote: 'EPISODE 03 · 6·25와 이산가족'
       },
       {
         code: 'CHAPTER 03',
@@ -414,7 +503,7 @@
         href: './ep4_chapter3_1970.html',
         thumb: './assets/ep4/bg_c3_01_sunset.png',
         storageKey: 'memoryRoom_ch3_cleared',
-        assetNote: '전용 에셋 19종 자동 연동'
+        assetNote: 'EPISODE 04 · 산업화와 야간학교'
       },
       {
         code: 'CHAPTER 04',
@@ -424,7 +513,7 @@
         href: './ep5_chapter4_1987.html',
         thumb: './assets/ep5/bg_c4_01.png',
         storageKey: 'memoryRoom_ch4_cleared',
-        assetNote: '전용 에셋 22종 자동 연동'
+        assetNote: 'EPISODE 05 · 민주화의 여정'
       },
       {
         code: 'CHAPTER 05',
@@ -434,7 +523,7 @@
         href: './ep6_chapter5_1998.html',
         thumb: './assets/ep6/bg_c5_01_dark.png',
         storageKey: 'memoryRoom_ch5_cleared',
-        assetNote: '전용 에셋 29종 자동 연동'
+        assetNote: 'EPISODE 06 · 금모으기 운동'
       },
       {
         code: 'EPILOGUE',
@@ -444,7 +533,7 @@
         href: './ep7_epilogue.html',
         thumb: './assets/ep7/cha_ep_ob1.webp',
         storageKey: 'memoryRoom_epilogue_cleared',
-        assetNote: '전용 에셋 17종 · 엔딩 영상 포함'
+        assetNote: 'EPISODE 07 · 엔딩 영상 포함'
       }
     ];
 
@@ -456,27 +545,61 @@
       try { return localStorage.getItem(key) === 'true'; } catch (_) { return false; }
     }
 
+    let lockToastTimer = null;
+    function showLockToast(msg) {
+      const el = document.getElementById('lock-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(lockToastTimer);
+      lockToastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
     function renderChapters() {
       const grid = document.getElementById('chapter-grid');
       grid.innerHTML = '';
 
       let clearedCount = 0;
       let nextChapter = null;
+      let allPrevCleared = true;
 
-      CHAPTERS.forEach((ch) => {
+      CHAPTERS.forEach((ch, idx) => {
         const done = isCleared(ch.storageKey);
+        const unlocked = (idx === 0) || allPrevCleared;
+        const prevCh = idx > 0 ? CHAPTERS[idx - 1] : null;
+
         if (done) clearedCount++;
-        else if (!nextChapter) nextChapter = ch;
+        else if (!nextChapter && unlocked) nextChapter = ch;
+
+        if (!done) allPrevCleared = false;
 
         const card = document.createElement('a');
-        card.className = 'chapter-card';
-        card.href = ch.href;
+        card.className = 'chapter-card' + (unlocked ? '' : ' locked');
+        card.href = unlocked ? ch.href : '#';
+        if (!unlocked) {
+          card.setAttribute('aria-disabled', 'true');
+          card.addEventListener('click', (e) => {
+            e.preventDefault();
+            card.classList.remove('shake');
+            void card.offsetWidth;
+            card.classList.add('shake');
+            showLockToast(`🔒 먼저 [${prevCh.code} · ${prevCh.title}]을(를) 완료해 주세요!`);
+          });
+        }
+
+        const badgeClass = done ? 'cleared' : (unlocked ? '' : 'locked');
+        const badgeText = done ? '✓ 완료' : (unlocked ? '플레이 가능' : '🔒 잠김');
+        const footerLink = done
+          ? '다시 플레이 →'
+          : (unlocked ? '입장하기 →' : `🔒 ${prevCh.code} 완료 필요`);
+
         card.innerHTML = `
           <div class="card-thumb">
             <img src="${ch.thumb}" alt="${ch.title}" loading="lazy" />
+            ${unlocked ? '' : `<div class="lock-overlay"><span class="lock-icon">🔒</span><span>이전 챕터 완료 시 열림</span></div>`}
             <div class="badge-row">
               <span class="ch-tag">${ch.code}</span>
-              <span class="status-badge ${done ? 'cleared' : ''}">${done ? '✓ 완료' : '플레이'}</span>
+              <span class="status-badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="era-label">${ch.era}</div>
           </div>
@@ -485,7 +608,7 @@
             <p class="card-desc">${ch.desc}</p>
             <div class="card-footer">
               <span class="asset-note">${ch.assetNote}</span>
-              <span class="play-link">${done ? '다시 플레이 →' : '입장하기 →'}</span>
+              <span class="play-link">${footerLink}</span>
             </div>
           </div>
         `;
@@ -517,6 +640,7 @@
       renderChapters();
     });
 
+    window.addEventListener('pageshow', renderChapters);
     renderChapters();
   </script>
   <script src="./assets/common/bgm_manager.js"></script>

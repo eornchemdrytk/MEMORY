@@ -1344,7 +1344,6 @@
           <span class="clue-dot" id="dot-3"></span>
           <span id="clue-count">0/3</span>
         </div>
-        <button id="btn-hud-assets" class="hud-btn" type="button">🖼️ 에셋</button>
         <a href="./index.html" class="hud-btn" style="text-decoration:none; display:inline-flex; align-items:center;"
           title="기억의 방 메인 목록으로">🏠 목록</a>
       </div>
@@ -1369,7 +1368,6 @@
       <p class="title-sub">잃어버렸던 빛이 돌아온 날</p>
       <div class="title-actions">
         <button id="btn-start" class="btn-primary" type="button">이야기 시작</button>
-        <button id="btn-title-assets" class="btn-secondary" type="button">🖼️ 에셋 일괄 불러오기</button>
         <a href="./index.html" class="btn-secondary"
           style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">← 전체 목록</a>
       </div>
@@ -4923,13 +4921,12 @@
         }
       });
 
-      const openFilePicker = () => fileInputAssets.click();
-      document.getElementById('btn-title-assets').addEventListener('click', openFilePicker);
-      document.getElementById('btn-hud-assets').addEventListener('click', openFilePicker);
-      fileInputAssets.addEventListener('change', (e) => {
-        Assets.loadFiles(e.target.files);
-        e.target.value = '';
-      });
+      if (fileInputAssets) {
+        fileInputAssets.addEventListener('change', (e) => {
+          Assets.loadFiles(e.target.files);
+          e.target.value = '';
+        });
+      }
 
       document.getElementById('btn-start').addEventListener('click', () => {
         Sound.ensure();
@@ -5027,6 +5024,7 @@
       requestAnimationFrame(gameLoop);
     })();
   </script>
+  <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
 

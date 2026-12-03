@@ -800,7 +800,6 @@
         <div class="hud-top-right">
           <button id="btn-lantern" class="hud-btn" type="button">🏮 등불</button>
           <div id="clue-counter" class="hud-pill">단서 0/3</div>
-          <button id="btn-hud-assets" class="hud-btn" type="button">🖼️ 에셋</button>
           <a href="./index.html" class="hud-btn" style="text-decoration:none; display:inline-flex; align-items:center;"
             title="기억의 방 메인 목록으로">🏠 목록</a>
         </div>
@@ -825,7 +824,6 @@
         <p class="title-sub">1960~70년대 경제 개발과 산업화</p>
         <div class="title-actions">
           <button id="btn-start" class="primary-btn" type="button">기억 속으로</button>
-          <button id="btn-title-assets" class="secondary-btn" type="button">🖼️ 에셋 불러오기</button>
           <a href="./index.html" class="secondary-btn"
             style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">← 전체 목록</a>
         </div>
@@ -2926,13 +2924,14 @@
     });
 
     const fileInput = document.getElementById('asset-file-input');
-    document.getElementById('btn-title-assets').addEventListener('click', () => { Assets.renderGrid(); openModal('modal-assets'); });
-    document.getElementById('btn-hud-assets').addEventListener('click', () => { Assets.renderGrid(); openModal('modal-assets'); });
-    document.getElementById('btn-pick-files').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files.length) Assets.loadFiles(e.target.files);
-      e.target.value = '';
-    });
+    const btnPickFiles = document.getElementById('btn-pick-files');
+    if (btnPickFiles && fileInput) btnPickFiles.addEventListener('click', () => fileInput.click());
+    if (fileInput) {
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) Assets.loadFiles(e.target.files);
+        e.target.value = '';
+      });
+    }
 
     document.getElementById('btn-lantern').addEventListener('click', () => {
       AudioSys.init();
@@ -2976,6 +2975,7 @@
       requestAnimationFrame(renderMain);
     };
   </script>
+  <script src="./assets/common/chapter_lock.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
 
