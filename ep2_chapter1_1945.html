@@ -707,11 +707,11 @@
     }
 
     #taegeuk-tune-wrap {
+      display: none !important;
       position: absolute;
       top: 13.5%;
       left: 2.5%;
       z-index: 30;
-      display: flex;
       flex-direction: column;
       align-items: flex-start;
       gap: 6px;
@@ -1385,46 +1385,6 @@
     <div id="modal-taegeuk" class="modal-overlay">
       <button class="hud-btn modal-close" id="btn-close-taegeuk" type="button">✕ 닫기</button>
 
-      <!-- 사괘 위치 미세조정 패널 (기본 접힘) -->
-      <div id="taegeuk-tune-wrap">
-        <button id="btn-toggle-tune" class="hud-btn" type="button">⚙ 사괘 위치 맞추기</button>
-        <div id="taegeuk-tune-panel">
-          <div class="tune-row">
-            <div class="tune-row-head"><span>가로 간격 (X)</span><span id="val-tune-x">100%</span></div>
-            <input id="slider-tune-x" type="range" min="0.55" max="1.45" step="0.01" value="1.00" />
-          </div>
-          <div class="tune-row">
-            <div class="tune-row-head"><span>세로 간격 (Y)</span><span id="val-tune-y">100%</span></div>
-            <input id="slider-tune-y" type="range" min="0.55" max="1.45" step="0.01" value="1.00" />
-          </div>
-          <div class="tune-row">
-            <div class="tune-row-head"><span>조각 가로 (W)</span><span id="val-tune-w">100%</span></div>
-            <input id="slider-tune-w" type="range" min="0.60" max="1.50" step="0.01" value="1.00" />
-          </div>
-          <div class="tune-row">
-            <div class="tune-row-head"><span>조각 세로 (H)</span><span id="val-tune-h">100%</span></div>
-            <input id="slider-tune-h" type="range" min="0.60" max="1.50" step="0.01" value="1.00" />
-          </div>
-          <div class="tune-row">
-            <div class="tune-row-head"><span>기울기 각도 (°)</span><span id="val-tune-angle">45°</span></div>
-            <input id="slider-tune-angle" type="range" min="0" max="75" step="1" value="45" />
-          </div>
-          <div class="tune-btn-group">
-            <button id="btn-tune-xray" class="tune-mini-btn full-span" type="button">👁 프레임 홈 투시: OFF</button>
-            <button id="btn-tune-drag" class="tune-mini-btn full-span" type="button">✋ 개별 직접 드래그 편집: OFF</button>
-            <button id="btn-tune-auto" class="tune-mini-btn" type="button">✨ 자동 맞춤</button>
-            <button id="btn-tune-reset" class="tune-mini-btn" type="button">↺ 초기화</button>
-          </div>
-          <div class="trigram-map-section">
-            <div class="trigram-map-title">
-              <span>4괘 그림 교정 (2개 탭해 맞바꾸기)</span>
-            </div>
-            <div class="trigram-map-grid" id="trigram-map-grid"></div>
-            <button id="btn-tune-raw-order" class="tune-mini-btn full-span" type="button">원본 2×2 순서로 되돌리기</button>
-          </div>
-        </div>
-      </div>
-
       <div class="taegeuk-board" id="taegeuk-board">
         <canvas id="taegeuk-bg-canvas" width="800" height="600"></canvas>
         <div class="trigram-slot" data-slot="0">
@@ -1956,25 +1916,6 @@
       const taegeukLockDots = Array.from(document.querySelectorAll('.taegeuk-lock-dot'));
       const btnEnterStudioNow = document.getElementById('btn-enter-studio-now');
 
-      const btnToggleTune = document.getElementById('btn-toggle-tune');
-      const taegeukTunePanel = document.getElementById('taegeuk-tune-panel');
-      const sliderTuneX = document.getElementById('slider-tune-x');
-      const sliderTuneY = document.getElementById('slider-tune-y');
-      const sliderTuneW = document.getElementById('slider-tune-w');
-      const sliderTuneH = document.getElementById('slider-tune-h');
-      const sliderTuneAngle = document.getElementById('slider-tune-angle');
-      const valTuneX = document.getElementById('val-tune-x');
-      const valTuneY = document.getElementById('val-tune-y');
-      const valTuneW = document.getElementById('val-tune-w');
-      const valTuneH = document.getElementById('val-tune-h');
-      const valTuneAngle = document.getElementById('val-tune-angle');
-      const btnTuneXray = document.getElementById('btn-tune-xray');
-      const btnTuneDrag = document.getElementById('btn-tune-drag');
-      const btnTuneAuto = document.getElementById('btn-tune-auto');
-      const btnTuneReset = document.getElementById('btn-tune-reset');
-      const trigramMapGrid = document.getElementById('trigram-map-grid');
-      const btnTuneRawOrder = document.getElementById('btn-tune-raw-order');
-
       const modalDarkroom = document.getElementById('modal-darkroom');
       const darkroomTray = document.getElementById('darkroom-tray');
       const darkroomDoneCanvas = document.getElementById('darkroom-done-canvas');
@@ -2041,7 +1982,6 @@
         state.taegeukLayout.slots = detected.map((s) => ({ ...s }));
         if (shouldSave) saveTaegeukLayout();
         if (state.activeModal === 'TAEGEUK') {
-          syncTuneSlidersFromSlots();
           renderTaegeukBoard();
         }
       }
@@ -2870,11 +2810,11 @@
 
         tryAutoloadSameFolder() {
           const candidates = [
-            './assets/common/bg_02.jpg', './assets/ep2/bg_c1_01.png', './assets/ep2/bg_c1_02.png', './assets/ep2/bg_c1_03.jpg',
+            './assets/common/bg_02.jpg', './assets/ep2/bg_c1_01.jpg', './assets/ep2/bg_c1_02.jpg', './assets/ep2/bg_c1_03.jpg',
             './assets/common/ui_arch_frame.jpg', './assets/common/ui_05.jpg',
-            './assets/ep2/obj_c1_01_frame.png', './assets/ep2/obj_c1_01_trigrams.png',
-            './assets/ep2/obj_c1_02_done.png', './assets/ep2/obj_c1_03_radio.png', './assets/common/pho_01.png',
-            './assets/ep2/arc_c1_01.jpg', './assets/ep2/arc_c1_02.jpg', './assets/ep2/arc_c1_03.png',
+            './assets/ep2/obj_c1_01_frame.jpg', './assets/ep2/obj_c1_01_trigrams.png',
+            './assets/ep2/obj_c1_02_done.jpg', './assets/ep2/obj_c1_03_radio.jpg', './assets/common/pho_01.jpg',
+            './assets/ep2/arc_c1_01.jpg', './assets/ep2/arc_c1_02.jpg', './assets/ep2/arc_c1_03.jpg',
             './assets/common/chr_01_clear.png', './assets/common/chr_02_clear.png',
             './assets/common/chr_03.png', './assets/common/chr_04.png'
           ];
@@ -3443,88 +3383,8 @@
         }
       }
 
-      function renderTrigramMapGrid() {
-        trigramMapGrid.innerHTML = '';
-        for (let i = 0; i < 4; i++) {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'trigram-map-item' + (state.taegeukLayout.mapSelectedIdx === i ? ' selected' : '');
-          const c = document.createElement('canvas');
-          c.width = 100;
-          c.height = 75;
-          drawTrigramTileOnCanvas(c, i);
-          const lbl = document.createElement('span');
-          lbl.textContent = TRIGRAM_LIST[i].label;
-          item.appendChild(c);
-          item.appendChild(lbl);
-
-          item.addEventListener('click', () => {
-            if (!Assets.trigramCrops[0]) {
-              showToast('4괘 에셋을 불러온 뒤 교정할 수 있습니다.');
-              return;
-            }
-            if (state.taegeukLayout.mapSelectedIdx === -1) {
-              state.taegeukLayout.mapSelectedIdx = i;
-            } else if (state.taegeukLayout.mapSelectedIdx === i) {
-              state.taegeukLayout.mapSelectedIdx = -1;
-            } else {
-              const a = state.taegeukLayout.mapSelectedIdx;
-              [Assets.trigramCrops[a], Assets.trigramCrops[i]] = [Assets.trigramCrops[i], Assets.trigramCrops[a]];
-              state.taegeukLayout.mapSelectedIdx = -1;
-              Sound.woodClack();
-              checkTaegeukSolved();
-            }
-            renderTrigramMapGrid();
-            renderTaegeukBoard();
-          });
-          trigramMapGrid.appendChild(item);
-        }
-      }
-
-      function syncTuneSlidersFromSlots() {
-        const s0 = state.taegeukLayout.slots[0];
-        const dxFactor = (50 - s0.xPct) / (50 - DEFAULT_SLOT_GEOMETRY[0].xPct);
-        const dyFactor = (50 - s0.yPct) / (50 - DEFAULT_SLOT_GEOMETRY[0].yPct);
-        const wFactor = s0.wPct / DEFAULT_SLOT_GEOMETRY[0].wPct;
-        const hFactor = s0.hPct / DEFAULT_SLOT_GEOMETRY[0].hPct;
-        const ang = Math.abs(Math.round(s0.angleDeg));
-
-        sliderTuneX.value = Math.max(0.55, Math.min(1.45, dxFactor)).toFixed(2);
-        sliderTuneY.value = Math.max(0.55, Math.min(1.45, dyFactor)).toFixed(2);
-        sliderTuneW.value = Math.max(0.60, Math.min(1.50, wFactor)).toFixed(2);
-        sliderTuneH.value = Math.max(0.60, Math.min(1.50, hFactor)).toFixed(2);
-        sliderTuneAngle.value = String(Math.max(0, Math.min(75, ang)));
-
-        valTuneX.textContent = `${Math.round(Number(sliderTuneX.value) * 100)}%`;
-        valTuneY.textContent = `${Math.round(Number(sliderTuneY.value) * 100)}%`;
-        valTuneW.textContent = `${Math.round(Number(sliderTuneW.value) * 100)}%`;
-        valTuneH.textContent = `${Math.round(Number(sliderTuneH.value) * 100)}%`;
-        valTuneAngle.textContent = `${sliderTuneAngle.value}°`;
-      }
-
-      function applySymmetricSliders() {
-        const fx = Number(sliderTuneX.value);
-        const fy = Number(sliderTuneY.value);
-        const fw = Number(sliderTuneW.value);
-        const fh = Number(sliderTuneH.value);
-        const ang = Number(sliderTuneAngle.value);
-
-        valTuneX.textContent = `${Math.round(fx * 100)}%`;
-        valTuneY.textContent = `${Math.round(fy * 100)}%`;
-        valTuneW.textContent = `${Math.round(fw * 100)}%`;
-        valTuneH.textContent = `${Math.round(fh * 100)}%`;
-        valTuneAngle.textContent = `${ang}°`;
-
-        state.taegeukLayout.slots = DEFAULT_SLOT_GEOMETRY.map((d) => ({
-          xPct: 50 + (d.xPct - 50) * fx,
-          yPct: 50 + (d.yPct - 50) * fy,
-          wPct: d.wPct * fw,
-          hPct: d.hPct * fh,
-          angleDeg: Math.sign(d.angleDeg) * ang
-        }));
-        saveTaegeukLayout();
-        renderTaegeukBoard();
-      }
+      function renderTrigramMapGrid() { /* 사괘 위치 편집 도구 제거됨 */ }
+      function syncTuneSlidersFromSlots() { /* 사괘 위치 편집 도구 제거됨 */ }
 
       function renderTaegeukBoard() {
         resizeTaegeukBoard();
@@ -3631,9 +3491,10 @@
 
       function openTaegeukModal() {
         state.activeModal = 'TAEGEUK';
+        state.taegeukLayout.tuneOpen = false;
+        state.taegeukLayout.editMode = false;
+        state.taegeukLayout.xrayMode = false;
         modalTaegeuk.classList.add('open');
-        syncTuneSlidersFromSlots();
-        renderTrigramMapGrid();
         renderTaegeukBoard();
         updateHUD();
       }
@@ -3758,76 +3619,6 @@
 
       document.getElementById('btn-close-taegeuk').addEventListener('click', closeTaegeukModal);
       btnEnterStudioNow.addEventListener('click', enterStudioFromTaegeuk);
-
-      btnToggleTune.addEventListener('click', () => {
-        state.taegeukLayout.tuneOpen = !state.taegeukLayout.tuneOpen;
-        taegeukTunePanel.classList.toggle('open', state.taegeukLayout.tuneOpen);
-        renderTrigramMapGrid();
-        renderTaegeukBoard();
-      });
-
-      [sliderTuneX, sliderTuneY, sliderTuneW, sliderTuneH, sliderTuneAngle].forEach((el) => {
-        el.addEventListener('input', applySymmetricSliders);
-      });
-
-      btnTuneXray.addEventListener('click', () => {
-        state.taegeukLayout.xrayMode = !state.taegeukLayout.xrayMode;
-        btnTuneXray.textContent = `👁 프레임 홈 투시: ${state.taegeukLayout.xrayMode ? 'ON' : 'OFF'}`;
-        btnTuneXray.classList.toggle('active', state.taegeukLayout.xrayMode);
-        renderTaegeukBoard();
-      });
-
-      btnTuneDrag.addEventListener('click', () => {
-        state.taegeukLayout.editMode = !state.taegeukLayout.editMode;
-        btnTuneDrag.textContent = `✋ 개별 직접 드래그 편집: ${state.taegeukLayout.editMode ? 'ON' : 'OFF'}`;
-        btnTuneDrag.classList.toggle('active', state.taegeukLayout.editMode);
-        renderTaegeukBoard();
-      });
-
-      btnTuneAuto.addEventListener('click', () => {
-        const frameImg = Assets.get('OBJ-C1-01_FRAME');
-        const nw = frameImg ? (frameImg.naturalWidth || frameImg.width) : 0;
-        const nh = frameImg ? (frameImg.naturalHeight || frameImg.height) : 0;
-        if (nw === 1200 && nh === 896) {
-          state.taegeukLayout.slots = cloneDefaultSlotGeometry();
-          saveTaegeukLayout();
-          syncTuneSlidersFromSlots();
-          renderTaegeukBoard();
-          showToast('에셋 실측 기준 4괘 홈 위치로 정확히 맞췄습니다.');
-          return;
-        }
-        const detected = frameImg ? Assets.autoDetectWoodSlots(frameImg) : null;
-        if (detected) {
-          applyDetectedSlotsToState(detected, true);
-          showToast('프레임 홈 위치를 자동으로 맞췄습니다.');
-        } else {
-          state.taegeukLayout.slots = cloneDefaultSlotGeometry();
-          saveTaegeukLayout();
-          syncTuneSlidersFromSlots();
-          renderTaegeukBoard();
-          showToast('표준 4:3 대칭 위치로 맞췄습니다.');
-        }
-      });
-
-      btnTuneReset.addEventListener('click', () => {
-        state.taegeukLayout.slots = cloneDefaultSlotGeometry();
-        try { localStorage.removeItem(TAEGEUK_STORAGE_KEY); } catch (_) { }
-        syncTuneSlidersFromSlots();
-        renderTaegeukBoard();
-        showToast('사괘 위치를 초기화했습니다.');
-      });
-
-      btnTuneRawOrder.addEventListener('click', () => {
-        if (!Assets.rawTrigramCrops[0]) {
-          showToast('4괘 시트 에셋을 먼저 불러와 주세요.');
-          return;
-        }
-        Assets.trigramCrops = Assets.rawTrigramCrops.slice();
-        state.taegeukLayout.mapSelectedIdx = -1;
-        renderTrigramMapGrid();
-        renderTaegeukBoard();
-        showToast('원본 2×2 시트 순서로 되돌렸습니다.');
-      });
 
       /* =====================================================================
        * 11. 암실 인화지 현상 모달 (C1-S05)

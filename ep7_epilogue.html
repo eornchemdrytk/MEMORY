@@ -51,7 +51,11 @@
   }
   #fade-curtain.darkening {
     background: #05070c;
-    transition: opacity 1.5s ease-out, background-color 1.15s ease;
+    transition: opacity 1.6s ease-in-out, background-color 1.15s ease;
+  }
+  #fade-curtain.darkening-out {
+    background: #05070c;
+    transition: opacity 1.5s ease-out;
   }
   #fade-curtain.show { opacity: 1; }
 
@@ -537,7 +541,7 @@
     <div id="album-card">
       <!-- 왼쪽 페이지: 사진 모서리 슬롯 -->
       <div id="album-photo-frame" title="터치하여 크게 보기">
-        <img id="album-single-img" src="./assets/common/pho_01.png" alt="기억 사진" />
+        <img id="album-single-img" src="./assets/common/pho_01.jpg" alt="기억 사진" />
         <div id="final-photo-wrap">
           <canvas id="final-photo-canvas"></canvas>
         </div>
@@ -582,7 +586,7 @@
   <div id="modal-photo-zoom">
     <button id="btn-close-photo-zoom" type="button">✕</button>
     <div id="zoom-photo-frame">
-      <img id="zoom-photo-img" src="./assets/common/pho_01.png" alt="확대 사진" />
+      <img id="zoom-photo-img" src="./assets/common/pho_01.jpg" alt="확대 사진" />
     </div>
   </div>
 
@@ -591,7 +595,7 @@
 
   <!-- Ending Video Layer (room_of_memories_ending_music.mp4) -->
   <div id="video-layer">
-    <video id="ending-video" playsinline preload="metadata" src="./assets/ep7/room_of_memories_ending_music.mp4"></video>
+    <video id="ending-video" data-delogo="0.907,0.834,0.068,0.118" playsinline preload="metadata" src="./assets/ep7/room_of_memories_ending_music.mp4"></video>
     <div id="video-play-fallback">
       <button id="btn-vid-manual-play" class="gold-btn pulse" type="button" style="padding:14px 30px; font-size:16px;">▶ 엔딩 영상 재생하기</button>
     </div>
@@ -604,7 +608,7 @@
 
   <!-- Final Credits Layer -->
   <div id="credits-layer">
-    <img class="credits-bg-img" src="./assets/ep7/cha_ep_ob1.webp" alt="2026 가족사진" />
+    <img class="credits-bg-img" src="./assets/ep7/cha_ep_ob1.jpg" alt="2026 가족사진" />
     <div class="credits-card">
       <div class="credits-eyebrow">THE ROOM OF MEMORIES · EPILOGUE FIN</div>
       <h2 class="credits-title">사라지지 않는 이름</h2>
@@ -827,20 +831,19 @@
 
     loadAll() {
       const list = [
-        ['BG_ATTIC_WARM', './assets/ep7/cha_ep_room2_warm.png'],
-        ['BG_ATTIC_OPEN', './assets/ep7/cha_ep_room2_open.png'],
-        ['BG_ATTIC_DARK_OFF', './assets/ep7/cha_ep_room2_dark.png'],
-        ['BG_ATTIC_DARK_LIT', './assets/ep7/cha_ep_room2.png'],
-        ['BG_FAMILY_TALK', './assets/ep7/cha_ep_ob0.png'],
-        ['BG_FAMILY_2026', './assets/ep7/cha_ep_ob1.webp'],
+        ['BG_ATTIC_WARM', './assets/ep7/cha_ep_room2_warm.jpg'],
+        ['BG_ATTIC_OPEN', './assets/ep7/cha_ep_room2_open.jpg'],
+        ['BG_ATTIC_DARK_OFF', './assets/ep7/cha_ep_room2_dark.jpg'],
+        ['BG_FAMILY_TALK', './assets/ep7/cha_ep_ob0.jpg'],
+        ['BG_FAMILY_2026', './assets/ep7/cha_ep_ob1.jpg'],
         ['OBJ_EP_BOOK', './assets/ep7/cha_ep_book.png'],
         ['PHO_FAMILY_FADED', './assets/common/pho_05.jpg'],
         ['PHO_FAMILY_CLEAR', './assets/common/pho_04.jpg'],
-        ['ERA_1945', './assets/common/pho_01.png'],
+        ['ERA_1945', './assets/common/pho_01.jpg'],
         ['ERA_1950', './assets/common/pho_02.jpg'],
         ['ERA_1970', './assets/common/pho_03.jpg'],
-        ['ERA_1987', './assets/ep5/pho_h1_clear.png'],
-        ['ERA_1998', './assets/ep6/pho_h2_clear.png'],
+        ['ERA_1987', './assets/ep5/pho_h1_clear.jpg'],
+        ['ERA_1998', './assets/ep6/pho_h2_clear.jpg'],
         ['CHR_03', './assets/common/chr_03.png'],
         ['CHR_04', './assets/common/chr_04.png'],
         ['UI_05', './assets/common/ui_05.jpg']
@@ -879,7 +882,7 @@
   const ERA_PHOTOS = [
     {
       key: 'ERA_1945', year: '1945년', title: '1945년 8월 15일 · 광복의 빛',
-      src: './assets/common/pho_01.png',
+      src: './assets/common/pho_01.jpg',
       desc: '어둠을 걷어내고 다시 찾은 빛. 거리마다 휘날린 태극기와 만세 소리가 첫 번째 페이지에 돌아왔습니다.'
     },
     {
@@ -894,17 +897,17 @@
     },
     {
       key: 'ERA_1987', year: '1960~1987', title: '1960·1980·1987 · 우리가 지켜낸 약속',
-      src: './assets/ep5/pho_h1_clear.png',
+      src: './assets/ep5/pho_h1_clear.jpg',
       desc: '광장에 모인 시민들의 목소리와 소중한 한 표가 모여 오늘의 민주주의를 지켜 낸 복원 사진입니다.'
     },
     {
       key: 'ERA_1998', year: '1998년', title: '1997~1998년 · 함께 건넌 겨울',
-      src: './assets/ep6/pho_h2_clear.png',
+      src: './assets/ep6/pho_h2_clear.jpg',
       desc: '추운 겨울 은행 창구에 모인 돌반지와 금가락지. 작은 온기들이 모여 나라를 다시 일으켰습니다.'
     },
     {
       key: 'BG_FAMILY_2026', year: '2026년', title: '2026년 · 오늘을 살아가는 우리 가족',
-      src: './assets/ep7/cha_ep_ob1.webp',
+      src: './assets/ep7/cha_ep_ob1.jpg',
       desc: '모든 시대의 기억이 이어져 지금 여기, 따뜻한 1층 거실에서 환하게 웃고 있는 루와 가족들의 모습입니다.'
     }
   ];
@@ -1073,26 +1076,26 @@
   }
 
   function transitionBrightToDark(nextScene, onMid) {
-    fadeCurtain.classList.remove('warm', 'darkening');
-    fadeCurtain.classList.add('bright');
+    fadeCurtain.classList.remove('warm', 'bright', 'darkening-out');
+    fadeCurtain.classList.add('darkening');
     void fadeCurtain.offsetWidth;
-    // 1단계: 하얗게 점멸 (빠르고 선명하게 밝아짐)
+    // 1단계: 2026 사진첩 화면 위가 천천히 어두워짐 (1.6초)
     fadeCurtain.classList.add('show');
     setTimeout(() => {
-      // 2단계: 앨범 닫기 + 하얀 빛이 천천히 어두워지며 불 꺼진 다락방 준비
+      // 2단계: 완전히 어두워진 상태에서 앨범을 닫고 불 꺼진 다락방 씬으로 전환
       state.albumOpen = false;
       AlbumModal.el.classList.remove('open');
       state.scene = nextScene;
       if (onMid) onMid();
       updateHUD();
-      fadeCurtain.classList.remove('bright');
-      fadeCurtain.classList.add('darkening');
+      fadeCurtain.classList.remove('darkening');
+      fadeCurtain.classList.add('darkening-out');
       setTimeout(() => {
-        // 3단계: 어둠이 서서히 걷히며 불 꺼진 다락방이 나타남
+        // 3단계: 어둠이 서서히 걷히며 불 꺼진 다락방이 나타남 (1.5초)
         fadeCurtain.classList.remove('show');
-        setTimeout(() => fadeCurtain.classList.remove('darkening'), 1550);
-      }, 950);
-    }, 520);
+        setTimeout(() => fadeCurtain.classList.remove('darkening-out'), 1550);
+      }, 420);
+    }, 1680);
   }
 
   function updateHUD() {
@@ -1227,7 +1230,7 @@
         titleEl.textContent = '2026';
         descEl.style.display = 'none';
         if (state.familyPhotoTaken && !hide2026Initially) {
-          imgEl.src = './assets/ep7/cha_ep_ob1.webp';
+          imgEl.src = './assets/ep7/cha_ep_ob1.jpg';
           imgEl.style.display = 'block';
           if (!this.placing2026) zoomHintEl.style.display = 'block';
         } else {
@@ -1263,7 +1266,7 @@
       // 2) 잠시 후 2026 가족사진이 사진첩 마지막 페이지 모서리 안으로 부드럽게 들어감
       this.autoFlashTimer = setTimeout(() => {
         const imgEl = document.getElementById('album-single-img');
-        imgEl.src = './assets/ep7/cha_ep_ob1.webp';
+        imgEl.src = './assets/ep7/cha_ep_ob1.jpg';
         imgEl.style.display = 'block';
         this.photoFrame.classList.remove('empty-hidden');
         void this.photoFrame.offsetWidth;
@@ -1285,7 +1288,7 @@
       let src = null;
       if (pg.type === 'era') src = ERA_PHOTOS[pg.eraIdx].src;
       else if (pg.type === 'restore' && state.albumRestored) src = './assets/common/pho_04.jpg';
-      else if (pg.type === 'family2026' && state.familyPhotoTaken) src = './assets/ep7/cha_ep_ob1.webp';
+      else if (pg.type === 'family2026' && state.familyPhotoTaken) src = './assets/ep7/cha_ep_ob1.jpg';
       if (!src) return;
       AudioSys.click();
       this.zoomImg.src = src;
@@ -1608,7 +1611,7 @@
         ];
       }
       return [
-        { id: 'dark_album_video', x: 0.39, y: 0.86, r: 0.16, glow: true, label: '기억의 사진첩' }
+        { id: 'dark_album_video', x: 0.382, y: 0.905, r: 0.16, glow: true, label: '기억의 사진첩' }
       ];
     }
     return [];
@@ -1772,19 +1775,12 @@
         ctx.restore();
       }
     } else if (state.scene === 'ATTIC_DARK') {
-      // 불 꺼진 방(CHA_Ep_room2_dark) -> 등불 터치 시 환하게 빛이 나는 방(CHA_Ep_room2)으로 부드럽게 전환
+      // 불 꺼진 다락방: cha_ep_room2_dark.png 단일 배경만 유지 (바닥의 나비 사진첩 원화 보존 → 엔딩 영상과 자연스러운 매치컷)
       const targetAlpha = state.darkLanternLit ? 1 : 0;
       state.darkLitAlpha += (targetAlpha - state.darkLitAlpha) * 0.08;
 
       if (Assets.map['BG_ATTIC_DARK_OFF']) drawCover(ctx, Assets.map['BG_ATTIC_DARK_OFF'], w, h);
       else { ctx.fillStyle = '#0a101b'; ctx.fillRect(0, 0, w, h); }
-
-      if (state.darkLitAlpha > 0.01 && Assets.map['BG_ATTIC_DARK_LIT']) {
-        ctx.save();
-        ctx.globalAlpha = state.darkLitAlpha;
-        drawCover(ctx, Assets.map['BG_ATTIC_DARK_LIT'], w, h);
-        ctx.restore();
-      }
 
       // 창문 밖 고요히 내리는 눈송이 (원형 창문 영역 0.50, 0.39)
       ctx.save();
@@ -1801,26 +1797,85 @@
       });
       ctx.restore();
 
-      // 등불이 켜진 뒤(CHA_Ep_room2) 환한 빛 맥동 + 바닥의 사진첩(CHA_Ep_book.png) 표시
-      if (state.darkLitAlpha > 0.05) {
+      // 등불 터치 후: 배경 교체나 cha_ep_book 오버레이 없이, cha_ep_room2_dark.png 등불 불빛 점등 + 원화 속 사진첩 반짝임
+      if (state.darkLitAlpha > 0.02) {
+        const lx = w * 0.50, ly = h * 0.822;
+        const p = 1 + Math.sin(state.time * 2.8) * 0.055 + Math.sin(state.time * 7.1) * 0.018;
         ctx.save();
+        ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = state.darkLitAlpha;
-        const lx = w * 0.50, ly = h * 0.81;
-        const p = 1 + Math.sin(state.time * 2.4) * 0.07;
-        const lg = ctx.createRadialGradient(lx, ly, 8, lx, ly, Math.max(w, h) * 0.34 * p);
-        lg.addColorStop(0, 'rgba(255, 232, 148, 0.42)');
-        lg.addColorStop(0.5, 'rgba(255, 186, 72, 0.14)');
-        lg.addColorStop(1, 'rgba(255, 140, 30, 0)');
-        ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
-        drawAtticBook(ctx, w, h, false);
+
+        // 1) 등불 유리 내부의 선명한 황금 불꽃 코어
+        const wickR = Math.min(w, h) * 0.048 * p;
+        const wick = ctx.createRadialGradient(lx, ly, 1, lx, ly, wickR);
+        wick.addColorStop(0, 'rgba(255, 254, 236, 1)');
+        wick.addColorStop(0.38, 'rgba(255, 224, 128, 0.92)');
+        wick.addColorStop(0.75, 'rgba(255, 172, 56, 0.45)');
+        wick.addColorStop(1, 'rgba(255, 140, 30, 0)');
+        ctx.fillStyle = wick;
+        ctx.beginPath(); ctx.arc(lx, ly, wickR, 0, Math.PI * 2); ctx.fill();
+
+        // 2) 주변 바닥과 다락방 벽면으로 퍼지는 따뜻한 등불 조명
+        const floorGlow = ctx.createRadialGradient(lx, ly + h * 0.02, 8, lx, ly, Math.max(w, h) * 0.36 * p);
+        floorGlow.addColorStop(0, 'rgba(255, 218, 120, 0.52)');
+        floorGlow.addColorStop(0.38, 'rgba(255, 178, 72, 0.24)');
+        floorGlow.addColorStop(0.75, 'rgba(225, 138, 42, 0.08)');
+        floorGlow.addColorStop(1, 'rgba(200, 110, 20, 0)');
+        ctx.fillStyle = floorGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // 3) 옆에 놓인 원화 속 나비 사진첩(0.382, 0.905) 은은한 반짝임 효과
+        if (state.darkLitAlpha > 0.35) {
+          const bookReveal = Math.min(1, (state.darkLitAlpha - 0.35) / 0.55);
+          const bx = w * 0.382, by = h * 0.905;
+          const bPulse = 0.65 + 0.35 * Math.sin(state.time * 3.0);
+
+          // 나비 문양과 사진첩 위 황금빛 숨결 광택
+          const bookGlow = ctx.createRadialGradient(bx, by, 3, bx, by, Math.min(w, h) * 0.13);
+          bookGlow.addColorStop(0, `rgba(255, 244, 188, ${(0.44 * bPulse * bookReveal).toFixed(3)})`);
+          bookGlow.addColorStop(0.55, `rgba(255, 214, 112, ${(0.18 * bPulse * bookReveal).toFixed(3)})`);
+          bookGlow.addColorStop(1, 'rgba(255, 185, 65, 0)');
+          ctx.fillStyle = bookGlow;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, Math.min(w, h) * 0.135, Math.min(w, h) * 0.075, -0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 책 표지 위에서 번갈아 반짝이는 4각 별빛(twinkle)
+          const glints = [
+            [-0.015, -0.012, 0.0, 1.0],
+            [0.022, -0.004, 1.7, 0.85],
+            [-0.042, 0.018, 3.1, 0.72],
+            [0.008, 0.024, 4.5, 0.8],
+            [0.046, 0.008, 5.4, 0.68]
+          ];
+          glints.forEach(([ox, oy, ph, sc]) => {
+            const tw = Math.pow(Math.max(0, Math.sin(state.time * 2.6 + ph)), 3);
+            if (tw < 0.06) return;
+            const gx = bx + ox * w;
+            const gy = by + oy * h;
+            const len = (5 + tw * 10) * sc;
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.globalAlpha = state.darkLitAlpha * bookReveal * (0.25 + 0.75 * tw);
+            ctx.fillStyle = '#fff9de';
+            ctx.beginPath();
+            ctx.moveTo(0, -len);
+            ctx.quadraticCurveTo(0, 0, len * 0.85, 0);
+            ctx.quadraticCurveTo(0, 0, 0, len);
+            ctx.quadraticCurveTo(0, 0, -len * 0.85, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -len);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
         ctx.restore();
       }
 
-      // 등불 불켜기(꺼진 상태) 및 앨범 터치(켜진 상태)를 아주 작고 은은한 빛먼지로 안내
+      // 1) 꺼진 상태: 등불 위 작은 먼지 피어남 / 2) 켜진 상태: 옆의 원화 사진첩 위 작은 빛먼지
       if (!state.darkLanternLit) {
-        drawLightDustGuide(ctx, w * 0.50, h * 0.80, w * 0.036, h * 0.085, state.time);
+        drawLightDustGuide(ctx, w * 0.50, h * 0.81, w * 0.036, h * 0.085, state.time);
       } else if (state.darkLitAlpha > 0.45) {
-        drawLightDustGuide(ctx, w * 0.39, h * 0.85, w * 0.045, h * 0.085, state.time);
+        drawLightDustGuide(ctx, w * 0.382, h * 0.905, w * 0.058, h * 0.075, state.time);
       }
     }
 
@@ -1946,6 +2001,7 @@
   requestAnimationFrame(tick);
 })();
 </script>
+<script src="./assets/common/video_delogo.js"></script>
 <script src="./assets/common/chapter_transition.js"></script>
 <script src="./assets/common/chapter_lock.js"></script>
 <script src="./assets/common/bgm_manager.js"></script>

@@ -777,7 +777,7 @@
 
         <!-- 2단계: 디졸브 후 나타나는 0p-title.png 타이틀 화면 -->
         <div id="op-title-layer">
-          <img id="op-title-bg" src="./assets/ep1/bg_01.png" alt="" />
+          <img id="op-title-bg" src="./assets/ep1/bg_01.jpg" alt="" />
           <img id="op-title-img" src="./assets/ep1/op_title.png" alt="기억의 방" />
           <div id="op-touch-hint">화면을 터치하여 시작하기</div>
           <a id="op-home-link" href="./index.html">← 전체 챕터 목록으로 돌아가기</a>
@@ -785,7 +785,7 @@
 
         <!-- 1단계: 첫 시작 OP 동영상 -->
         <div id="op-video-layer">
-          <video id="op-video" src="./assets/ep1/op.mp4" playsinline preload="auto"></video>
+          <video id="op-video" src="./assets/ep1/op.mp4" data-delogo="0.907,0.834,0.068,0.118" playsinline preload="auto"></video>
           <div id="op-controls">
             <button id="btn-op-unmute" class="op-ctrl-btn hidden" type="button">🔇 소리 켜기</button>
             <button id="btn-op-skip" class="op-ctrl-btn" type="button">건너뛰기 ⏭</button>
@@ -1459,7 +1459,7 @@
     }
 
     function autoLoadLocalAssets() {
-      tryAutoLoadAsset('bg01', ['./assets/ep1/bg_01.png']);
+      tryAutoLoadAsset('bg01', ['./assets/ep1/bg_01.jpg']);
       tryAutoLoadAsset('bg02', ['./assets/common/bg_02.jpg']);
       tryAutoLoadAsset('handLeft', ['./assets/ep1/chr_01.jpg']);
       tryAutoLoadAsset('handRight', ['./assets/ep1/chr_02.jpg']);
@@ -1468,7 +1468,7 @@
       tryAutoLoadAsset('crowd1945', ['./assets/ep1/chr_05.png']);
       tryAutoLoadAsset('clock', ['./assets/ep1/obj_01.jpg']);
       tryAutoLoadAsset('sewing', ['./assets/ep1/obj_02.jpg']);
-      tryAutoLoadAsset('frame', ['./assets/ep1/obj_03.png']);
+      tryAutoLoadAsset('frame', ['./assets/ep1/obj_03.jpg']);
       tryAutoLoadAsset('lockFrame', ['./assets/ep1/obj_04.jpg']);
       tryAutoLoadAsset('lockSymbols', ['./assets/ep1/obj_05.png']);
       tryAutoLoadAsset('boxAlbum', ['./assets/ep1/obj_06.jpg']);
@@ -1477,7 +1477,7 @@
       tryAutoLoadAsset('shard01', ['./assets/ep1/obj_10.jpg']);
       tryAutoLoadAsset('shard02', ['./assets/ep1/obj_11.jpg']);
       tryAutoLoadAsset('shard03', ['./assets/ep1/obj_12.png']);
-      tryAutoLoadAsset('pho01', ['./assets/common/pho_01.png']);
+      tryAutoLoadAsset('pho01', ['./assets/common/pho_01.jpg']);
       tryAutoLoadAsset('pho02', ['./assets/common/pho_02.jpg']);
       tryAutoLoadAsset('pho03', ['./assets/common/pho_03.jpg']);
       tryAutoLoadAsset('pho04', ['./assets/common/pho_04.jpg']);
@@ -3416,6 +3416,7 @@
       initOpeningSequence();
     };
   </script>
+  <script src="./assets/common/video_delogo.js"></script>
   <script src="./assets/common/chapter_transition.js"></script>
   <script src="./assets/common/bgm_manager.js"></script>
 </body>
