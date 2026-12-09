@@ -78,12 +78,14 @@
     /* UI-05.jpg 펼쳐진 사진첩 배경 적용 시 레이아웃 */
     #album-card.has-album-bg {
       background-color: transparent !important;
-      background-size: 100% 100% !important;
+      background-size: 110% 110% !important;
       background-position: center !important;
       background-repeat: no-repeat !important;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85) !important;
       border-radius: 12px;
-      width: min(92%, 860px);
+      width: 97%;
+      max-width: none !important;
+      max-height: 97%;
       height: auto !important;
       aspect-ratio: 16 / 9;
       padding: 0 !important;
@@ -91,12 +93,20 @@
 
     #album-card.has-album-bg #album-header {
       position: absolute;
-      top: 11%;
-      left: 55%;
-      right: 12%;
+      top: 12%;
+      left: 55.5%;
+      right: 11.5%;
       border-bottom-color: rgba(110, 74, 38, 0.22);
-      padding-bottom: 6px;
+      padding-bottom: 8px;
       z-index: 5;
+    }
+
+    #album-card.has-album-bg #album-subtitle {
+      font-size: clamp(10px, 0.95vw, 13px);
+    }
+
+    #album-card.has-album-bg #album-title {
+      font-size: clamp(18px, 2vw, 28px);
     }
 
     #album-card.has-album-bg #album-body {
@@ -108,30 +118,57 @@
 
     #album-card.has-album-bg #album-photo-frame {
       position: absolute;
-      left: 14.8%;
-      top: 26.2%;
-      width: 29.8%;
-      height: 44.5%;
+      left: 11.3%;
+      top: 23.8%;
+      width: 32.8%;
+      height: 49.0%;
+      max-width: none !important;
       padding: 4px;
       border-width: 2px;
       border-color: rgba(248, 240, 223, 0.85);
       box-shadow: 0 6px 18px rgba(45, 28, 12, 0.35);
     }
 
+    #album-card.has-album-bg #album-photo-frame:hover {
+      transform: scale(1.015);
+    }
+
+    #album-card.has-album-bg #album-zoom-hint {
+      position: absolute;
+      left: 55.5%;
+      right: 11.5%;
+      bottom: 22%;
+      z-index: 5;
+      font-size: clamp(11px, 1.1vw, 15px);
+      color: rgba(122, 82, 34, 0.82);
+      font-weight: 600;
+      text-align: center;
+      pointer-events: none;
+    }
+
     #album-card.has-album-bg #album-nav {
       position: absolute;
-      left: 55%;
-      right: 12%;
-      bottom: 12%;
+      left: 55.5%;
+      right: 11.5%;
+      bottom: 13%;
       border-top-color: rgba(110, 74, 38, 0.22);
-      padding-top: 8px;
+      padding-top: 10px;
       z-index: 5;
+    }
+
+    #album-card.has-album-bg #album-nav button {
+      font-size: clamp(12px, 1.15vw, 15px);
+      padding: clamp(7px, 0.8vw, 11px) clamp(14px, 1.5vw, 24px);
+    }
+
+    #album-card.has-album-bg #album-page-num {
+      font-size: clamp(13px, 1.25vw, 17px);
     }
 
     #album-card.has-album-bg #album-next-chapter-bar {
       position: absolute;
-      left: 55%;
-      right: 12%;
+      left: 55.5%;
+      right: 11.5%;
       top: 44%;
       z-index: 6;
       border-top: none !important;
@@ -599,8 +636,8 @@
       <!-- S03 / S04 / S07 / S08: 오래된 사진첩 모달 -->
       <div id="modal-album"
         style="display: none; pointer-events: none;"
-        class="absolute inset-0 z-40 bg-black/78 backdrop-blur-sm items-center justify-center p-3 sm:p-5">
-        <div id="album-card" class="paper-card relative w-full max-w-3xl h-[88%] rounded-2xl p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
+        class="absolute inset-0 z-40 bg-black/78 backdrop-blur-sm items-center justify-center p-1.5 sm:p-2">
+        <div id="album-card" class="paper-card relative w-full max-w-[96%] h-[94%] rounded-2xl p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
           <!-- 상단 바 -->
           <div id="album-header" class="flex items-center justify-between border-b border-amber-900/20 pb-2">
             <div>
@@ -616,9 +653,9 @@
           <!-- 앨범 중앙 콘텐츠 (설명 텍스트 제거, 사진 프레임 중심 배치) -->
           <div id="album-body" class="flex-1 flex items-center justify-center my-2 overflow-hidden">
             <!-- 사진 프레임 (터치 시 크게 확대) -->
-            <div id="album-photo-frame"
-              class="relative w-full max-w-[520px] h-[88%] rounded-lg bg-[#2a2118] p-2.5 shadow-xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer transition-transform active:scale-[0.98]">
-              <canvas id="albumPhotoCanvas" width="480" height="340" class="w-full h-full rounded-sm"></canvas>
+            <div id="album-photo-frame" title="터치하여 크게 보기"
+              class="relative w-full max-w-[820px] h-[90%] rounded-lg bg-[#2a2118] p-2.5 shadow-xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer transition-transform active:scale-[0.98]">
+              <canvas id="albumPhotoCanvas" width="960" height="680" class="w-full h-full rounded-sm"></canvas>
 
               <!-- S07 조각 배치 슬롯 오버레이 -->
               <div id="album-slots-overlay" class="hidden absolute inset-0 bg-black/40 flex items-center justify-center gap-2 p-2">
@@ -654,6 +691,9 @@
             </a>
           </div>
 
+          <!-- 사진 확대 안내 -->
+          <div id="album-zoom-hint" class="text-center text-xs text-amber-900/75 font-semibold">🔍 사진을 터치하면 크게 볼 수 있습니다</div>
+
           <!-- 하단 페이지 네비게이션 -->
           <div id="album-nav" class="flex items-center justify-between pt-2 border-t border-amber-900/20">
             <button id="btn-prev-page" type="button"
@@ -678,8 +718,8 @@
           ✕
         </button>
         <div id="zoom-photo-frame"
-          class="relative h-[88%] max-w-[92%] aspect-[4/3] rounded-lg bg-[#2a2118] p-2 sm:p-3 shadow-2xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer">
-          <canvas id="zoomPhotoCanvas" width="960" height="720" class="w-full h-full object-contain rounded-sm"></canvas>
+          class="relative h-[92%] max-w-[95%] aspect-[4/3] rounded-lg bg-[#2a2118] p-2 sm:p-3 shadow-2xl border-4 border-[#f8f0df] flex items-center justify-center overflow-hidden cursor-pointer">
+          <canvas id="zoomPhotoCanvas" width="1200" height="900" class="w-full h-full object-contain rounded-sm"></canvas>
         </div>
       </div>
 
@@ -2032,6 +2072,8 @@
 
       const hideNav = isRestoreMode || isDoorMode || isS04Mode;
       albumNav.classList.toggle('hidden', hideNav);
+      const albumZoomHint = document.getElementById('album-zoom-hint');
+      if (albumZoomHint) albumZoomHint.classList.toggle('hidden', hideNav);
       btnCloseAlbum.classList.toggle('hidden', isS04Mode);
 
       albumPageNum.textContent = `${state.albumPage + 1} / ${ALBUM_PAGES.length}`;

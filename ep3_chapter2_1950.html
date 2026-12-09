@@ -370,7 +370,7 @@
       <!-- 모달 5: 앨범 (실제 사진 단서 & 역사 카드) -->
       <div id="modal-album" class="modal-backdrop">
         <div
-          class="relative w-[92%] max-w-3xl max-h-[88%] rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-200/35 bg-[#2a1f18] flex flex-col">
+          class="relative w-[95%] max-w-[1440px] max-h-[93%] rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-200/35 bg-[#2a1f18] flex flex-col">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-amber-200/20 bg-[#201711]">
             <div class="flex items-center gap-2">
               <span>📖</span>
@@ -1727,11 +1727,11 @@
         phoCard.className = 'rounded-xl p-4 border border-amber-300/30 bg-[#231912]/90 flex flex-col sm:flex-row gap-4 items-center';
         if (state.puzzles.pho02Restored) {
           phoCard.innerHTML = `
-            <div class="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center border border-amber-300/45">
+            <div class="w-full sm:w-72 md:w-80 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center border border-amber-300/45">
               ${Assets.map['PHO-02'] ? `<img src="${Assets.map['PHO-02'].src}" class="w-full h-full object-cover" />` : `<span class="text-amber-200 text-xs font-bold">🚂 1950 · 오래된 기차역</span>`}
             </div>
-            <div class="flex-1 text-left space-y-1 text-xs sm:text-sm">
-              <div class="text-amber-300 font-bold text-sm sm:text-base">두 번째 기억 사진 복원 완료 · PHO-02</div>
+            <div class="flex-1 text-left space-y-1.5 text-sm sm:text-base">
+              <div class="text-amber-300 font-bold text-base sm:text-lg">두 번째 기억 사진 복원 완료 · PHO-02</div>
               <div class="text-amber-50/90">1950년 겨울 기차역에서 서로의 손을 꼭 잡았던 가족들의 약속이 선명하게 되살아났습니다.</div>
             </div>
           `;
@@ -1752,14 +1752,15 @@
           card.className = 'rounded-xl p-4 border border-amber-200/20 bg-[#1c140f]/80 flex flex-col sm:flex-row gap-4 items-center';
           if (unlocked) {
             card.innerHTML = `
-              <div class="w-full sm:w-40 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center text-amber-200 text-xs font-bold border border-amber-200/30 cursor-pointer" data-open="${k}">
+              <div class="w-full sm:w-72 md:w-80 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center text-amber-200 text-xs font-bold border border-amber-200/30 cursor-pointer hover:brightness-110 transition" data-open="${k}" title="클릭하여 크게 보기">
                 ${Assets.map[info.assetKey] ? `<img src="${Assets.map[info.assetKey].src}" class="w-full h-full object-cover" />` : `<span>📷 ${info.stamp}</span>`}
               </div>
-              <div class="flex-1 text-left space-y-1.5 text-xs sm:text-sm">
-                <div class="text-amber-300 font-bold text-sm sm:text-base">${i + 1}. ${info.title} <span class="text-xs text-amber-200/70">(${info.stamp})</span></div>
+              <div class="flex-1 text-left space-y-1.5 text-xs sm:text-sm md:text-base">
+                <div class="text-amber-300 font-bold text-sm sm:text-base md:text-lg">${i + 1}. ${info.title} <span class="text-xs text-amber-200/70">(${info.stamp})</span></div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">언제:</strong> ${info.when}</div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">무슨 일이:</strong> ${info.what}</div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">왜 중요할까:</strong> ${info.why}</div>
+                <div class="text-amber-200/70 text-xs pt-0.5">🔍 사진을 클릭하면 크게 볼 수 있습니다</div>
               </div>
             `;
             card.querySelector('[data-open]').addEventListener('click', () => {

@@ -271,8 +271,8 @@
        실제 아카이브 사진 확대 모달 (단서 1~5)
   ========================================================== -->
   <div id="archive-modal"
-    class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6">
-    <div class="paper-card rounded-2xl max-w-2xl w-full p-4 sm:p-5 relative flex flex-col max-h-[92vh]">
+    class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div class="paper-card rounded-2xl max-w-4xl w-full p-4 sm:p-5 relative flex flex-col max-h-[94vh]">
       <div class="flex items-center justify-between mb-2">
         <div>
           <span id="archive-date" class="text-xs font-bold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">1960.
@@ -330,8 +330,8 @@
        [📖 앨범] 모달 (퍼즐 도중에도 항상 최상위 열람 가능)
   ========================================================== -->
   <div id="album-modal"
-    class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
-    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6">
+    class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-3">
+    <div class="paper-card rounded-3xl max-w-[95vw] xl:max-w-[1480px] w-full max-h-[94vh] flex flex-col p-4 sm:p-6">
       <div class="flex items-center justify-between pb-3 border-b border-amber-900/20">
         <div>
           <h2 class="text-lg sm:text-xl font-bold text-[#2b2015]">📖 기억의 앨범 — CHAPTER 04</h2>
@@ -1908,11 +1908,12 @@
     function drawPhoH1(c, restored) {
       const img = restored ? Assets.images['PHO-H1_CLEAR'] : Assets.images['PHO-H1_FADED'];
       const g = c.getContext('2d');
-      c.width = 640; c.height = 400;
       if (img) {
-        g.drawImage(img, 0, 0, 640, 400);
+        c.width = 960; c.height = 600;
+        g.drawImage(img, 0, 0, 960, 600);
         return;
       }
+      c.width = 640; c.height = 400;
       // 프로시저럴 6번 이미지(명동성당 앞 태극기와 손수건 흔드는 시민들)
       const sky = g.createLinearGradient(0, 0, 0, 260);
       sky.addColorStop(0, restored ? '#8fc3e6' : '#c9c2b6');
@@ -1964,13 +1965,22 @@
         card.className = `rounded-2xl p-3 border transition ${unlocked ? 'bg-[#fbf6ea] border-amber-800/25 cursor-pointer hover:bg-[#f5ebd4]' : 'bg-[#e6dac3]/50 border-amber-900/10 opacity-65'}`;
         if (unlocked) {
           card.innerHTML = `
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold text-amber-800">${c.date}</span>
-          <span class="text-[11px] text-amber-900/70 font-semibold">🔍 사진 크게 보기</span>
+        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <div class="w-full sm:w-44 md:w-48 aspect-[4/3] rounded-xl overflow-hidden bg-[#ebe1cd] border-2 border-[#f8f3e8] shadow-sm flex-shrink-0">
+            <canvas class="album-clue-thumb w-full h-full object-cover"></canvas>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs sm:text-sm font-bold text-amber-800">${c.date}</span>
+              <span class="text-[11px] sm:text-xs text-amber-900/70 font-semibold">🔍 사진 크게 보기</span>
+            </div>
+            <h4 class="text-sm sm:text-base font-bold text-[#2b2015] mb-1">${c.title}</h4>
+            <p class="text-xs sm:text-sm text-[#4a3a28] leading-relaxed"><strong>무슨 일이:</strong> ${c.what}<br/><strong>왜 중요할까:</strong> ${c.why}</p>
+          </div>
         </div>
-        <h4 class="text-sm font-bold text-[#2b2015] mb-1">${c.title}</h4>
-        <p class="text-xs text-[#4a3a28] leading-relaxed"><strong>무슨 일이:</strong> ${c.what}<br/><strong>왜 중요할까:</strong> ${c.why}</p>
       `;
+          const thumbCanvas = card.querySelector('.album-clue-thumb');
+          if (thumbCanvas) drawImageOrProcedural(thumbCanvas, c.key, idx, 'front');
           card.addEventListener('click', () => openArchiveModal(idx));
         } else {
           card.innerHTML = `<div class="text-xs text-[#6e5c47] py-2">🔒 아직 발견하지 못한 역사 단서 #${idx + 1}</div>`;

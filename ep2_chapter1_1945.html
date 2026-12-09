@@ -462,7 +462,7 @@
 
     .archive-card-wrap {
       position: relative;
-      height: min(84%, 640px);
+      height: min(90%, 840px);
       max-width: 86%;
       aspect-ratio: 4 / 3;
       display: flex;
@@ -1129,76 +1129,95 @@
 
     .album-book {
       position: relative;
-      width: min(90%, 920px);
-      height: min(84%, 560px);
-      border-radius: 16px;
+      width: 96%;
+      max-width: none;
+      max-height: 94%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
       background: linear-gradient(135deg, #f5ecdc 0%, #eadbc0 50%, #dfd0b4 100%);
-      background-size: cover;
+      background-size: 110% 110%;
       background-position: center;
+      background-repeat: no-repeat;
       color: var(--ink);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 0 40px rgba(107, 73, 40, 0.22);
-      border: 6px solid #593b21;
-      display: grid;
-      grid-template-columns: 1fr 1.35fr;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
       overflow: hidden;
     }
 
     .album-page-left {
-      padding: 5%;
-      border-right: 2px dashed rgba(107, 73, 40, 0.28);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: rgba(255, 250, 240, 0.32);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
 
     .album-ch-title {
+      position: absolute;
+      left: 9.5%;
+      width: 36.5%;
+      top: 12.2%;
+      height: 9.5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-family: var(--font-serif);
-      font-size: clamp(13px, 1.65vw, 20px);
+      font-size: clamp(13px, 1.55vw, 22px);
       font-weight: 700;
       color: #4a3119;
       text-align: center;
       text-shadow: 0 1px 6px rgba(255, 250, 240, 0.85);
+      pointer-events: auto;
     }
 
     .album-pho01-box {
-      width: 90%;
-      aspect-ratio: 4 / 3;
-      border-radius: 6px;
+      position: absolute;
+      left: 11.3%;
+      top: 23.8%;
+      width: 32.8%;
+      height: 49.0%;
+      border-radius: 5px;
       background: #2b2118;
-      padding: 6px;
-      box-shadow: 0 10px 26px rgba(43, 33, 24, 0.32);
+      padding: 4px;
+      border: 2px solid rgba(248, 240, 223, 0.88);
+      box-shadow: 0 8px 22px rgba(43, 33, 24, 0.36);
+      pointer-events: auto;
     }
 
     #album-pho01-canvas {
       width: 100%;
       height: 100%;
       display: block;
-      border-radius: 3px;
+      border-radius: 2px;
     }
 
     .album-page-right {
-      padding: 4% 4.5%;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      position: absolute;
+      left: 55.2%;
+      right: 10.6%;
+      top: 11.8%;
+      bottom: 12.5%;
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: clamp(6px, 0.8vw, 12px);
       overflow-y: auto;
-      background: rgba(255, 250, 240, 0.22);
     }
 
     .history-card {
       display: grid;
-      grid-template-columns: 112px 1fr;
-      gap: 12px;
-      padding: 10px;
+      grid-template-columns: clamp(118px, 13vw, 200px) 1fr;
+      gap: clamp(8px, 1vw, 14px);
+      padding: clamp(6px, 0.75vw, 11px);
       border-radius: 10px;
-      background: rgba(255, 252, 244, 0.86);
+      background: rgba(255, 252, 244, 0.90);
       border: 1px solid rgba(120, 86, 48, 0.28);
       box-shadow: 0 4px 12px rgba(60, 40, 20, 0.1);
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.2s ease;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .history-card:hover:not(.locked) {
+      box-shadow: 0 6px 16px rgba(60, 40, 20, 0.2);
+      background: rgba(255, 253, 248, 0.98);
     }
 
     .history-card:active {
@@ -1206,14 +1225,15 @@
     }
 
     .history-card.locked {
-      opacity: 0.48;
+      opacity: 0.56;
       cursor: default;
-      filter: grayscale(1);
+      filter: grayscale(0.85);
     }
 
     .history-thumb {
-      width: 112px;
-      height: 84px;
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 4 / 3;
       border-radius: 6px;
       overflow: hidden;
       background: #362a1f;
@@ -1226,17 +1246,23 @@
       display: block;
     }
 
+    .history-meta {
+      min-width: 0;
+      overflow: hidden;
+    }
+
     .history-meta h4 {
       margin: 0 0 4px;
       font-family: var(--font-serif);
-      font-size: clamp(12px, 1.35vw, 15px);
+      font-size: clamp(12px, 1.25vw, 16px);
       color: #3d2712;
+      line-height: 1.25;
     }
 
     .history-meta p {
       margin: 2px 0;
-      font-size: clamp(10px, 1.05vw, 12px);
-      line-height: 1.42;
+      font-size: clamp(10px, 0.95vw, 12.5px);
+      line-height: 1.38;
       color: #4f3b28;
     }
 
@@ -1246,8 +1272,12 @@
 
     #btn-next-memory {
       display: none;
-      margin-top: 6px;
-      align-self: center;
+      position: absolute;
+      left: 27.7%;
+      bottom: 13.5%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      white-space: nowrap;
     }
 
     #btn-next-memory.visible {
@@ -1502,7 +1532,7 @@
         <div class="album-page-left">
           <div class="album-ch-title">CHAPTER 01 · 1945 광복 &amp; 1948 정부 수립</div>
           <div class="album-pho01-box">
-            <canvas id="album-pho01-canvas" width="480" height="360"></canvas>
+            <canvas id="album-pho01-canvas" width="800" height="600"></canvas>
           </div>
           <button id="btn-next-memory" class="btn-primary" type="button">✨ CHAPTER 02로 이동 →</button>
         </div>
@@ -4024,8 +4054,8 @@
           const thumbWrap = document.createElement('div');
           thumbWrap.className = 'history-thumb';
           const tc = document.createElement('canvas');
-          tc.width = 224;
-          tc.height = 168;
+          tc.width = 480;
+          tc.height = 360;
           if (unlocked) {
             drawArchivePhotoContent(tc.getContext('2d'), card.assetKey, 0, 0, tc.width, tc.height);
           } else {
