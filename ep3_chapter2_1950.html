@@ -247,14 +247,12 @@
       </div>
 
       <!-- 모달 1: 실제 역사 아카이브 사진 뷰어 -->
-      <div id="modal-archive" class="modal-backdrop p-3 sm:p-4">
-        <button id="btn-close-archive" type="button"
-          class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 px-3.5 py-2 rounded-full bg-[#121a28]/90 hover:bg-amber-400 hover:text-slate-950 text-amber-50 border-2 border-amber-200/75 font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-1.5 cursor-pointer active:scale-95 transition">
-          <span>✕</span><span>닫기</span>
-        </button>
-        <div class="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
+      <div id="modal-archive" class="modal-backdrop">
+        <div class="relative w-[88%] max-w-2xl flex flex-col items-center">
+          <button id="btn-close-archive"
+            class="absolute -top-3 -right-2 z-20 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
           <div id="archive-frame-box"
-            class="pointer-events-auto relative h-[78%] max-w-[88%] aspect-[4/3] rounded-lg overflow-hidden shadow-2xl bg-[#efe4ce] flex items-center justify-center p-3 sm:p-5">
+            class="relative w-full aspect-[4/3] rounded-lg overflow-hidden shadow-2xl bg-[#efe4ce] flex items-center justify-center p-4 sm:p-6">
             <canvas id="archive-canvas" class="w-full h-full rounded shadow-inner"></canvas>
             <img id="archive-frame-overlay"
               class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none" alt="frame" />
@@ -262,17 +260,15 @@
               class="absolute bottom-5 left-6 sm:bottom-7 sm:left-8 text-xs sm:text-sm font-bold tracking-widest text-amber-950/80 bg-[#f6ecd6]/85 px-2.5 py-0.5 rounded shadow">
             </div>
           </div>
-          <div id="archive-caption" class="mt-2.5 text-center text-xs sm:text-base text-amber-100 subtitle-text"></div>
+          <div id="archive-caption" class="mt-3 text-center text-sm sm:text-base text-amber-100 subtitle-text"></div>
         </div>
       </div>
 
       <!-- 모달 2: C2-S04 열차 안내판 퍼즐 & 열린 분실물 보관함 -->
-      <div id="modal-train-board" class="modal-backdrop p-3 sm:p-4">
-        <button id="btn-close-board" type="button"
-          class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 px-3.5 py-2 rounded-full bg-[#121a28]/90 hover:bg-amber-400 hover:text-slate-950 text-amber-50 border-2 border-amber-200/75 font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-1.5 cursor-pointer active:scale-95 transition">
-          <span>✕</span><span>닫기</span>
-        </button>
-        <div class="relative h-[82%] max-w-[90%] aspect-[4/3]">
+      <div id="modal-train-board" class="modal-backdrop">
+        <div class="relative w-[90%] max-w-2xl">
+          <button id="btn-close-board"
+            class="absolute -top-3 -right-2 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
 
           <!-- 단계 A: 열차 안내판 -->
           <div id="board-puzzle-view"
@@ -331,9 +327,9 @@
       </div>
 
       <!-- 모달 3: C2-S06 엇갈린 가족의 이름 잇기 (6장 벽보 퍼즐) -->
-      <div id="modal-posters" class="modal-backdrop p-2 sm:p-4">
+      <div id="modal-posters" class="modal-backdrop">
         <div
-          class="relative w-[94%] max-w-3xl max-h-[92%] aspect-[16/10] rounded-xl overflow-hidden shadow-2xl border border-amber-200/30 bg-[#3a2a1e] p-3 sm:p-5 flex flex-col">
+          class="relative w-[94%] max-w-3xl aspect-[16/10] rounded-xl overflow-hidden shadow-2xl border border-amber-200/30 bg-[#3a2a1e] p-3 sm:p-5 flex flex-col">
           <button id="btn-close-posters"
             class="absolute top-2.5 right-2.5 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
           <!-- 벽보 6장 3x2 그리드 -->
@@ -374,7 +370,7 @@
       <!-- 모달 5: 앨범 (실제 사진 단서 & 역사 카드) -->
       <div id="modal-album" class="modal-backdrop">
         <div
-          class="relative w-[95%] max-w-[1440px] max-h-[93%] rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-200/35 bg-[#2a1f18] flex flex-col">
+          class="relative w-[92%] max-w-3xl max-h-[88%] rounded-2xl overflow-hidden shadow-2xl border-2 border-amber-200/35 bg-[#2a1f18] flex flex-col">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-amber-200/20 bg-[#201711]">
             <div class="flex items-center gap-2">
               <span>📖</span>
@@ -1144,14 +1140,8 @@
         const actx = archiveCanvas.getContext('2d');
         const img = Assets.map[info.assetKey];
         if (img) {
-          actx.fillStyle = '#231d17';
-          actx.fillRect(0, 0, 800, 600);
-          const iw = img.naturalWidth || img.width;
-          const ih = img.naturalHeight || img.height;
-          const sc = Math.min(800 / iw, 600 / ih);
-          const dw = iw * sc;
-          const dh = ih * sc;
-          actx.drawImage(img, (800 - dw) / 2, (600 - dh) / 2, dw, dh);
+          actx.clearRect(0, 0, 800, 600);
+          actx.drawImage(img, 0, 0, 800, 600);
         } else {
           drawArchivePlaceholder(actx, 800, 600, clueId);
         }
@@ -1176,8 +1166,7 @@
         }, 4100);
       }
 
-      function closeArchiveModal() {
-        if (state.activeModal !== 'ARCHIVE') return;
+      document.getElementById('btn-close-archive').addEventListener('click', () => {
         modalArchive.classList.remove('open');
         state.activeModal = null;
         Sound.playClick();
@@ -1185,14 +1174,6 @@
         if (state.zone === 'NOTICE_BOARD' && state.clues.arc03 && !state.puzzles.postersSolved) {
           setTimeout(() => openPostersPuzzle(), 450);
         }
-      }
-
-      document.getElementById('btn-close-archive').addEventListener('click', closeArchiveModal);
-      modalArchive.addEventListener('click', (ev) => {
-        if (ev.target === modalArchive) closeArchiveModal();
-      });
-      window.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape' && state.activeModal === 'ARCHIVE') closeArchiveModal();
       });
 
       /* =========================================================
@@ -1746,11 +1727,11 @@
         phoCard.className = 'rounded-xl p-4 border border-amber-300/30 bg-[#231912]/90 flex flex-col sm:flex-row gap-4 items-center';
         if (state.puzzles.pho02Restored) {
           phoCard.innerHTML = `
-            <div class="w-full sm:w-72 md:w-80 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center border border-amber-300/45">
+            <div class="w-full sm:w-44 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center border border-amber-300/45">
               ${Assets.map['PHO-02'] ? `<img src="${Assets.map['PHO-02'].src}" class="w-full h-full object-cover" />` : `<span class="text-amber-200 text-xs font-bold">🚂 1950 · 오래된 기차역</span>`}
             </div>
-            <div class="flex-1 text-left space-y-1.5 text-sm sm:text-base">
-              <div class="text-amber-300 font-bold text-base sm:text-lg">두 번째 기억 사진 복원 완료 · PHO-02</div>
+            <div class="flex-1 text-left space-y-1 text-xs sm:text-sm">
+              <div class="text-amber-300 font-bold text-sm sm:text-base">두 번째 기억 사진 복원 완료 · PHO-02</div>
               <div class="text-amber-50/90">1950년 겨울 기차역에서 서로의 손을 꼭 잡았던 가족들의 약속이 선명하게 되살아났습니다.</div>
             </div>
           `;
@@ -1771,15 +1752,14 @@
           card.className = 'rounded-xl p-4 border border-amber-200/20 bg-[#1c140f]/80 flex flex-col sm:flex-row gap-4 items-center';
           if (unlocked) {
             card.innerHTML = `
-              <div class="w-full sm:w-72 md:w-80 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center text-amber-200 text-xs font-bold border border-amber-200/30 cursor-pointer hover:brightness-110 transition" data-open="${k}" title="클릭하여 크게 보기">
+              <div class="w-full sm:w-40 aspect-[4/3] rounded-lg overflow-hidden bg-[#2c221b] flex-shrink-0 flex items-center justify-center text-amber-200 text-xs font-bold border border-amber-200/30 cursor-pointer" data-open="${k}">
                 ${Assets.map[info.assetKey] ? `<img src="${Assets.map[info.assetKey].src}" class="w-full h-full object-cover" />` : `<span>📷 ${info.stamp}</span>`}
               </div>
-              <div class="flex-1 text-left space-y-1.5 text-xs sm:text-sm md:text-base">
-                <div class="text-amber-300 font-bold text-sm sm:text-base md:text-lg">${i + 1}. ${info.title} <span class="text-xs text-amber-200/70">(${info.stamp})</span></div>
+              <div class="flex-1 text-left space-y-1.5 text-xs sm:text-sm">
+                <div class="text-amber-300 font-bold text-sm sm:text-base">${i + 1}. ${info.title} <span class="text-xs text-amber-200/70">(${info.stamp})</span></div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">언제:</strong> ${info.when}</div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">무슨 일이:</strong> ${info.what}</div>
                 <div class="text-amber-50/90"><strong class="text-amber-200">왜 중요할까:</strong> ${info.why}</div>
-                <div class="text-amber-200/70 text-xs pt-0.5">🔍 사진을 클릭하면 크게 볼 수 있습니다</div>
               </div>
             `;
             card.querySelector('[data-open]').addEventListener('click', () => {

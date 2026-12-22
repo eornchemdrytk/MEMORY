@@ -231,7 +231,7 @@
   /* Album Modal */
   #album-modal { z-index: 55; }
   #album-modal .modal-card {
-    width: min(96%, 1520px); height: min(93%, 920px);
+    width: min(94%, 860px); height: min(88%, 520px);
     background: #2c2017; border-color: #b78d4a;
   }
   #album-spread {
@@ -240,44 +240,34 @@
     color: #2b2118; overflow: hidden;
   }
   #album-spread.has-bg {
-    background-size: 110% 110%; background-position: center; background-repeat: no-repeat;
+    background-size: cover; background-position: center;
   }
   .album-page {
-    padding: 8% 7%; display: flex; flex-direction: column; gap: clamp(8px, 0.9vw, 12px);
-    overflow-y: auto; justify-content: center;
-  }
-  #album-spread.has-bg .album-page:first-child {
-    padding: 8.5% 7% 8.5% 18%;
-  }
-  #album-spread.has-bg .album-page:last-child {
-    padding: 8.5% 18% 8.5% 7%;
-    justify-content: flex-start;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto;
   }
   .album-photo-slot {
-    width: 100%; max-height: 58%; aspect-ratio: 4/3;
+    width: 100%; aspect-ratio: 4/3;
     background: #231c16; border: 4px solid #fffaf0;
     box-shadow: 0 4px 14px rgba(0,0,0,0.28);
-    position: relative; overflow: hidden; flex-shrink: 0;
-  }
-  #album-spread .album-page:last-child .album-photo-slot {
-    max-height: 44%;
+    position: relative; overflow: hidden;
   }
   .album-photo-slot canvas { width: 100%; height: 100%; display: block; }
   .hist-card-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .hist-tab {
-    flex: 1; min-width: 78px; padding: 6px 8px; font-size: clamp(11px, 1.05vw, 13.5px); font-weight: 700;
+    flex: 1; min-width: 72px; padding: 6px 8px; font-size: 12px; font-weight: 700;
     border-radius: 8px; border: 1.5px solid #bfa47a;
-    background: rgba(255,250,238,0.85); color: #4e3b28; cursor: pointer;
+    background: rgba(255,250,238,0.8); color: #4e3b28; cursor: pointer;
   }
   .hist-tab.active { background: #c99233; color: #fffaf0; border-color: #8f6319; }
   .hist-tab.locked { opacity: 0.45; cursor: not-allowed; }
   .hist-detail {
-    background: rgba(255, 251, 242, 0.90);
+    background: rgba(255, 251, 242, 0.88);
     border: 1px solid #d5c19e; border-radius: 10px;
-    padding: 10px 12px; font-size: clamp(11.5px, 1.05vw, 13.5px); line-height: 1.5;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
     color: #2f2318;
   }
-  .hist-detail h4 { margin: 0 0 5px; font-size: clamp(13px, 1.25vw, 16px); color: #6e4411; }
+  .hist-detail h4 { margin: 0 0 6px; font-size: 14px; color: #6e4411; }
   .hist-detail p { margin: 4px 0; }
 
   /* Interactive Puzzle Canvases */
@@ -735,7 +725,7 @@
         <div class="album-page">
           <div style="font-size:13px; font-weight:800; color:#5a3b18;">숨겨진 사진 B · 은행 앞의 겨울</div>
           <div class="album-photo-slot">
-            <canvas id="album-main-canvas" width="800" height="600"></canvas>
+            <canvas id="album-main-canvas" width="480" height="360"></canvas>
           </div>
           <div id="album-main-desc" style="font-size:12.5px; color:#4f3e2d; line-height:1.45;">
             서리가 낀 채 멈춰 있던 두 번째 숨겨진 페이지. 실제 기억 단서 3개를 모두 모아 온기를 불어넣으면 사진이 되살아납니다.
@@ -749,7 +739,7 @@
             <button class="hist-tab locked" data-card="2">③ 금괴 227t 적재</button>
           </div>
           <div class="album-photo-slot" style="aspect-ratio:16/10;">
-            <canvas id="album-card-canvas" width="800" height="500"></canvas>
+            <canvas id="album-card-canvas" width="480" height="300"></canvas>
           </div>
           <div class="hist-detail" id="album-card-detail">
             <h4>아직 발견하지 못한 기억</h4>
