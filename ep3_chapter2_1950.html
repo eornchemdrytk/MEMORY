@@ -247,12 +247,14 @@
       </div>
 
       <!-- 모달 1: 실제 역사 아카이브 사진 뷰어 -->
-      <div id="modal-archive" class="modal-backdrop">
-        <div class="relative w-[88%] max-w-2xl flex flex-col items-center">
-          <button id="btn-close-archive"
-            class="absolute -top-3 -right-2 z-20 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
+      <div id="modal-archive" class="modal-backdrop p-3 sm:p-4">
+        <button id="btn-close-archive" type="button"
+          class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 px-3.5 py-2 rounded-full bg-[#121a28]/90 hover:bg-amber-400 hover:text-slate-950 text-amber-50 border-2 border-amber-200/75 font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-1.5 cursor-pointer active:scale-95 transition">
+          <span>✕</span><span>닫기</span>
+        </button>
+        <div class="relative w-full h-full flex flex-col items-center justify-center pointer-events-none">
           <div id="archive-frame-box"
-            class="relative w-full aspect-[4/3] rounded-lg overflow-hidden shadow-2xl bg-[#efe4ce] flex items-center justify-center p-4 sm:p-6">
+            class="pointer-events-auto relative h-[78%] max-w-[88%] aspect-[4/3] rounded-lg overflow-hidden shadow-2xl bg-[#efe4ce] flex items-center justify-center p-3 sm:p-5">
             <canvas id="archive-canvas" class="w-full h-full rounded shadow-inner"></canvas>
             <img id="archive-frame-overlay"
               class="hidden absolute inset-0 w-full h-full object-fill pointer-events-none" alt="frame" />
@@ -260,15 +262,17 @@
               class="absolute bottom-5 left-6 sm:bottom-7 sm:left-8 text-xs sm:text-sm font-bold tracking-widest text-amber-950/80 bg-[#f6ecd6]/85 px-2.5 py-0.5 rounded shadow">
             </div>
           </div>
-          <div id="archive-caption" class="mt-3 text-center text-sm sm:text-base text-amber-100 subtitle-text"></div>
+          <div id="archive-caption" class="mt-2.5 text-center text-xs sm:text-base text-amber-100 subtitle-text"></div>
         </div>
       </div>
 
       <!-- 모달 2: C2-S04 열차 안내판 퍼즐 & 열린 분실물 보관함 -->
-      <div id="modal-train-board" class="modal-backdrop">
-        <div class="relative w-[90%] max-w-2xl">
-          <button id="btn-close-board"
-            class="absolute -top-3 -right-2 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
+      <div id="modal-train-board" class="modal-backdrop p-3 sm:p-4">
+        <button id="btn-close-board" type="button"
+          class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 px-3.5 py-2 rounded-full bg-[#121a28]/90 hover:bg-amber-400 hover:text-slate-950 text-amber-50 border-2 border-amber-200/75 font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-1.5 cursor-pointer active:scale-95 transition">
+          <span>✕</span><span>닫기</span>
+        </button>
+        <div class="relative h-[82%] max-w-[90%] aspect-[4/3]">
 
           <!-- 단계 A: 열차 안내판 -->
           <div id="board-puzzle-view"
@@ -327,9 +331,9 @@
       </div>
 
       <!-- 모달 3: C2-S06 엇갈린 가족의 이름 잇기 (6장 벽보 퍼즐) -->
-      <div id="modal-posters" class="modal-backdrop">
+      <div id="modal-posters" class="modal-backdrop p-2 sm:p-4">
         <div
-          class="relative w-[94%] max-w-3xl aspect-[16/10] rounded-xl overflow-hidden shadow-2xl border border-amber-200/30 bg-[#3a2a1e] p-3 sm:p-5 flex flex-col">
+          class="relative w-[94%] max-w-3xl max-h-[92%] aspect-[16/10] rounded-xl overflow-hidden shadow-2xl border border-amber-200/30 bg-[#3a2a1e] p-3 sm:p-5 flex flex-col">
           <button id="btn-close-posters"
             class="absolute top-2.5 right-2.5 z-30 hud-btn w-9 h-9 flex items-center justify-center text-base">✕</button>
           <!-- 벽보 6장 3x2 그리드 -->
@@ -1140,8 +1144,14 @@
         const actx = archiveCanvas.getContext('2d');
         const img = Assets.map[info.assetKey];
         if (img) {
-          actx.clearRect(0, 0, 800, 600);
-          actx.drawImage(img, 0, 0, 800, 600);
+          actx.fillStyle = '#231d17';
+          actx.fillRect(0, 0, 800, 600);
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          const sc = Math.min(800 / iw, 600 / ih);
+          const dw = iw * sc;
+          const dh = ih * sc;
+          actx.drawImage(img, (800 - dw) / 2, (600 - dh) / 2, dw, dh);
         } else {
           drawArchivePlaceholder(actx, 800, 600, clueId);
         }
@@ -1166,7 +1176,8 @@
         }, 4100);
       }
 
-      document.getElementById('btn-close-archive').addEventListener('click', () => {
+      function closeArchiveModal() {
+        if (state.activeModal !== 'ARCHIVE') return;
         modalArchive.classList.remove('open');
         state.activeModal = null;
         Sound.playClick();
@@ -1174,6 +1185,14 @@
         if (state.zone === 'NOTICE_BOARD' && state.clues.arc03 && !state.puzzles.postersSolved) {
           setTimeout(() => openPostersPuzzle(), 450);
         }
+      }
+
+      document.getElementById('btn-close-archive').addEventListener('click', closeArchiveModal);
+      modalArchive.addEventListener('click', (ev) => {
+        if (ev.target === modalArchive) closeArchiveModal();
+      });
+      window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && state.activeModal === 'ARCHIVE') closeArchiveModal();
       });
 
       /* =========================================================
