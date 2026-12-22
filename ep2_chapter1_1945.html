@@ -1190,8 +1190,25 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      overflow-y: auto;
+      overflow: hidden;
+      min-height: 0;
       background: rgba(255, 250, 240, 0.22);
+    }
+
+    #album-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #album-cards-list * {
+      touch-action: pan-y;
     }
 
     .history-card {
@@ -1252,9 +1269,11 @@
 
     #btn-next-memory {
       display: none;
-      margin-top: 8px;
+      margin-top: 4px;
       align-self: flex-end;
       flex-shrink: 0;
+      position: relative;
+      z-index: 2;
     }
 
     #btn-next-memory.visible {
@@ -1513,7 +1532,7 @@
           </div>
         </div>
         <div class="album-page-right">
-          <div id="album-cards-list" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
+          <div id="album-cards-list"></div>
           <button id="btn-next-memory" class="btn-primary" type="button">✨ CHAPTER 02로 이동 →</button>
         </div>
       </div>
@@ -3665,6 +3684,7 @@
        * ===================================================================== */
       let darkroomRubbing = false;
       let darkroomLastRipple = 0;
+      let darkroomRubCount = 0;
 
       function drawDarkroomBaseCanvases() {
         const doneCtx = darkroomDoneCanvas.getContext('2d');
@@ -3706,6 +3726,7 @@
         }
 
         if (!state.puzzles.darkroomDone) {
+          darkroomRubCount = 0;
           darkroomMaskCanvas.style.opacity = '1';
           maskCtx.globalCompositeOperation = 'source-over';
           maskCtx.clearRect(0, 0, w, h);
@@ -3753,6 +3774,7 @@
         g.fill();
         g.restore();
 
+        darkroomRubCount++;
         const now = performance.now();
         if (now - darkroomLastRipple > 240) {
           darkroomLastRipple = now;
@@ -3762,6 +3784,7 @@
       }
 
       function measureDarkroomProgress() {
+        let ratio = 0;
         try {
           const g = darkroomMaskCanvas.getContext('2d');
           const w = darkroomMaskCanvas.width;
@@ -3776,23 +3799,26 @@
             total++;
             if (data[i] < 120) cleared++;
           }
-          const ratio = total ? cleared / total : 0;
-          state.puzzles.darkroomRatio = ratio;
-          updateDarkroomRing(ratio / 0.72);
+          ratio = total ? cleared / total : 0;
+        } catch (_) {
+          // file:// 캔버스 보안 제한 환경에서도 문지르기 횟수 기반으로 정상 완료
+          ratio = Math.min(1, (darkroomRubCount / 42) * 0.72);
+        }
+        state.puzzles.darkroomRatio = ratio;
+        updateDarkroomRing(ratio / 0.72);
 
-          if (ratio >= 0.72 && !state.puzzles.darkroomDone) {
-            state.puzzles.darkroomDone = true;
-            darkroomMaskCanvas.style.opacity = '0';
-            updateDarkroomRing(1);
-            updateButterflyTarget();
-            Sound.harpChime();
-            setTimeout(() => Sound.radioStaticBurst(), 700);
-            say([
-              { speaker: '미지의 목소리', text: '창씨개명으로 빼앗겼던 내 이름을…… 처음으로 다시 불렀던 날이야.', echo: true },
-              { speaker: '루', text: '밖에서 라디오 소리가 들려! 홀로 나가 보자.' }
-            ]);
-          }
-        } catch (_) { }
+        if (ratio >= 0.72 && !state.puzzles.darkroomDone) {
+          state.puzzles.darkroomDone = true;
+          darkroomMaskCanvas.style.opacity = '0';
+          updateDarkroomRing(1);
+          updateButterflyTarget();
+          Sound.harpChime();
+          setTimeout(() => Sound.radioStaticBurst(), 700);
+          say([
+            { speaker: '미지의 목소리', text: '창씨개명으로 빼앗겼던 내 이름을…… 처음으로 다시 불렀던 날이야.', echo: true },
+            { speaker: '루', text: '밖에서 라디오 소리가 들려! 홀로 나가 보자.' }
+          ]);
+        }
       }
 
       function openDarkroomModal() {
