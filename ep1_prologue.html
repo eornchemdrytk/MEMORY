@@ -37,10 +37,15 @@
       font-family: 'Gowun Batang', serif;
     }
 
-    /* 16:9 가로형 태블릿 반응형 스테이지 */
+    /* 16:9 가로형 태블릿 반응형 스테이지 (dvh로 태블릿 주소창/상단바 잘림 방지) */
     #stage-wrapper {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
+      width: 100dvw;
+      height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -51,6 +56,8 @@
       position: relative;
       width: min(100vw, calc(100vh * 16 / 9));
       height: min(100vh, calc(100vw * 9 / 16));
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: min(100%, calc(100dvw * 9 / 16));
       aspect-ratio: 16 / 9;
       overflow: hidden;
       background: #120d09;
@@ -674,7 +681,7 @@
         style="display: none; pointer-events: none;"
         class="absolute inset-0 z-[42] bg-black/90 backdrop-blur-md items-center justify-center p-4 sm:p-6">
         <button id="btn-close-photo-zoom" type="button"
-          class="absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-amber-100 border border-amber-200/35 font-bold text-xl flex items-center justify-center active:scale-90 transition">
+          class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 w-11 h-11 rounded-full bg-black/75 hover:bg-black/90 text-amber-100 border-2 border-amber-200/60 font-bold text-xl flex items-center justify-center active:scale-90 transition">
           ✕
         </button>
         <div id="zoom-photo-frame"
@@ -2023,10 +2030,10 @@
       albumPortalOverlay.classList.toggle('hidden', !isDoorMode);
 
       const albumNextBar = document.getElementById('album-next-chapter-bar');
-      let prolSavedClear = false;
-      try { prolSavedClear = localStorage.getItem('memoryRoom_prol_cleared') === 'true'; } catch (_) {}
       if (albumNextBar) {
-        const showNextCh = !isS04Mode && (state.doorOpened || state.scene === 'S10' || prolSavedClear);
+        const isLastPage = (state.albumPage === ALBUM_PAGES.length - 1);
+        const allMissionsDone = state.placedShards.every(Boolean) && (state.doorOpened || state.scene === 'S08' || state.scene === 'S10');
+        const showNextCh = !isS04Mode && isLastPage && allMissionsDone;
         albumNextBar.classList.toggle('hidden', !showNextCh);
       }
 

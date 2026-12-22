@@ -15,16 +15,19 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
     background: #05070c; color: #f6f1e6;
     font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
     overflow: hidden; touch-action: none;
     display: flex; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #game-shell {
     position: relative;
     width: min(100vw, calc(100vh * 16 / 9));
     height: min(100vh, calc(100vw * 9 / 16));
+    width: min(100dvw, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100dvw * 9 / 16));
     background: var(--bg-dark);
     overflow: hidden;
     box-shadow: 0 22px 65px rgba(0,0,0,0.88);
@@ -352,11 +355,11 @@
   }
   #modal-photo-zoom.open { display: flex; }
   #btn-close-photo-zoom {
-    position: absolute; top: 16px; right: 18px; z-index: 10;
-    width: 42px; height: 42px; border-radius: 50%;
-    background: rgba(0, 0, 0, 0.62);
-    border: 1.5px solid rgba(245, 214, 150, 0.45);
-    color: #fff3d6; font-size: 19px; font-weight: 800; cursor: pointer;
+    position: absolute; top: 12px; right: 14px; z-index: 30;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.78);
+    border: 2px solid rgba(245, 214, 150, 0.72);
+    color: #fff3d6; font-size: 20px; font-weight: 800; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
   }
   #zoom-photo-frame {

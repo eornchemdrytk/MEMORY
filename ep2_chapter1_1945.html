@@ -36,6 +36,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg-outer);
       font-family: var(--font-sans);
@@ -43,14 +44,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       touch-action: none;
     }
 
-    /* 16:9 반응형 레터박스 스테이지 */
+    /* 16:9 반응형 레터박스 스테이지 (태블릿 dvh 안전 영역 적용) */
     #stage-wrap {
       position: relative;
       width: min(100vw, calc(100vh * 16 / 9));
       height: min(100vh, calc(100vw * 9 / 16));
+      width: min(100dvw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100dvw * 9 / 16));
       background: #1a1410;
       overflow: hidden;
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
@@ -450,9 +454,11 @@
 
     .modal-close {
       position: absolute;
-      top: 3.2%;
-      right: 2.5%;
-      z-index: 25;
+      top: max(10px, 2.5%);
+      right: max(10px, 2.2%);
+      z-index: 45;
+      min-height: 40px;
+      padding: 8px 14px;
     }
 
     /* 실제 역사 사진 인화지 모달 */
@@ -462,9 +468,9 @@
 
     .archive-card-wrap {
       position: relative;
-      height: min(84%, 640px);
-      max-width: 86%;
-      aspect-ratio: 4 / 3;
+      height: min(88%, 740px);
+      max-width: 90%;
+      aspect-ratio: 1009 / 767;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -524,7 +530,7 @@
       justify-content: center;
       cursor: pointer;
       transition: filter 0.14s ease, box-shadow 0.25s ease, border-color 0.25s ease, opacity 0.2s ease;
-      overflow: visible;
+      overflow: hidden;
       padding: 0;
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
       touch-action: none;
@@ -1246,8 +1252,9 @@
 
     #btn-next-memory {
       display: none;
-      margin-top: 6px;
-      align-self: center;
+      margin-top: 8px;
+      align-self: flex-end;
+      flex-shrink: 0;
     }
 
     #btn-next-memory.visible {
@@ -1504,9 +1511,11 @@
           <div class="album-pho01-box">
             <canvas id="album-pho01-canvas" width="480" height="360"></canvas>
           </div>
+        </div>
+        <div class="album-page-right">
+          <div id="album-cards-list" style="display:flex; flex-direction:column; gap:10px; flex:1;"></div>
           <button id="btn-next-memory" class="btn-primary" type="button">✨ CHAPTER 02로 이동 →</button>
         </div>
-        <div class="album-page-right" id="album-cards-list"></div>
       </div>
     </div>
 
@@ -1577,13 +1586,13 @@
 
       // OBJ-C1-01_FRAME (1200x896) 픽셀 실측 및 시각 정합 기준 4괘 홈 좌표 (%)
       const DEFAULT_SLOT_GEOMETRY = [
-        { xPct: 32.18, yPct: 29.72, wPct: 18.0, hPct: 14.1, angleDeg: -45 },
-        { xPct: 67.22, yPct: 29.82, wPct: 18.0, hPct: 14.1, angleDeg: 45 },
-        { xPct: 32.22, yPct: 69.00, wPct: 17.9, hPct: 14.1, angleDeg: 45 },
-        { xPct: 67.28, yPct: 68.82, wPct: 18.0, hPct: 14.1, angleDeg: -45 }
+        { xPct: 32.15, yPct: 29.75, wPct: 18.2, hPct: 14.3, angleDeg: -45 },
+        { xPct: 67.25, yPct: 29.85, wPct: 18.2, hPct: 14.3, angleDeg: 45 },
+        { xPct: 32.20, yPct: 69.00, wPct: 18.2, hPct: 14.3, angleDeg: 45 },
+        { xPct: 67.25, yPct: 68.85, wPct: 18.2, hPct: 14.3, angleDeg: -45 }
       ];
 
-      const TAEGEUK_STORAGE_KEY = 'memoryRoom_ch1_taegeukLayout_v4';
+      const TAEGEUK_STORAGE_KEY = 'memoryRoom_ch1_taegeukLayout_v5';
       const PARALLAX_FACTOR = 0.07;
 
       function cloneDefaultSlotGeometry() {
@@ -2450,10 +2459,11 @@
         },
 
         processGreenChromaKey(img) {
+          if (img && img.src && /\.png(\?|#|$)/i.test(img.src)) return img;
           try {
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
-            if (!w || !h) return img;
+            if (!w || !h) return null;
 
             const c = document.createElement('canvas');
             c.width = w;
@@ -2509,7 +2519,7 @@
             g.putImageData(id, 0, 0);
             return c;
           } catch (_) {
-            return img;
+            return null;
           }
         },
 
@@ -2743,6 +2753,7 @@
                 }
               }
             }
+            if (state.activeModal === 'TAEGEUK') renderTaegeukBoard();
             return;
           }
 
@@ -2750,7 +2761,24 @@
             this.map[key] = img;
             const nw = img.naturalWidth || img.width;
             const nh = img.naturalHeight || img.height;
-            if (nw && nh) {
+            if (nw === 1024 && nh === 1024) {
+              // 기본 에셋(1024x1024) 실측 크롭 좌표: getImageData 없이 file://·https:// 모두 픽셀 정합 (건·감·리·곤 순서)
+              const exactRects = [
+                [85, 590, 404, 283], // 0: 건 ☰ (좌하)
+                [88, 148, 400, 282], // 1: 감 ☵ (좌상)
+                [544, 590, 398, 283], // 2: 리 ☲ (우하)
+                [543, 148, 399, 283]  // 3: 곤 ☷ (우상)
+              ];
+              const exactCrops = exactRects.map(([sx, sy, sw, sh]) => {
+                const tc = document.createElement('canvas');
+                tc.width = sw;
+                tc.height = sh;
+                tc.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+                return tc;
+              });
+              this.rawTrigramCrops = exactCrops;
+              this.trigramCrops = exactCrops;
+            } else if (nw && nh) {
               const hw = Math.floor(nw / 2);
               const hh = Math.floor(nh / 2);
               const quads = [[0, 0], [hw, 0], [0, hh], [hw, hh]];
@@ -2764,6 +2792,7 @@
               this.rawTrigramCrops = rawCrops;
               this.trigramCrops = this.classifyAndOrderTrigrams(rawCrops);
             }
+            if (state.activeModal === 'TAEGEUK') renderTaegeukBoard();
             return;
           }
 
@@ -2811,7 +2840,7 @@
         tryAutoloadSameFolder() {
           const candidates = [
             './assets/common/bg_02.jpg', './assets/ep2/bg_c1_01.jpg', './assets/ep2/bg_c1_02.jpg', './assets/ep2/bg_c1_03.jpg',
-            './assets/common/ui_arch_frame.jpg', './assets/common/ui_05.jpg',
+            './assets/common/ui_arch_frame.png', './assets/common/ui_05.jpg',
             './assets/ep2/obj_c1_01_frame.jpg', './assets/ep2/obj_c1_01_trigrams.png',
             './assets/ep2/obj_c1_02_done.jpg', './assets/ep2/obj_c1_03_radio.jpg', './assets/common/pho_01.jpg',
             './assets/ep2/arc_c1_01.jpg', './assets/ep2/arc_c1_02.jpg', './assets/ep2/arc_c1_03.jpg',
@@ -3070,7 +3099,18 @@
       function drawArchivePhotoContent(g, key, x, y, w, h) {
         const img = Assets.get(key);
         if (img) {
-          drawImageCover(g, img, x, y, w, h);
+          g.save();
+          g.fillStyle = '#1d1915';
+          g.fillRect(x, y, w, h);
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          if (iw && ih) {
+            const sc = Math.min(w / iw, h / ih);
+            const dw = iw * sc;
+            const dh = ih * sc;
+            g.drawImage(img, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+          }
+          g.restore();
           return;
         }
         g.save();
@@ -3279,7 +3319,7 @@
         const frameImg = Assets.get('UI-ARCH-FRAME');
 
         if (frameImg) {
-          drawArchivePhotoContent(g, key, w * 0.08, h * 0.07, w * 0.84, h * 0.74);
+          drawArchivePhotoContent(g, key, w * 0.103, h * 0.102, w * 0.791, h * 0.694);
           g.drawImage(frameImg, 0, 0, w, h);
         } else {
           const paper = g.createLinearGradient(0, 0, w, h);
@@ -4061,9 +4101,12 @@
           albumCardsList.appendChild(el);
         });
 
-        let ch1SavedClear = false;
-        try { ch1SavedClear = localStorage.getItem('memoryRoom_ch1_cleared') === 'true'; } catch (_) { }
-        btnNextMemory.classList.toggle('visible', Boolean(state.puzzles.pho01Restored || ch1SavedClear));
+        const allMissionsDone = Boolean(
+          state.clues.arc01 && state.clues.arc02 && state.clues.arc03 &&
+          state.puzzles.taegeukSolved && state.puzzles.darkroomDone &&
+          state.puzzles.radioSolved && state.puzzles.pho01Restored
+        );
+        btnNextMemory.classList.toggle('visible', allMissionsDone);
       }
 
       function openAlbumModal(fromEnding = false) {

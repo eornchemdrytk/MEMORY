@@ -16,16 +16,19 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
     background: #070a10; color: #f6f1e6;
     font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
     overflow: hidden; touch-action: none;
     display: flex; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #game-shell {
     position: relative;
     width: min(100vw, calc(100vh * 16 / 9));
     height: min(100vh, calc(100vw * 9 / 16));
+    width: min(100dvw, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100dvw * 9 / 16));
     background: var(--bg-dark);
     overflow: hidden;
     box-shadow: 0 20px 60px rgba(0,0,0,0.85);
@@ -190,17 +193,21 @@
 
   /* Archive Photo Frame Modal */
   #archive-card {
-    width: min(86%, 680px);
+    width: min(86%, 720px);
+    max-height: 92%;
+    display: flex; flex-direction: column;
     background: #ece2cc;
     color: #2c2218;
     border: 3px solid #cbb994;
-    padding: 18px 18px 14px;
+    padding: 16px 16px 12px;
     border-radius: 8px;
     box-shadow: 0 20px 55px rgba(0,0,0,0.8);
     position: relative;
   }
   #archive-photo-wrap {
     position: relative; width: 100%; aspect-ratio: 4/3;
+    max-height: min(60vh, 60dvh);
+    min-height: 0;
     background: #1f1b16; overflow: hidden;
     border: 2px solid #8f7e63;
   }
@@ -1623,6 +1630,23 @@
     else if (pendingArchiveIdx === 2) showToast('실제 사진 단서 3/3 완성 — 은행 밖 도심 거리로 돌아가세요.');
   });
 
+  function isCh5AllMissionsDone() {
+    return Boolean(
+      state.clues.every(Boolean) &&
+      state.flags.scaleSolved &&
+      state.flags.lockSolved &&
+      state.flags.circuitSolved &&
+      state.flags.sealSolved &&
+      state.flags.photoRestored
+    );
+  }
+
+  function updateAlbumNextBtn(selectedIdx) {
+    const isLastPage = (selectedIdx === ARCHIVE_CARDS.length - 1);
+    document.getElementById('btn-album-next').style.display =
+      (isLastPage && isCh5AllMissionsDone()) ? 'inline-flex' : 'none';
+  }
+
   function openAlbum(fromClear = false) {
     AudioSys.click();
     drawHiddenPhotoB(document.getElementById('album-main-canvas'), state.flags.photoRestored);
@@ -1639,19 +1663,20 @@
       if (unlocked && firstUnlocked === -1) firstUnlocked = i;
     });
 
-    if (firstUnlocked >= 0) selectAlbumCard(firstUnlocked);
+    const initialTab = (isCh5AllMissionsDone() && state.clues[ARCHIVE_CARDS.length - 1])
+      ? ARCHIVE_CARDS.length - 1
+      : firstUnlocked;
+
+    if (initialTab >= 0) selectAlbumCard(initialTab);
     else {
       const cc = document.getElementById('album-card-canvas');
       const g = cc.getContext('2d');
       g.fillStyle = '#241d17'; g.fillRect(0, 0, cc.width, cc.height);
       g.fillStyle = '#9c8b76'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center';
       g.fillText('아직 수집된 역사 사진이 없습니다', cc.width/2, cc.height/2);
+      updateAlbumNextBtn(-1);
     }
 
-    let ch5SavedClear = false;
-    try { ch5SavedClear = localStorage.getItem('memoryRoom_ch5_cleared') === 'true'; } catch (_) {}
-    document.getElementById('btn-album-next').style.display =
-      (fromClear || state.flags.photoRestored || state.flags.chapterCleared || ch5SavedClear) ? 'inline-flex' : 'none';
     openModal('album-modal', 'ALBUM');
   }
 
@@ -1666,6 +1691,7 @@
       <p><b>무슨 일이:</b> ${card.what}</p>
       <p><b>왜 중요할까:</b> ${card.why}</p>
     `;
+    updateAlbumNextBtn(idx);
   }
 
   document.querySelectorAll('.hist-tab').forEach(btn => {

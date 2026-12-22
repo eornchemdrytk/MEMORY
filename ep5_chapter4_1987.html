@@ -35,6 +35,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #14110e;
       font-family: 'Gowun Batang', 'Noto Serif KR', serif;
@@ -271,23 +272,24 @@
        실제 아카이브 사진 확대 모달 (단서 1~5)
   ========================================================== -->
   <div id="archive-modal"
-    class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6">
-    <div class="paper-card rounded-2xl max-w-2xl w-full p-4 sm:p-5 relative flex flex-col max-h-[92vh]">
-      <div class="flex items-center justify-between mb-2">
-        <div>
+    class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div style="max-height: min(92vh, 92dvh);" class="paper-card rounded-2xl max-w-2xl w-full p-3 sm:p-5 relative flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between gap-2 mb-2">
+        <div class="min-w-0">
           <span id="archive-date" class="text-xs font-bold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">1960.
             4. 19.</span>
           <h3 id="archive-title" class="text-base sm:text-lg font-bold text-[#2b2015] mt-1">사진 제목</h3>
         </div>
         <button id="btn-close-archive"
-          class="rounded-full w-9 h-9 bg-amber-950/10 hover:bg-amber-950/20 flex items-center justify-center text-lg font-bold text-[#3a2b1c]">✕</button>
+          class="shrink-0 rounded-full w-10 h-10 bg-amber-950/15 hover:bg-amber-950/25 flex items-center justify-center text-lg font-bold text-[#3a2b1c]">✕</button>
       </div>
 
       <!-- 인화지 프레임 영역 -->
-      <div id="archive-frame-wrap"
-        class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#ebe1cd] border-4 border-[#f8f3e8] shadow-inner flex items-center justify-center">
-        <!-- 일반 사진 캔버스/이미지 -->
-        <canvas id="archive-canvas" class="w-full h-full object-contain"></canvas>
+      <div id="archive-frame-wrap" style="width: min(100%, calc(min(60vh, 60dvh) * 1009 / 767));"
+        class="relative mx-auto shrink-0 aspect-[1009/767] rounded-xl overflow-hidden bg-[#ebe1cd] border-4 border-[#f8f3e8] shadow-inner flex items-center justify-center">
+        <!-- 일반 사진 캔버스/이미지 (UI-ARCH-FRAME 투명 창 정합) -->
+        <canvas id="archive-canvas" style="position:absolute; left:10.3%; top:10.2%; width:79.1%; height:69.4%;"
+          class="object-contain"></canvas>
         <img id="archive-frame-overlay" alt=""
           class="hidden pointer-events-none absolute inset-0 w-full h-full object-fill z-[5]" />
 
@@ -330,15 +332,15 @@
        [📖 앨범] 모달 (퍼즐 도중에도 항상 최상위 열람 가능)
   ========================================================== -->
   <div id="album-modal"
-    class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
-    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden p-4 sm:p-6">
-      <div class="shrink-0 flex items-center justify-between pb-3 border-b border-amber-900/20">
+    class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div style="max-height: min(92vh, 92dvh);" class="paper-card rounded-3xl max-w-4xl w-full flex flex-col overflow-hidden p-3 sm:p-6">
+      <div class="shrink-0 flex items-center justify-between gap-2 pb-3 border-b border-amber-900/20">
         <div>
           <h2 class="text-lg sm:text-xl font-bold text-[#2b2015]">📖 기억의 앨범 — CHAPTER 04</h2>
           <p class="text-xs text-amber-900/75">수집한 실제 역사 사진을 터치해 크게 확대하고 퍼즐 단서를 확인하세요.</p>
         </div>
         <button id="btn-close-album"
-          class="rounded-full w-9 h-9 bg-amber-950/10 hover:bg-amber-950/20 flex items-center justify-center text-lg font-bold">✕</button>
+          class="shrink-0 rounded-full w-10 h-10 bg-amber-950/15 hover:bg-amber-950/25 flex items-center justify-center text-lg font-bold">✕</button>
       </div>
 
       <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-4 mt-4 allow-scroll pr-1">
@@ -353,10 +355,6 @@
           <p id="album-pho-status" class="text-xs text-center text-[#5c4833] mt-2.5 leading-relaxed">
             아직 얼굴과 색채가 바래 있습니다. 세 시대의 기억을 모아 복원해 주세요.
           </p>
-          <button id="btn-go-outro-inline" type="button" style="display:none;"
-            class="mt-3 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-700 to-amber-600 hover:brightness-110 text-white font-bold text-sm shadow-lg pulse-glow active:scale-95 transition">
-            ✨ CHAPTER 05로 이동 →
-          </button>
         </div>
 
         <!-- 오른쪽 페이지: 역사 카드 5종 -->
@@ -380,9 +378,9 @@
   ========================================================== -->
   <div id="puzzle1-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/82 backdrop-blur-sm p-2 sm:p-4">
-    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[94vh] flex flex-col p-3.5 sm:p-5">
+    <div style="max-height: min(92vh, 92dvh);" class="paper-card rounded-3xl max-w-4xl w-full flex flex-col overflow-hidden p-3 sm:p-5">
       <!-- 상단 바 -->
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
+      <div class="shrink-0 flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
         <div>
           <span class="text-[11px] font-bold text-amber-800 tracking-wider">PUZZLE 01 · 난이도 상</span>
           <h3 id="p1-title" class="text-base sm:text-lg font-bold text-[#2b2015]">흩어진 민주화 선언문 복원</h3>
@@ -512,8 +510,8 @@
   ========================================================== -->
   <div id="puzzle2-modal"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4">
-    <div class="paper-card rounded-3xl max-w-4xl w-full max-h-[94vh] flex flex-col p-3.5 sm:p-5">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
+    <div style="max-height: min(92vh, 92dvh);" class="paper-card rounded-3xl max-w-4xl w-full flex flex-col overflow-hidden p-3 sm:p-5">
+      <div class="shrink-0 flex items-center justify-between gap-2 pb-2 border-b border-amber-900/20">
         <div>
           <span class="text-[11px] font-bold text-amber-800 tracking-wider">PUZZLE 02 · 난이도 상</span>
           <h3 id="p2-title" class="text-base sm:text-lg font-bold text-[#2b2015]">1단계: 세 시대의 기억 연결 (한붓그리기)</h3>
@@ -666,7 +664,7 @@
   ========================================================== -->
   <div id="restore-modal"
     class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-4">
-    <div class="max-w-3xl w-full max-h-[94vh] flex flex-col items-center gap-3 text-center allow-scroll py-1">
+    <div style="max-height: min(92vh, 92dvh);" class="max-w-3xl w-full flex flex-col items-center gap-3 text-center allow-scroll py-1">
       <div id="restore-header" class="shrink-0">
         <span class="text-xs tracking-[0.25em] text-amber-300 font-bold">RESTORING HIDDEN PHOTO A</span>
         <h2 id="restore-title" class="text-lg sm:text-2xl font-bold text-amber-50 mt-0.5">우리가 지켜낸 약속</h2>
@@ -986,6 +984,7 @@
       },
 
       chromaKeyGreenDataUrl(img) {
+        if (img && img.src && /\.png(\?|#|$)/i.test(img.src)) return img.src;
         try {
           const w = img.naturalWidth || img.width;
           const h = img.naturalHeight || img.height;
@@ -1003,7 +1002,7 @@
           g.putImageData(id, 0, 0);
           return c.toDataURL('image/png');
         } catch {
-          return img.src;
+          return null;
         }
       },
 
@@ -1023,11 +1022,14 @@
           const puzBg = document.getElementById('p2-stage2-bg');
           if (puzBg) puzBg.src = img.src;
         } else if (key === 'UI-ARCH-FRAME') {
-          this.images[key] = img;
-          const ov = document.getElementById('archive-frame-overlay');
-          if (ov) {
-            ov.src = this.chromaKeyGreenDataUrl(img);
-            ov.classList.remove('hidden');
+          const keyedUrl = this.chromaKeyGreenDataUrl(img);
+          if (keyedUrl) {
+            this.images[key] = img;
+            const ov = document.getElementById('archive-frame-overlay');
+            if (ov) {
+              ov.src = keyedUrl;
+              ov.classList.remove('hidden');
+            }
           }
         } else if (key === 'CHR-03' || key === 'CHR-04' || key === 'OBJ-C4-03_CARD') {
           this.images[key] = this.removeFlatBg(img);
@@ -1085,7 +1087,7 @@
           ['OBJ-C4-03_PUZ', './assets/ep5/obj_c4_03_puz.jpg'],
           ['CHR-03', './assets/common/chr_03.png'],
           ['CHR-04', './assets/common/chr_04.png'],
-          ['UI-ARCH-FRAME', './assets/common/ui_arch_frame.jpg']
+          ['UI-ARCH-FRAME', './assets/common/ui_arch_frame.png']
         ];
         candidates.forEach(([key, src]) => {
           const img = new Image();
@@ -1813,9 +1815,9 @@
       if (img) {
         const g = c.getContext('2d');
         c.width = 800; c.height = 600;
-        g.fillStyle = '#ebe1cd'; g.fillRect(0, 0, 800, 600);
+        g.fillStyle = '#1f1b16'; g.fillRect(0, 0, 800, 600);
         const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-        const sc = Math.min(780 / nw, 580 / nh);
+        const sc = Math.min(800 / nw, 600 / nh);
         g.drawImage(img, (800 - nw * sc) / 2, (600 - nh * sc) / 2, nw * sc, nh * sc);
       } else {
         drawProceduralArchivePhoto(c, clueIdx, variant);
@@ -1984,12 +1986,10 @@
       });
 
       const foot = document.getElementById('album-footer-next');
-      const inlineBtn = document.getElementById('btn-go-outro-inline');
-      let ch4SavedClear = false;
-      try { ch4SavedClear = localStorage.getItem('memoryRoom_ch4_cleared') === 'true'; } catch (_) { }
-      const canGoNext = Boolean(showNextBtn || state.restored || state.puzzle2Solved || ch4SavedClear);
-      if (foot) foot.style.display = canGoNext ? 'flex' : 'none';
-      if (inlineBtn) inlineBtn.style.display = canGoNext ? 'block' : 'none';
+      const allMissionsDone = Boolean(
+        state.clues.every(Boolean) && state.puzzle1Solved && state.puzzle2Solved && state.restored
+      );
+      if (foot) foot.style.display = allMissionsDone ? 'flex' : 'none';
 
       const m = document.getElementById('album-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -2969,7 +2969,6 @@
     });
     document.getElementById('dialogue-box').addEventListener('click', () => { SFX.tap(); showNextDialogue(); });
     document.getElementById('btn-go-outro').addEventListener('click', () => openOutro());
-    document.getElementById('btn-go-outro-inline').addEventListener('click', () => openOutro());
     document.getElementById('btn-outro-album').addEventListener('click', () => {
       cancelAnimationFrame(snowRaf);
       document.getElementById('outro-modal').classList.add('hidden');
